@@ -1,6 +1,7 @@
 from app.models.dispute import JobDispute
 from app.models.job_trust import JobPhoto, JobPriceRevision
 from app.models.job_message import JobMessage
+from app.models.service_request import ServiceRequest
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.models.service import ServiceCategory, Service
@@ -40,4 +41,5 @@ __all__ = [
     "JobPriceRevision",
     "JobPhoto",
     "JobMessage",
+    "ServiceRequest",
 ]

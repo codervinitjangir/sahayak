@@ -34,6 +34,8 @@ export interface Service {
   code: string;
   name: string;
   requires_vehicle_equipment: boolean;
+  /** ADR-056: car wash. POST /jobs needs scheduled_for. */
+  booking_only?: boolean;
   base_price?: string | number | null;
   category?: ServiceCategory;
 }
@@ -194,6 +196,8 @@ export interface ServiceCatalogItem {
   code: string;
   name: string;
   requires_vehicle_equipment: boolean;
+  /** ADR-056: car wash. POST /jobs needs scheduled_for. */
+  booking_only?: boolean;
   category_id?: number | null;
   category_code?: string | null;
   category_name?: string | null;

@@ -23,7 +23,7 @@ import { freshness, isActiveStatus, useJobChat, useOwnerLiveLocation } from "../
 import { jobsApi } from "../../../services/api/jobs";
 import type { BackendJob } from "../../../services/api/jobs";
 import type { PartnerStackParamList } from "../../../types";
-import { inr, serviceMetaFor } from "../partnerFormat";
+import { activeJobPill, inr, serviceMetaFor } from "../partnerFormat";
 import { directionsUrl, getNavApp } from "../../../services/navigationPreference";
 import { useAuthStore } from "../../../store/authStore";
 import { startJobTracking, stopJobTracking, TRACKED_STATUSES, type TrackingMode } from "../jobLocationTracking";
@@ -198,6 +198,7 @@ export default function ActiveJobScreen() {
       : null;
 
   const meta = serviceMetaFor(job?.service_code);
+  const pill = activeJobPill(job?.status, step);
 
   // ADR-057/058: the owner's live pin and in-app chat, accepted job only.
   const jobActive = isActiveStatus(job?.status);
@@ -363,14 +364,8 @@ export default function ActiveJobScreen() {
             <Ionicons name="chevron-back" size={24} color={Colors.textPrimary} />
           </Pressable>
           <View style={styles.mapStatus}>
-            <View style={[styles.mapStatusDot, step === "in_progress" && { backgroundColor: Colors.success }]} />
-            <Text style={styles.mapStatusText}>
-              {step === "in_progress"
-                ? "Service in progress"
-                : step === "arrived"
-                ? "Arrived at pickup"
-                : "On the way to pickup"}
-            </Text>
+            <View style={[styles.mapStatusDot, pill.tone === "done" && { backgroundColor: Colors.success }, pill.tone === "stopped" && { backgroundColor: Colors.error }]} />
+            <Text style={styles.mapStatusText}>{pill.label}</Text>
           </View>
           <View style={{ flex: 1 }} />
           <Pressable

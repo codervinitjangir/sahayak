@@ -19,6 +19,8 @@ from app.api.client_errors import router as client_errors_router
 from app.api.feature_interest import router as feature_interest_router
 from app.api.notifications import router as notifications_router
 from app.api.partners import router as partners_router
+from app.api.service_requests import admin_router as service_requests_admin_router
+from app.api.service_requests import partner_router as service_requests_partner_router
 from app.api.payments import router as payments_router
 from app.api.devices import router as devices_router
 from app.api.ratings import router as ratings_router
@@ -116,6 +118,9 @@ app.include_router(job_safeguards_router)
 app.include_router(job_contact_router)
 
 # Include the partners router (registration, availability, location, coverage)
+# Before partners_router, so /partners/me/... is not read as /partners/{partner_id}.
+app.include_router(service_requests_partner_router)
+app.include_router(service_requests_admin_router)
 app.include_router(partners_router)
 
 # Include the job assignments router (a partner accepting or rejecting an offer)

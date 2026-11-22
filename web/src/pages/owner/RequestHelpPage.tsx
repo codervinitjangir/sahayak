@@ -201,6 +201,9 @@ export const RequestHelpPage: React.FC = () => {
     }
   };
 
+  const selectedIsBookingOnly = Boolean(
+    (services.find((s) => s.id === selectedServiceId) as { booking_only?: boolean } | undefined)?.booking_only,
+  );
   const visibleServices = services.filter((service) => {
     switch (serviceCategoryFilter) {
       case 'towing':
@@ -317,7 +320,11 @@ export const RequestHelpPage: React.FC = () => {
                   key={service.id}
                   service={service}
                   isSelected={selectedServiceId === service.id}
-                  onSelect={(s) => setSelectedServiceId(s.id)}
+                  onSelect={(s) => {
+                    setSelectedServiceId(s.id);
+                    // ADR-056: car wash is booking only.
+                    if ((s as { booking_only?: boolean }).booking_only) setBookLater(true);
+                  }}
                 />
               ))}
               {visibleServices.length === 0 && (
@@ -356,6 +363,7 @@ export const RequestHelpPage: React.FC = () => {
                 type="button"
                 role="radio"
                 aria-checked={bookLater === o.v}
+                disabled={!o.v && selectedIsBookingOnly}
                 onClick={() => {
                   setBookLater(o.v);
                   if (!o.v) setSlot(null);

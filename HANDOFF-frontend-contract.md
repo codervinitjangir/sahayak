@@ -2570,3 +2570,15 @@ Route fixtures re-exported (97 routes).
 - `PUT /jobs/{id}/owner-location` `{lat, lng, accuracy_m?}` (owner) and `GET /jobs/{id}/owner-location` (owner or accepted partner) return `{lat, lng, accuracy_m, updated_at, sharing}`. 409 `JOB_NOT_ACTIVE` outside assigned / partner_en_route / in_progress.
 - `GET /jobs/{id}/messages` returns `{items: [{id, sender: "owner"|"partner", mine, body, created_at}], can_send}`. `POST /jobs/{id}/messages` `{body}` (1 to 500 characters) returns 201 with the item. 409 `JOB_NOT_ACTIVE` once the job has ended. New notification event: `new_message`.
 - Web does not use any of these yet.
+
+## 30. Partner skill requests (2026-11-22, ADR-059)
+
+- Partner: `POST /partners/me/service-requests` `{name, note?}` returns 201 `{id, name, note, status, service_code, decision_note, created_at, decided_at}`. `GET /partners/me/service-requests` returns `{items}`. 409 `TOO_MANY_SERVICE_REQUESTS`.
+- Staff (super_admin, ops): `GET /admin/service-requests?status=pending|approved|rejected` returns `{items (+partner_id, partner_name, partner_phone), total}`. `POST /admin/service-requests/{id}/decision` takes one of these bodies:
+  - `{approve:false, reason}`
+  - `{approve:true, reason, existing_code}`
+  - `{approve:true, reason, code, name, category_code, base_price, booking_only}`
+
+  Errors: 404 `SERVICE_REQUEST_NOT_FOUND`, 409 `SERVICE_REQUEST_CLOSED` / `SERVICE_CODE_TAKEN`, 400 `INVALID_SERVICE_CODE` / `INVALID_CATEGORY_CODE`.
+- New notification events: `service_request_approved` and `service_request_rejected`.
+- Clients must not hide catalogue codes they do not know; group them by `category_code`.
