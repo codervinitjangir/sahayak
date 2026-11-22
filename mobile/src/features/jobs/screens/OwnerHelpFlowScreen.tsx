@@ -62,6 +62,12 @@ const CODE_GROUP: Record<string, ServiceType> = {
   deep_clean: "wash",
 };
 
+// ADR-059: a service staff approved later is not in CODE_GROUP; group it by its
+// category instead of hiding it.
+const CATEGORY_GROUP: Record<string, ServiceType> = { towing: "towing", mechanical: "mechanic", washing: "wash" };
+export const groupOf = (s: { code: string; category_code?: string | null }): ServiceType | undefined =>
+  CODE_GROUP[s.code] ?? (s.category_code ? CATEGORY_GROUP[s.category_code] : undefined);
+
 const newIdempotencyKey = () => {
   const r = () => Math.random().toString(36).slice(2, 10);
   return `job-${Date.now().toString(36)}-${r()}-${r()}`;
@@ -101,7 +107,7 @@ export default function OwnerHelpFlowScreen() {
     servicesApi
       .listServices()
       .then((items) => {
-        setCatalog(items.filter((s) => CODE_GROUP[s.code]));
+        setCatalog(items.filter((s) => groupOf(s)));
         setCatalogState("ready");
       })
       .catch(() => setCatalogState("error"));
@@ -176,7 +182,7 @@ export default function OwnerHelpFlowScreen() {
   // Preselect the first service in the group the owner tapped on Home.
   useEffect(() => {
     if (serviceCode || catalog.length === 0) return;
-    const match = preferredType ? catalog.find((s) => CODE_GROUP[s.code] === preferredType) : undefined;
+    const match = preferredType ? catalog.find((s) => groupOf(s) === preferredType) : undefined;
     if (match) setServiceCode(match.code);
   }, [catalog, preferredType, serviceCode]);
 
@@ -595,7 +601,7 @@ export default function OwnerHelpFlowScreen() {
                 ) : catalog.length === 0 ? (
                   <EmptyState icon="construct-outline" title="No services available" message="Please try again in a little while." />
                 ) : (
-                  <ServiceTiles services={bookLater ? catalog : catalog.filter((s) => !s.booking_only)} groupOf={(c) => CODE_GROUP[c]} value={serviceCode} onChange={setServiceCode} />
+                  <ServiceTiles services={bookLater ? catalog : catalog.filter((s) => !s.booking_only)} groupOf={(c) => { const s = catalog.find((x) => x.code === c); return s ? groupOf(s) : undefined; }} value={serviceCode} onChange={setServiceCode} />
                 )}
 
                 {/* When (ADR-050), booking only */}

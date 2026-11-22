@@ -119,6 +119,9 @@ NOTIFICATION_EVENTS: dict[str, str] = {
     "scheduled_job_starting": "Your booked slot is coming up. We are finding you a partner now.",
     # ADR-058: chat. The text never includes the message; it may be private.
     "new_message": "You have a new message about your job.",
+    # ADR-059: a skill the partner asked for was reviewed.
+    "service_request_approved": "Your new skill was approved. You can now receive jobs for it.",
+    "service_request_rejected": "Your skill request was not approved. Open Services to see why.",
     # ADR-038 amendment: partner document expiry. Not tied to a job.
     "document_expiring": "A document you uploaded expires within two weeks. Upload a new one from Verification.",
     "document_expired": "A document you uploaded has expired. Upload a new one from Verification to keep your profile verified.",

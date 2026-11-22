@@ -1839,3 +1839,28 @@ The endpoints now take `get_current_identity` instead of `require_user`. The sid
 **Residual risk.** No moderation or report button inside the chat yet; disputes (ADR-043) can cite the thread. The 4 s poll costs one request per open chat every 4 s.
 
 **Tests.** 2 unit tests in `test_job_contact.py`; live checks in `check_job_lifecycle.py` (order, mine flags, one notification each, 404 for another partner, blank message refused); mobile `job-contact.test.ts`.
+
+---
+
+# ADR-059: Partners request new skills; staff approve them before owners see them
+
+**Date.** 2026-11-22. **Status.** Accepted.
+
+**Context.** Mechanics have skills the catalogue lacks (car AC repair, denting). Letting them type a skill that goes live straight away would break dispatch, which matches only catalogue services. It would also show owners a service nobody has priced or checked. The product owner chose: staff approve first, then owners see it.
+
+**Decision.**
+- New table `service_requests` (alembic/0022, RLS on). A partner sends a name (3 to 60 characters) and an optional note (up to 300). There are at most 3 waiting per partner, and the same name cannot wait twice (409 `TOO_MANY_SERVICE_REQUESTS`). Routes: `POST /partners/me/service-requests` and `GET /partners/me/service-requests`.
+- Staff with the `partners` write role (super_admin, ops) review with `GET /admin/service-requests?status=` and `POST /admin/service-requests/{id}/decision`. There are three outcomes:
+  - **New service:** code (lower_snake_case), owner-facing name, category (mechanical, towing or washing), base price, and booking_only. 409 `SERVICE_CODE_TAKEN` if the code exists.
+  - **Existing service:** `existing_code`, for a request that duplicates one already offered.
+  - **Reject:** the reason is shown to the partner.
+- Approval creates or reuses the service, links the requesting partner, writes an audit row (`service_request_approved` / `_rejected`, target the partner) and notifies the partner, all in one transaction. A decided request is 409 `SERVICE_REQUEST_CLOSED`.
+- Owners see a new service through `GET /services` as soon as it is approved. The mobile owner flow now groups an unknown code by its category instead of hiding it.
+
+**Rejected.** Free-text skills shown on the partner profile only: owners could not book them, so they would be decoration. Instant self-service with later review: owners could book an unpriced, unchecked service in the meantime.
+
+**Residual risk.** A new service has one partner at first, so most requests for it will end in "no partner found" until others add it. Prices set at approval follow ADR-028 afterwards (finance can change them).
+
+**Tests.** 7 unit tests in `test_service_requests.py`; live `check_service_requests.py` (17 checks, real tables, cleanup to baseline); web `SkillRequestsPanel.test.tsx`; mobile `skill-requests.test.ts`.
+
+**Also in this change.** The partner's map pill showed "On the way to pickup" after the job was cancelled. It now reads the job status first (`activeJobPill`, test shown failing before the fix). Web owners can book a car wash: choosing a booking-only service switches to "Book a time" and disables "now".

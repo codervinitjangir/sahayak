@@ -58,3 +58,19 @@ export const firstNameFor = (name?: string | null): string | null => {
 
 export const statusLabelFor = (status: string): string =>
   JOB_STATUS_LABELS[status] ?? status.replace(/_/g, " ");
+
+/** The map pill on the partner's job screen. */
+export function activeJobPill(
+  status: string | null | undefined,
+  step: "en_route" | "arrived" | "in_progress",
+): { label: string; tone: "live" | "done" | "stopped" } {
+  // A job that ended (owner, support or worker cancelled it, or it completed)
+  // must not keep the step the screen had before the poll saw the change.
+  if (status === "cancelled") return { label: "Job cancelled", tone: "stopped" };
+  if (status === "completed") return { label: "Job completed", tone: "done" };
+  return step === "in_progress"
+    ? { label: "Service in progress", tone: "done" }
+    : step === "arrived"
+      ? { label: "Arrived at pickup", tone: "live" }
+      : { label: "On the way to pickup", tone: "live" };
+}

@@ -225,6 +225,9 @@ def test_every_message_is_reachable():
         "job_reassigning_by_owner",
         # ADR-058: emitted by job_contact_service.send_message.
         "new_message",
+        # ADR-059: emitted by service_request_service.decide.
+        "service_request_approved",
+        "service_request_rejected",
         # ADR-038 amendment: emitted by the retention sweep.
         "document_expiring",
         "document_expired",

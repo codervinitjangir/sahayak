@@ -12,6 +12,7 @@ import { useAuthStore } from "../../../store/authStore";
 import { partnerApi, type MobilePartnerService } from "../../../services/api/partner";
 import { Ionicons } from "@expo/vector-icons";
 import { servicesApi } from "../../../services/api/services";
+import SkillRequestsCard from "../components/SkillRequestsCard";
 
 type CatalogItem = { id: number; code: string; name: string; requires_vehicle_equipment?: boolean };
 
@@ -109,6 +110,7 @@ export default function PartnerServicesScreen() {
           <View style={{ marginTop: Spacing.lg }}>
             <Button label="Save services" onPress={save} loading={busy} />
           </View>
+          <SkillRequestsCard />
         </ScrollView>
       )}
     </View>
