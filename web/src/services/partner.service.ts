@@ -264,8 +264,9 @@ export const partnerService = {
       partner_id: string;
       verification_status: string;
       is_available?: boolean;
-      rating_avg: number | string;
+      rating_avg: number | string | null;
       rating_count: number;
+      rating_avg_shown_from?: number;
       acceptance_rate_pct: number;
       lifetime_jobs: number;
     }>('/partners/me/stats', {
@@ -278,7 +279,9 @@ export const partnerService = {
       verificationStatus: data.verification_status,
       isAvailable: data.is_available,
       acceptanceRatePct: data.acceptance_rate_pct,
-      ratingAvg: Number(data.rating_avg) || 0,
+      // ADR-053 amendment: null below 5 ratings.
+      ratingAvg: data.rating_avg == null ? null : Number(data.rating_avg),
+      ratingAvgShownFrom: data.rating_avg_shown_from ?? 5,
       ratingCount: data.rating_count,
       lifetimeJobs: data.lifetime_jobs,
     };

@@ -20,6 +20,7 @@ import { usersApi, type OwnerProfile } from "../../../services/api/users";
 import CareCard from "../../care/CareCard";
 import EditProfileModal from "../EditProfileModal";
 import EditVehicleModal from "../EditVehicleModal";
+import VehicleHistoryModal from "../VehicleHistoryModal";
 import BrandLogo from "../../../components/brand/BrandLogo";
 import VehiclePhoto from "../../../components/illustrations/VehiclePhoto";
 import type { MobileVehicle } from "../../../services/api/vehicles";
@@ -84,6 +85,7 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
   // Settings & preferences state
   const [vehiclesCollapsed, setVehiclesCollapsed] = useState(false);
   const [editing, setEditing] = useState<MobileVehicle | null>(null);
+  const [historyOf, setHistoryOf] = useState<MobileVehicle | null>(null);
 
   const vehicleList = vehicles.data ?? [];
 
@@ -168,14 +170,16 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
                     <VehiclePhoto make={v.make} model={v.model} type={v.vehicle_type} />
                     <View style={{ position: "absolute", left: 3, bottom: 3 }}><BrandLogo make={v.make} size={22} round color={Colors.brand700} /></View>
                   </View>
-                  <View style={{ flex: 1, gap: 2 }}>
+                  <Pressable style={{ flex: 1, gap: 2, minHeight: 48, justifyContent: "center" }} onPress={() => setHistoryOf(v)}
+                    accessibilityRole="button" accessibilityLabel={`Service history of ${v.make} ${v.model}`}>
                     <Text style={styles.vehicleName}>
                       {v.make} {v.model}
                     </Text>
                     <View style={styles.plateBadge}>
                       <Text style={styles.plateText}>{v.vehicle_number}</Text>
                     </View>
-                  </View>
+                    <Text style={styles.historyLink}>Service history ›</Text>
+                  </Pressable>
                   <Pressable
                     onPress={() => setEditing(v)}
                     style={styles.deleteVehicleBtn}
@@ -238,6 +242,7 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
         <ListRow icon="settings-outline" title="Settings" subtitle="Become a partner, notifications, help, your data, sign out" onPress={() => nav.navigate("OwnerSettings")} last />
       </Card>
       <EditVehicleModal vehicle={editing} onClose={() => setEditing(null)} />
+      <VehicleHistoryModal vehicle={historyOf} onClose={() => setHistoryOf(null)} />
       <EditProfileModal
         visible={editOpen}
         profile={me.data ?? null}
@@ -249,6 +254,7 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
 }
 
 const styles = StyleSheet.create({
+  historyLink: { fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.semiBold, color: Colors.brand700 },
   shortRow: { flexDirection: "row", gap: Spacing.sm },
   shortTile: { flex: 1, alignItems: "center", gap: 8, paddingVertical: Spacing.base, paddingHorizontal: 6, borderRadius: Radius.xl, backgroundColor: Colors.surfaceWhite, borderWidth: 1, borderColor: Colors.border },
   shortIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },

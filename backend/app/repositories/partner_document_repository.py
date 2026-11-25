@@ -113,15 +113,40 @@ async def due_for_deletion(db, now: datetime, abandoned_before: datetime, limit:
 
 
 async def mark_expired(db, today: date) -> list:
-    """Mark lapsed approved documents expired; returns the partner ids affected."""
+    """Mark lapsed approved documents expired; returns (partner_id, doc_type) per document."""
     result = await db.execute(
         update(PartnerDocument)
         .where(PartnerDocument.status == "approved", PartnerDocument.expiry_date < today)
         .values(status="expired")
-        .returning(PartnerDocument.partner_id)
+        .returning(PartnerDocument.partner_id, PartnerDocument.doc_type)
     )
     await db.flush()
-    return list(result.scalars().all())
+    return [(r[0], r[1]) for r in result.all()]
+
+
+async def set_off_duty(db, partner_ids: list) -> None:
+    """ADR-038 amendment 2: a lapsed required document stops new offers."""
+    from app.models.partner import Partner
+    if partner_ids:
+        await db.execute(update(Partner).where(Partner.id.in_(partner_ids)).values(is_available=False))
+        await db.flush()
+
+
+async def unverify_tow_equipment(db, partner_ids: list) -> None:
+    """A lapsed tow document makes the tow vehicle unverified until a new one is approved."""
+    if partner_ids:
+        await db.execute(
+            update(PartnerEquipment)
+            .where(PartnerEquipment.partner_id.in_(partner_ids), PartnerEquipment.equipment_type == "tow_vehicle")
+            .values(verification_status="pending", verified_at=None)
+        )
+        await db.flush()
+
+
+async def expired_required(db, partner_id: uuid.UUID, required: tuple) -> list:
+    """Required document types whose newest confirmed copy is expired."""
+    rows = await confirmed_documents(db, partner_id)
+    return [d.doc_type for d in rows if d.doc_type in required and d.status == "expired"]
 
 
 async def partners_to_remind(db, today: date, until: date, not_since) -> list:

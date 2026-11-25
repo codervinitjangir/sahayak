@@ -9,6 +9,16 @@ export const EMERGENCY_NUMBER = "112";
 
 type State = "idle" | "locating" | "error";
 
+/** The public live tracking page for one job (ADR-013 share token). */
+export function trackingUrl(jobId: string, shareToken: string): string {
+  const webBase = process.env.EXPO_PUBLIC_WEB_URL || "https://sahayak.app";
+  return `${webBase}/track/${jobId}?t=${encodeURIComponent(shareToken)}`;
+}
+
+export async function shareTracking(jobId: string, shareToken: string): Promise<void> {
+  await Share.share({ message: `Track my roadside assistance live on Sahayak: ${trackingUrl(jobId, shareToken)}` });
+}
+
 interface SafetyActionsProps {
   jobId?: string;
   /** From the owner's job detail; the public page answers 404 without it. */
@@ -31,9 +41,7 @@ export default function SafetyActions({ jobId, shareToken }: SafetyActionsProps 
     setState("locating");
     try {
       if (jobId && shareToken) {
-        const webBase = process.env.EXPO_PUBLIC_WEB_URL || "https://sahayak.app";
-        const url = `${webBase}/track/${jobId}?t=${encodeURIComponent(shareToken)}`;
-        await Share.share({ message: `Track my roadside assistance live on Sahayak: ${url}` });
+        await shareTracking(jobId, shareToken);
         setState("idle");
         return;
       }

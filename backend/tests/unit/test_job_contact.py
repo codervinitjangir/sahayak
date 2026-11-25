@@ -44,6 +44,9 @@ class FakeDB:
     async def commit(self):
         self.committed = True
 
+    async def flush(self):
+        return None
+
 
 @pytest.fixture
 def world(monkeypatch):
@@ -140,3 +143,35 @@ def test_chat_is_closed_to_strangers_and_read_only_after_the_job(world):
     world["status"] = "completed"
     assert code_of(svc.send_message(FakeDB(), JOB, "hi", ident("user", OWNER))) == ErrorCode.JOB_NOT_ACTIVE
     assert run(svc.list_messages(FakeDB(), JOB, ident("user", OWNER))).can_send is False
+
+
+# ADR-058 amendment: reporting a message.
+def _wire_reports(world, monkeypatch):
+    async def get_for_update(db, jid, mid):
+        return next((m for m in world["msgs"] if m.id == mid and jid == JOB), None)
+
+    monkeypatch.setattr(job_message_repository, "get_message_for_update", get_for_update)
+    for m in world["msgs"]:
+        m.reported_at = None
+
+
+def test_the_other_side_can_report_a_message_once(world, monkeypatch):
+    run(svc.send_message(FakeDB(), JOB, "pay me cash outside the app", ident("partner", PARTNER)))
+    _wire_reports(world, monkeypatch)
+    mid = world["msgs"][0].id
+    db = FakeDB()
+    r = run(svc.report_message(db, JOB, mid, "asked_off_app_payment", ident("user", OWNER)))
+    assert r.reported and db.committed
+    first = world["msgs"][0].reported_at
+    assert world["msgs"][0].reported_by == "user" and world["msgs"][0].report_reason == "asked_off_app_payment"
+    run(svc.report_message(FakeDB(), JOB, mid, "spam", ident("user", OWNER)))
+    assert world["msgs"][0].reported_at == first and world["msgs"][0].report_reason == "asked_off_app_payment"
+
+
+def test_you_cannot_report_your_own_message_and_strangers_get_404(world, monkeypatch):
+    run(svc.send_message(FakeDB(), JOB, "hello", ident("user", OWNER)))
+    _wire_reports(world, monkeypatch)
+    mid = world["msgs"][0].id
+    assert code_of(svc.report_message(FakeDB(), JOB, mid, "spam", ident("user", OWNER))) == ErrorCode.MESSAGE_NOT_FOUND
+    assert code_of(svc.report_message(FakeDB(), JOB, mid, "spam", ident("partner", OTHER_PARTNER))) == ErrorCode.JOB_NOT_FOUND
+    assert code_of(svc.report_message(FakeDB(), JOB, uuid.uuid4(), "spam", ident("partner", PARTNER))) == ErrorCode.MESSAGE_NOT_FOUND

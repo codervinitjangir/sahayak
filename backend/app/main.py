@@ -14,6 +14,7 @@ from app.api.health import router as health_router
 from app.api.job_assignments import router as job_assignments_router
 from app.api.jobs import router as jobs_router
 from app.api.job_safeguards import router as job_safeguards_router
+from app.api.job_contact import admin_router as job_contact_admin_router
 from app.api.job_contact import router as job_contact_router
 from app.api.client_errors import router as client_errors_router
 from app.api.feature_interest import router as feature_interest_router
@@ -116,6 +117,7 @@ app.include_router(auth_router)
 app.include_router(jobs_router)
 app.include_router(job_safeguards_router)
 app.include_router(job_contact_router)
+app.include_router(job_contact_admin_router)
 
 # Include the partners router (registration, availability, location, coverage)
 # Before partners_router, so /partners/me/... is not read as /partners/{partner_id}.

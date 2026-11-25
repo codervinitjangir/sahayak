@@ -26,6 +26,8 @@ from app.services.auth_service import Identity  # noqa: E402
 from app.utils.errors import AppError  # noqa: E402
 
 PHONE = "+919000000874"
+PEER = "+919000000875"      # a verified mechanic who should be prompted
+LOCK_PEER = "+919000000876" # an unverified one who should not
 NEW_CODE = "qa_car_ac_repair"
 FAILED: list[str] = []
 PASSED = 0
@@ -49,18 +51,17 @@ async def code_of(coro) -> str:
 
 
 async def purge(db) -> None:
-    p = {"p": PHONE, "c": NEW_CODE}
+    p = {"ps": [PHONE, PEER, LOCK_PEER], "c": NEW_CODE}
+    ids = "(SELECT id FROM partners WHERE phone = ANY(CAST(:ps AS text[])))"
     await db.execute(text("ALTER TABLE admin_audit_log DISABLE TRIGGER trg_admin_audit_log_append_only"))
-    await db.execute(text("DELETE FROM admin_audit_log WHERE target_type = 'partner' AND target_id IN "
-                          "(SELECT id FROM partners WHERE phone = :p)"), p)
+    await db.execute(text(f"DELETE FROM admin_audit_log WHERE target_type = 'partner' AND target_id IN {ids}"), p)
     await db.execute(text("ALTER TABLE admin_audit_log ENABLE TRIGGER trg_admin_audit_log_append_only"))
-    await db.execute(text("DELETE FROM notifications WHERE recipient_type = 'partner' AND recipient_id IN "
-                          "(SELECT id FROM partners WHERE phone = :p)"), p)
-    await db.execute(text("DELETE FROM service_requests WHERE partner_id IN (SELECT id FROM partners WHERE phone = :p)"), p)
-    await db.execute(text("DELETE FROM partner_services WHERE partner_id IN (SELECT id FROM partners WHERE phone = :p)"), p)
+    await db.execute(text(f"DELETE FROM notifications WHERE recipient_type = 'partner' AND recipient_id IN {ids}"), p)
+    await db.execute(text(f"DELETE FROM service_requests WHERE partner_id IN {ids}"), p)
+    await db.execute(text(f"DELETE FROM partner_services WHERE partner_id IN {ids}"), p)
     await db.execute(text("DELETE FROM partner_services WHERE service_id IN (SELECT id FROM services WHERE code = :c)"), p)
     await db.execute(text("DELETE FROM services WHERE code = :c"), p)
-    await db.execute(text("DELETE FROM partners WHERE phone = :p"), p)
+    await db.execute(text("DELETE FROM partners WHERE phone = ANY(CAST(:ps AS text[]))"), p)
     await db.commit()
 
 
@@ -82,6 +83,24 @@ async def main() -> None:
             db.add(partner)
             await db.commit()
             pid = partner.id  # read once: a later rollback expires the ORM object
+            mech = (await db.execute(text("SELECT id FROM service_categories WHERE code = 'mechanical'"))).scalar_one()
+            peer = Partner(name="Skill QA Peer", phone=PEER, verification_status="verified", primary_category_id=mech)
+            locked = Partner(name="Skill QA Unverified", phone=LOCK_PEER, verification_status="pending", primary_category_id=mech)
+            db.add_all([peer, locked])
+            await db.commit()
+            peer_id, locked_id = peer.id, locked.id
+            ours = {pid, peer_id, locked_id}
+            # Run the real query, but only ever notify this harness's partners: a
+            # live run must not prompt real mechanics in production.
+            from app.repositories import service_request_repository as srr
+            real_prompt = srr.partners_to_prompt
+            seen: dict = {}
+
+            async def prompt_only_ours(db_, **kw):
+                found = await real_prompt(db_, **kw)
+                seen["all"] = list(found)
+                return [x for x in found if x in ours]
+            srr.partners_to_prompt = prompt_only_ours
             me = Identity(auth_user_id=uuid.uuid4(), role="partner", local_id=pid)
 
             print("1. A partner asks")
@@ -124,6 +143,17 @@ async def main() -> None:
             note = (await db.execute(text("SELECT count(*) FROM notifications WHERE recipient_id = :p "
                                           "AND event = 'service_request_approved'"), {"p": pid})).scalar_one()
             check("the partner is notified", note == 1)
+            prompts = {r[0]: r[1] for r in (await db.execute(text(
+                "SELECT recipient_id, count(*) FROM notifications WHERE event = 'service_available' "
+                "AND recipient_id IN (:a, :b, :c) GROUP BY recipient_id"), {"a": pid, "b": peer_id, "c": locked_id})).all()}
+            check("the real prompt query ran under asyncpg and found the verified peer",
+                  peer_id in seen.get("all", []) and pid not in seen.get("all", []) and locked_id not in seen.get("all", []),
+                  f"{len(seen.get('all', []))} found")
+            check("a verified mechanic in the trade is prompted once; the requester and an unverified one are not",
+                  prompts.get(peer_id) == 1 and pid not in prompts and locked_id not in prompts, str(prompts))
+            prompted = (await db.execute(text("SELECT details->>'prompted_partners' FROM admin_audit_log WHERE target_id = :p "
+                                              "AND action = 'service_request_approved'"), {"p": pid})).scalar_one()
+            check("the audit records how many were prompted", prompted == "1", str(prompted))
             check("deciding it again is refused",
                   await code_of(svc.decide(db, a.id, AdminServiceRequestDecision(approve=False, reason="again"), admin)) == "SERVICE_REQUEST_CLOSED")
 
@@ -143,6 +173,10 @@ async def main() -> None:
                   mine["Car AC repair"].status == "approved" and mine["Denting and painting"].status == "rejected"
                   and mine["Puncture at home"].service_code == "flat_tyre")
         finally:
+            try:
+                srr.partners_to_prompt = real_prompt
+            except NameError:
+                pass
             await db.rollback()
             await purge(db)
             after = await counts(db)

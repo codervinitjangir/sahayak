@@ -317,8 +317,11 @@ class PartnerStatsResponse(BaseModel):
     # a switch kept only in app memory read "Off duty" after a restart while
     # dispatch, which reads this column, kept sending jobs.
     is_available: bool = False
-    rating_avg: Decimal = Field(default=Decimal("0.0"))
+    # ADR-053 amendment: null until rating_count reaches RATING_AVG_MIN_COUNT, so a
+    # partner cannot work out one owner's stars from the average moving.
+    rating_avg: Optional[Decimal] = Field(default=None)
     rating_count: int = Field(default=0)
+    rating_avg_shown_from: int = Field(default=5, description="The average appears once rating_count reaches this.")
     acceptance_rate_pct: int = Field(default=100)
     lifetime_jobs: int = Field(default=0)
 

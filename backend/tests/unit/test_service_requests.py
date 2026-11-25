@@ -37,7 +37,7 @@ class FakeDB:
 @pytest.fixture
 def world(monkeypatch):
     st = {"pending": 0, "dup": None, "row": None, "services": {"flat_tyre": SimpleNamespace(id=4, code="flat_tyre")},
-          "links": [], "audits": [], "pushes": [], "created": []}
+          "links": [], "audits": [], "pushes": [], "created": [], "prompt": [], "prompt_args": [], "pushed_to": []}
 
     async def pending_with_name(db, pid, name):
         return st["dup"]
@@ -72,11 +72,16 @@ def world(monkeypatch):
 
     async def notify_partner(db, pid, event):
         st["pushes"].append(event)
+        st["pushed_to"].append(pid)
+
+    async def partners_to_prompt(db, **kw):
+        st["prompt_args"].append(kw)
+        return st["prompt"]
 
     for name, fn in [("pending_with_name", pending_with_name), ("count_pending", count_pending),
                      ("add_request", add_request), ("get_for_update", get_for_update),
                      ("get_service_by_code", get_service_by_code), ("get_category_by_code", get_category_by_code),
-                     ("create_service", create_service)]:
+                     ("create_service", create_service), ("partners_to_prompt", partners_to_prompt)]:
         monkeypatch.setattr(repo, name, fn)
     monkeypatch.setattr(partner_repository, "link_services", link_services)
     monkeypatch.setattr(admin_ops_repository, "add_audit", add_audit)
@@ -170,3 +175,20 @@ def test_a_new_service_needs_every_field_and_a_clean_code():
     with pytest.raises(ValidationError):
         AdminServiceRequestDecision(approve=True, reason="ok!", code="Car AC", name="Car AC",
                                     category_code="mechanical", base_price=Decimal("500"))
+
+
+def test_a_new_service_prompts_others_in_the_trade_but_mapping_onto_an_old_one_does_not(world):
+    others = [uuid.uuid4(), uuid.uuid4()]
+    world["row"], world["prompt"] = pending_row(), others
+    d = AdminServiceRequestDecision(approve=True, reason="Checked experience", code="car_ac_repair",
+                                    name="Car AC repair", category_code="mechanical", base_price=Decimal("799"))
+    run(svc.decide(FakeDB(), REQ, d, admin()))
+    assert world["prompt_args"] == [{"category_id": 9, "service_id": 42, "exclude": PARTNER}]
+    assert world["pushes"] == ["service_request_approved", "service_available", "service_available"]
+    assert world["pushed_to"] == [PARTNER, *others]
+    assert world["audits"][0]["details"]["prompted_partners"] == 2
+
+    world.update(row=pending_row(), pushes=[], prompt_args=[])
+    run(svc.decide(FakeDB(), REQ, AdminServiceRequestDecision(approve=True, reason="Same as puncture",
+                                                              existing_code="flat_tyre"), admin()))
+    assert world["prompt_args"] == [] and world["pushes"] == ["service_request_approved"]

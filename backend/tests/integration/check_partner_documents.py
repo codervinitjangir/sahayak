@@ -78,6 +78,9 @@ def purge_rows():
               "(SELECT id FROM partners WHERE phone LIKE %(p)s)", p)
     q.execute("ALTER TABLE admin_audit_log ENABLE TRIGGER trg_admin_audit_log_append_only")
     q.execute("COMMIT")
+    # Expiry notices (document_expiring/expired) name no job, so nothing cascades to them.
+    q.execute("DELETE FROM notifications WHERE recipient_type='partner' AND recipient_id IN "
+              "(SELECT id FROM partners WHERE phone LIKE %(p)s)", p)
     q.execute("DELETE FROM partners WHERE phone LIKE %(p)s", p)   # documents, equipment, services cascade
 
 
@@ -85,7 +88,7 @@ async def main():
     set_redis_client(fakeredis.aioredis.FakeRedis(decode_responses=True))
     from app.config.database import AsyncSessionLocal
     from app.main import app
-    from app.services import partner_document_service
+    from app.services import partner_document_service, push_service
     from app.services.auth_service import Identity
     from app.utils import storage
     from app.utils.auth import get_current_identity
@@ -255,11 +258,31 @@ async def main():
         st = one("SELECT status FROM partner_documents WHERE id=%(i)s", {"i": lic2})["status"]
         check("an approved licence past its expiry date is marked expired", st == "expired" and expired >= 1, st)
 
+        section("7. An expired base document takes the partner off duty (ADR-038 amendment 2)")
+        one("UPDATE partners SET is_available = true WHERE id=%(p)s RETURNING id", {"p": p1})
+        one("UPDATE partner_documents SET status = 'approved' WHERE id=%(i)s RETURNING id", {"i": lic2})
+        async with AsyncSessionLocal() as db:
+            await partner_document_service.sweep_retention(db)
+        await push_service.drain()
+        av = one("SELECT is_available FROM partners WHERE id=%(p)s", {"p": p1})["is_available"]
+        check("the sweep switches the partner off duty", av is False, str(av))
+        n = one("SELECT count(*) n FROM notifications WHERE recipient_id=%(p)s AND event='document_expired'", {"p": p1})["n"]
+        check("and tells them why", n >= 1, f"n={n}")
+        as_(partner(p1))
+        r = await c.patch(f"/api/v1/partners/{p1}/availability", json={"is_available": True})
+        check("going back on duty is 409 PARTNER_DOCUMENTS_INCOMPLETE", r.status_code == 409
+              and r.json()["error"]["code"] == "PARTNER_DOCUMENTS_INCOMPLETE", f"HTTP {r.status_code} {r.text[:200]}")
+        r = await c.patch(f"/api/v1/partners/{p1}/availability", json={"is_available": False})
+        check("going off duty is still allowed", r.status_code == 200, f"HTTP {r.status_code}")
+
     app.dependency_overrides.clear()
     await purge_files()
     purge_rows()
     after = one("SELECT count(*) n FROM partner_documents")["n"]
     check("cleanup: partner_documents back to its baseline", after == before, f"{before} -> {after}")
+    orphans = one("SELECT count(*) n FROM notifications n WHERE recipient_type='partner' AND NOT EXISTS "
+                  "(SELECT 1 FROM partners p WHERE p.id = n.recipient_id)")["n"]
+    check("cleanup: no notification is left for a deleted QA partner", orphans == 0, f"n={orphans}")
     print(f"\n{sum(_results)}/{len(_results)} checks passed")
     return all(_results)
 

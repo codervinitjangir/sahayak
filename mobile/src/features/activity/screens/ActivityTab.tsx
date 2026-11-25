@@ -236,6 +236,7 @@ function JobSheet({
               ) : (
                 <Fact icon="time-outline" label="Requested" value={formatWhen(job.requested_at ?? job.created_at) || "—"} />
               )}
+              {job.repeat_weekly && job.status === "scheduled" ? <Fact icon="repeat-outline" label="Repeats" value={i18n.t("booking.repeats")} /> : null}
               {job.counterpart_name ? <Fact icon="person-outline" label="Partner" value={job.counterpart_name} /> : null}
               {job.care_covered ? <Fact icon="shield-checkmark-outline" label={i18n.t("care.jobLabel")} value={i18n.t("care.jobValue")} /> : null}
               {price != null ? (

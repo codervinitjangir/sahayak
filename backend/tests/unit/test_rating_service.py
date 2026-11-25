@@ -601,3 +601,17 @@ def test_overlong_comment_is_rejected():
 
 def test_comment_at_the_limit_is_accepted():
     assert len(RatingCreateRequest(rating=5, comment="x" * 1000).comment) == 1000
+
+
+# ADR-053 amendment: the partner's own average is hidden below 5 ratings.
+def test_a_partner_sees_no_average_until_five_ratings():
+    from decimal import Decimal as D
+
+    from app.services.partner_service import stats_for_partner
+
+    base = {"partner_id": "00000000-0000-0000-0000-000000000001", "verification_status": "verified",
+            "is_available": True, "acceptance_rate_pct": 100, "lifetime_jobs": 4}
+    few = stats_for_partner({**base, "rating_avg": D("2.0"), "rating_count": 4})
+    assert few.rating_avg is None and few.rating_count == 4 and few.rating_avg_shown_from == 5
+    enough = stats_for_partner({**base, "rating_avg": D("4.2"), "rating_count": 5})
+    assert enough.rating_avg == D("4.2")

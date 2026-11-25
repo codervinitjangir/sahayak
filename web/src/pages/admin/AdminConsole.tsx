@@ -32,6 +32,7 @@ import { PartnersPanel } from './PartnersPanel';
 import { AuditPanel, CataloguePanel, JobsBoardPanel, OwnersPanel, StaffPanel } from './BackOfficePanels';
 import { DisputesPanel } from './DisputesPanel';
 import { SkillRequestsPanel } from './SkillRequestsPanel';
+import { ReportedMessagesPanel } from './ReportedMessagesPanel';
 import '../partner/partner.css';
 
 type TabId = 'overview' | 'dispatch' | 'matching' | 'jobs' | 'disputes' | 'partners' | 'owners' | 'catalogue' | 'staff' | 'audit';
@@ -269,7 +270,10 @@ export const AdminConsole: React.FC = () => {
         ) : active === 'staff' ? (
           <StaffPanel />
         ) : active === 'disputes' ? (
-          <DisputesPanel />
+          <div className="space-y-8">
+            <DisputesPanel />
+            <ReportedMessagesPanel />
+          </div>
         ) : active === 'audit' ? (
           <AuditPanel />
         ) : query.isError ? (

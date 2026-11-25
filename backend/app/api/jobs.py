@@ -29,6 +29,7 @@ from app.schemas.common import ApiResponse, ErrorResponse, envelope
 from app.utils import rate_limit
 from app.utils.rate_limit import limit_public_tracking
 from app.schemas.job import (
+    JobRepeatRequest,
     JobRescheduleRequest,
     ScheduleSlot,
     ScheduleSlotsResponse,
@@ -156,6 +157,24 @@ async def reschedule_job(
     a booking off, use POST /jobs/{job_id}/cancel: it is free until it is released."""
     from app.services import schedule_service
     job = await schedule_service.reschedule(db, job_id, identity.local_id, payload.scheduled_for)
+    return envelope(job)
+
+
+@router.patch(
+    "/{job_id}/repeat",
+    response_model=ApiResponse[JobResponse],
+    summary="Turn weekly repeating on or off (ADR-061)",
+)
+async def set_job_repeat(
+    job_id: uuid.UUID,
+    payload: JobRepeatRequest,
+    identity: Identity = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse[JobResponse]:
+    """Owner only, while the booking is 'scheduled' (409 JOB_NOT_SCHEDULED after).
+    Cancelling a booking before its release also ends the series."""
+    from app.services import schedule_service
+    job = await schedule_service.set_repeat(db, job_id, identity.local_id, payload.repeat_weekly)
     return envelope(job)
 
 

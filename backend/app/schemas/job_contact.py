@@ -43,3 +43,39 @@ class OwnerLocationResponse(BaseModel):
     accuracy_m: Optional[float] = None
     updated_at: Optional[datetime] = None
     sharing: bool = Field(..., description="False when there is no fix from the last 2 minutes.")
+
+
+# ADR-058 amendment: reporting a message.
+REPORT_REASONS = ("abusive", "harassment", "asked_off_app_payment", "spam", "other")
+
+
+class JobMessageReport(BaseModel):
+    reason: Literal["abusive", "harassment", "asked_off_app_payment", "spam", "other"]
+
+
+class JobMessageReportResult(BaseModel):
+    id: uuid.UUID
+    reported: bool = True
+
+
+class AdminReportedMessage(BaseModel):
+    id: uuid.UUID
+    job_id: uuid.UUID
+    sender: Literal["owner", "partner"]
+    body: str
+    created_at: datetime
+    reason: Optional[str] = None
+    reported_at: datetime
+    reviewed_at: Optional[datetime] = None
+    outcome: Optional[str] = None
+    thread: List[JobMessageItem] = Field(default_factory=list, description="The whole thread, for context.")
+
+
+class AdminReportedMessageList(BaseModel):
+    items: List[AdminReportedMessage]
+    total: int
+
+
+class AdminReportReview(BaseModel):
+    outcome: Literal["dismissed", "action_taken"]
+    note: str = Field(..., min_length=3, max_length=500, description="Audited.")

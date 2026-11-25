@@ -228,6 +228,7 @@ def test_every_message_is_reachable():
         # ADR-059: emitted by service_request_service.decide.
         "service_request_approved",
         "service_request_rejected",
+        "service_available",
         # ADR-038 amendment: emitted by the retention sweep.
         "document_expiring",
         "document_expired",

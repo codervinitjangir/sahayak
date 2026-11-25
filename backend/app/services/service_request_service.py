@@ -76,6 +76,7 @@ async def decide(db: AsyncSession, request_id: uuid.UUID, payload: AdminServiceR
         raise ConflictError(ErrorCode.SERVICE_REQUEST_CLOSED, "This request has already been decided.")
 
     code: Optional[str] = None
+    prompt: list = []
     details: dict = {"request_name": row.name}
     if payload.approve:
         if payload.existing_code:
@@ -97,6 +98,10 @@ async def decide(db: AsyncSession, request_id: uuid.UUID, payload: AdminServiceR
                                                 base_price=payload.base_price, booking_only=payload.booking_only)
             details.update(created=service.code, base_price=str(payload.base_price),
                            category=payload.category_code, booking_only=payload.booking_only)
+            # ADR-059 amendment: others in the trade may offer it too.
+            prompt = list(await repo.partners_to_prompt(
+                db, category_id=category.id, service_id=service.id, exclude=row.partner_id))
+            details["prompted_partners"] = len(prompt)
         await partner_repository.link_services(db, partner_id=row.partner_id, service_ids=[service.id])
         row.service_id = service.id
         row.status = "approved"
@@ -114,6 +119,8 @@ async def decide(db: AsyncSession, request_id: uuid.UUID, payload: AdminServiceR
     )
     await notification_service.notify_partner(
         db, row.partner_id, "service_request_approved" if payload.approve else "service_request_rejected")
+    for pid in prompt:
+        await notification_service.notify_partner(db, pid, "service_available")
     item = _item(row, code)
     await db.commit()
     log_event("service_request_decided", admin_id=str(identity.local_id), approved=payload.approve, outcome="success")

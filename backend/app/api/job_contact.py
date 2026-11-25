@@ -10,7 +10,12 @@ from app.api import API_V1_PREFIX
 from app.config.database import get_db
 from app.schemas.common import ApiResponse, envelope
 from app.schemas.job_contact import (
+    AdminReportedMessage,
+    AdminReportedMessageList,
+    AdminReportReview,
     JobMessageCreate,
+    JobMessageReport,
+    JobMessageReportResult,
     JobMessageItem,
     JobMessageListResponse,
     OwnerLocationResponse,
@@ -18,7 +23,7 @@ from app.schemas.job_contact import (
 )
 from app.services import job_contact_service as svc
 from app.services.auth_service import Identity
-from app.utils.auth import get_current_identity, require_user
+from app.utils.auth import get_current_identity, require_staff, require_user
 
 router = APIRouter(prefix=f"{API_V1_PREFIX}/jobs", tags=["job contact"])
 
@@ -55,3 +60,32 @@ async def send_message(job_id: uuid.UUID, payload: JobMessageCreate,
                        db: AsyncSession = Depends(get_db)) -> ApiResponse[JobMessageItem]:
     """409 JOB_NOT_ACTIVE once the job has ended."""
     return envelope(await svc.send_message(db, job_id, payload.body, identity))
+
+
+
+@router.post("/{job_id}/messages/{message_id}/report", response_model=ApiResponse[JobMessageReportResult],
+             summary="Report a message from the other side")
+async def report_message(job_id: uuid.UUID, message_id: uuid.UUID, payload: JobMessageReport,
+                         identity: Identity = Depends(get_current_identity),
+                         db: AsyncSession = Depends(get_db)) -> ApiResponse[JobMessageReportResult]:
+    """Idempotent. 404 MESSAGE_NOT_FOUND for your own message or one not in this job."""
+    return envelope(await svc.report_message(db, job_id, message_id, payload.reason, identity))
+
+
+admin_router = APIRouter(prefix=f"{API_V1_PREFIX}/admin/message-reports", tags=["admin chat reports"])
+
+
+@admin_router.get("", response_model=ApiResponse[AdminReportedMessageList], summary="Reported chat messages")
+async def list_reported(open_only: bool = Query(True, alias="open"),
+                        identity: Identity = Depends(require_staff("jobs")),
+                        db: AsyncSession = Depends(get_db)) -> ApiResponse[AdminReportedMessageList]:
+    return envelope(await svc.list_reported(db, open_only))
+
+
+@admin_router.post("/{message_id}/review", response_model=ApiResponse[AdminReportedMessage],
+                   summary="Close a chat report (audited)")
+async def review_report(message_id: uuid.UUID, payload: AdminReportReview,
+                        identity: Identity = Depends(require_staff("jobs")),
+                        db: AsyncSession = Depends(get_db)) -> ApiResponse[AdminReportedMessage]:
+    """409 MESSAGE_REPORT_CLOSED if already reviewed."""
+    return envelope(await svc.review_report(db, message_id, payload, identity))

@@ -2582,3 +2582,20 @@ Route fixtures re-exported (97 routes).
   Errors: 404 `SERVICE_REQUEST_NOT_FOUND`, 409 `SERVICE_REQUEST_CLOSED` / `SERVICE_CODE_TAKEN`, 400 `INVALID_SERVICE_CODE` / `INVALID_CATEGORY_CODE`.
 - New notification events: `service_request_approved` and `service_request_rejected`.
 - Clients must not hide catalogue codes they do not know; group them by `category_code`.
+
+## 31. Live ETA, chat reports, weekly repeat, expiry off duty, skill prompt (2026-11-25, ADR-060 and ADR-061, amendments to 038, 053, 058, 059)
+
+- `GET /jobs/{id}/partner-location` adds `distance_km` and `live_eta_min` (ADR-060). Both are null when the partner's fix is over 3 minutes old or the job is not assigned / partner_en_route; then show the offer-time ETA. `live_eta_min: 0` means "Arriving now".
+- Chat reports (ADR-058 amendment):
+  - `POST /jobs/{id}/messages/{message_id}/report {reason}` returns `{id, reported:true}`. The reason is one of `abusive | harassment | asked_off_app_payment | spam | other`. It is idempotent. Errors: 404 `MESSAGE_NOT_FOUND` for your own message or one not in this job, 404 `JOB_NOT_FOUND` for a non-party.
+  - Staff (`jobs` role): `GET /admin/message-reports?open=true|false` returns `{items: [{id, job_id, sender, body, created_at, reason, reported_at, reviewed_at, outcome, thread}], total}`. `POST /admin/message-reports/{id}/review {outcome: dismissed|action_taken, note}` closes one; a second review is 409 `MESSAGE_REPORT_CLOSED`.
+  - New ops alert code: `REPORTED_MESSAGES`.
+- Weekly repeat (ADR-061):
+  - `POST /jobs` accepts `repeat_weekly: true`, which needs `scheduled_for`, or it is 400 `BOOKING_REQUIRED`.
+  - Job detail, list and booking responses carry `repeat_weekly`.
+  - `PATCH /jobs/{id}/repeat {repeat_weekly}` is owner only, while `scheduled`; afterwards it is 409 `JOB_NOT_SCHEDULED`.
+  - The next week's booking appears in the owner's list when the current one is released.
+- `PATCH /partners/{id}/availability {is_available:true}` can now return 409 `PARTNER_DOCUMENTS_INCOMPLETE` when a licence or photo ID has expired (ADR-038 amendment 2). The sweep also turns such partners off duty.
+- `GET /partners/me/stats`: `rating_avg` is null until 5 ratings; new field `rating_avg_shown_from: 5` (ADR-053 amendment).
+- New partner notification event: `service_available` (a new skill was added in the partner's trade; ADR-059 amendment).
+

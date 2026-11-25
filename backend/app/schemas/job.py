@@ -79,6 +79,7 @@ class JobResponse(JobBase):
     status: str
     scheduled_for: Optional[datetime] = None
     slot_end: Optional[datetime] = None
+    repeat_weekly: bool = False
     # ADR-051: owner-facing. True when the job used a Sahayak Care call-out.
     care_covered: bool = False
     price_final: Optional[Decimal] = None
@@ -113,6 +114,12 @@ class JobCreateRequest(BaseModel):
     scheduled_for: Optional[datetime] = Field(
         None, description="ADR-050: book a slot instead of asking for help now. The start of one of "
                           "GET /jobs/schedule-slots, with a timezone. Omit for an emergency request.")
+    repeat_weekly: bool = Field(
+        False, description="ADR-061: book the same slot every week. Needs scheduled_for.")
+
+
+class JobRepeatRequest(BaseModel):
+    repeat_weekly: bool
 
 
 class ScheduleSlot(BaseModel):
@@ -186,6 +193,7 @@ class JobDetailResponse(BaseModel):
     completed_at: Optional[datetime] = None
     scheduled_for: Optional[datetime] = None
     slot_end: Optional[datetime] = None
+    repeat_weekly: bool = False
     # ADR-051: owner-facing. True when the job used a Sahayak Care call-out.
     care_covered: bool = False
     # The owner's contact details, for the assigned partner. Owner callers
@@ -449,6 +457,7 @@ class JobHistoryItem(BaseModel):
     cancellation_reason: Optional[str] = None
     scheduled_for: Optional[datetime] = None
     slot_end: Optional[datetime] = None
+    repeat_weekly: bool = False
     # ADR-051: owner-facing. True when the job used a Sahayak Care call-out.
     care_covered: bool = False
     counterpart_name: Optional[str] = Field(
@@ -501,6 +510,10 @@ class JobPartnerLocationResponse(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     updated_at: Optional[datetime] = None
+    # ADR-060: estimate from the last fix while the partner is on the way; null
+    # when the fix is older than 3 minutes or work has started.
+    distance_km: Optional[float] = None
+    live_eta_min: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 

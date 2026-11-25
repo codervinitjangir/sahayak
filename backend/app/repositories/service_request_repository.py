@@ -6,7 +6,7 @@ from typing import Optional, Sequence
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.partner import Partner
+from app.models.partner import Partner, PartnerService
 from app.models.service import Service, ServiceCategory
 from app.models.service_request import ServiceRequest
 
@@ -70,3 +70,23 @@ async def create_service(db: AsyncSession, *, code: str, name: str, category_id:
     db.add(row)
     await db.flush()
     return row
+
+
+PROMPT_CAP = 500
+
+
+async def partners_to_prompt(db: AsyncSession, *, category_id: int, service_id: int,
+                             exclude: uuid.UUID) -> Sequence[uuid.UUID]:
+    """ADR-059 amendment. Verified partners in the new service's trade (their
+    primary category, or any service they offer in it) who do not offer it yet.
+    Not filtered by distance: a partner's location exists only in Redis, and only
+    while on duty (Principle 2), so "nearby" would mean "on duty right now"."""
+    in_trade = select(PartnerService.partner_id).join(Service, Service.id == PartnerService.service_id).where(
+        Service.category_id == category_id)
+    has_it = select(PartnerService.partner_id).where(PartnerService.service_id == service_id)
+    q = (select(Partner.id)
+         .where(Partner.verification_status == "verified", Partner.deleted_at.is_(None), Partner.id != exclude,
+                (Partner.primary_category_id == category_id) | Partner.id.in_(in_trade),
+                Partner.id.not_in(has_it))
+         .order_by(Partner.id).limit(PROMPT_CAP))
+    return (await db.execute(q)).scalars().all()

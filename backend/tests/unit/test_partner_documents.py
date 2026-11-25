@@ -185,7 +185,8 @@ async def test_sweep_tells_partners_whose_document_lapsed_and_those_about_to(mon
 
     lapsed, soon = uuid.uuid4(), uuid.uuid4()
     monkeypatch.setattr(pds.repo, "due_for_deletion", _AM(return_value=[]))
-    monkeypatch.setattr(pds.repo, "mark_expired", _AM(return_value=[lapsed, lapsed]))
+    monkeypatch.setattr(pds.repo, "mark_expired", _AM(return_value=[(lapsed, "driving_licence"), (lapsed, "photo_id")]))
+    monkeypatch.setattr(pds.repo, "set_off_duty", _AM())
     reminder_query = _AM(return_value=[soon])
     monkeypatch.setattr(pds.repo, "partners_to_remind", reminder_query)
     sent = []
@@ -199,3 +200,38 @@ async def test_sweep_tells_partners_whose_document_lapsed_and_those_about_to(mon
     _, today, until, not_since = reminder_query.await_args.args
     assert (until - today).days == 14 and (now - not_since).days == 20
     db.commit.assert_awaited()
+
+
+# ---------- ADR-038 amendment 2: an expired document takes the partner off duty ----------
+
+@pytest.mark.asyncio
+async def test_an_expired_licence_takes_the_partner_off_duty_and_a_tow_rc_unverifies_the_truck(monkeypatch):
+    from unittest.mock import AsyncMock as _AM
+    from app.services import notification_service, partner_document_service as pds
+
+    driver, tower = uuid.uuid4(), uuid.uuid4()
+    monkeypatch.setattr(pds.repo, "due_for_deletion", _AM(return_value=[]))
+    monkeypatch.setattr(pds.repo, "mark_expired", _AM(return_value=[(driver, "driving_licence"), (tower, "tow_vehicle_rc")]))
+    monkeypatch.setattr(pds.repo, "partners_to_remind", _AM(return_value=[]))
+    off_duty = _AM()
+    monkeypatch.setattr(pds.repo, "set_off_duty", off_duty)
+    unverify = _AM()
+    monkeypatch.setattr(pds.repo, "unverify_tow_equipment", unverify)
+    monkeypatch.setattr(notification_service, "notify_partner", _AM())
+    _, expired = await pds.sweep_retention(_AM(), now=datetime(2026, 11, 25, 9, tzinfo=timezone.utc))
+    assert expired == 2
+    assert off_duty.await_args.args[1] == [driver]
+    assert unverify.await_args.args[1] == [tower]
+
+
+@pytest.mark.asyncio
+async def test_a_partner_with_an_expired_required_document_cannot_go_on_duty(monkeypatch):
+    from unittest.mock import AsyncMock as _AM
+    from app.services import partner_document_service as pds
+
+    monkeypatch.setattr(pds.repo, "expired_required", _AM(return_value=["photo_id"]))
+    with pytest.raises(AppError) as e:
+        await pds.assert_can_go_on_duty(_AM(), uuid.uuid4())
+    assert e.value.code == ErrorCode.PARTNER_DOCUMENTS_INCOMPLETE and e.value.status_code == 409
+    monkeypatch.setattr(pds.repo, "expired_required", _AM(return_value=[]))
+    await pds.assert_can_go_on_duty(_AM(), uuid.uuid4())

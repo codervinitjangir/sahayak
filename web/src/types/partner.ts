@@ -439,7 +439,8 @@ export interface PartnerTrustStats {
   /** Server duty state (partners.is_available); seeds the on/off switch. */
   isAvailable?: boolean;
   acceptanceRatePct: number;
-  ratingAvg: number;
+  ratingAvg: number | null;
+  ratingAvgShownFrom?: number;
   ratingCount: number;
   lifetimeJobs: number;
 }

@@ -219,6 +219,15 @@ async def assert_complete_for_verification(db: AsyncSession, partner_id: uuid.UU
                             "Approve every required document first: " + ", ".join(missing))
 
 
+async def assert_can_go_on_duty(db: AsyncSession, partner_id: uuid.UUID) -> None:
+    """ADR-038 amendment 2: 409 while a required document is expired."""
+    lapsed = await repo.expired_required(db, partner_id, BASE_DOCUMENTS)
+    if lapsed:
+        raise ConflictError(ErrorCode.PARTNER_DOCUMENTS_INCOMPLETE,
+                            "Your " + " and ".join(d.replace("_", " ") for d in lapsed)
+                            + " expired. Upload a new one from Verification to go on duty.")
+
+
 async def on_verification_change(db: AsyncSession, partner_id: uuid.UUID, to_status: str) -> None:
     """Start or stop the 90-day clock. Staged; the caller commits."""
     if to_status == "rejected":
@@ -243,11 +252,20 @@ async def sweep_retention(db: AsyncSession, now: Optional[datetime] = None) -> t
     if ids:
         await storage.delete_objects(paths)
         await repo.delete_rows(db, ids)
-    expired_partners = await repo.mark_expired(db, now.date())
-    expired = len(expired_partners)
+    lapsed = await repo.mark_expired(db, now.date())
+    expired = len(lapsed)
+    expired_partners = [pid for pid, _ in lapsed]
+    # ADR-038 amendment 2 (2026-11-25): a lapsed licence or photo ID takes the
+    # partner off duty; a lapsed tow document unverifies the tow vehicle.
+    off = sorted({pid for pid, t in lapsed if t in BASE_DOCUMENTS}, key=str)
+    tow = sorted({pid for pid, t in lapsed if t in TOWING_DOCUMENTS}, key=str)
+    if off:
+        await repo.set_off_duty(db, off)
+    if tow:
+        await repo.unverify_tow_equipment(db, tow)
     # ADR-038 amendment (2026-11-21): tell the partner before and when a document lapses.
     from app.services import notification_service
-    for partner_id in set(expired_partners):
+    for partner_id in dict.fromkeys(expired_partners):
         await notification_service.notify_partner(db, partner_id, "document_expired")
     due_soon = await repo.partners_to_remind(
         db, now.date(), now.date() + EXPIRY_REMINDER_BEFORE, now - EXPIRY_REMINDER_EVERY)

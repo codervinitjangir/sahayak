@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Location from "expo-location";
-import { jobContactApi, type JobMessage, type OwnerLocation } from "../../../services/api/jobContact";
+import { jobContactApi, type JobMessage, type OwnerLocation, type ReportReason } from "../../../services/api/jobContact";
 
 // ADR-057 / ADR-058. Owner and accepted partner reach each other during a job.
 
@@ -135,5 +135,12 @@ export function useJobChat(jobId: string | null | undefined, enabled: boolean, o
     [jobId],
   );
 
-  return { items, canSend, error, send, refresh, unread: open ? 0 : unreadFrom(items, seenAt) };
+  const report = useCallback(
+    async (messageId: string, reason: ReportReason) => {
+      if (jobId) await jobContactApi.reportMessage(jobId, messageId, reason);
+    },
+    [jobId],
+  );
+
+  return { items, canSend, error, send, report, refresh, unread: open ? 0 : unreadFrom(items, seenAt) };
 }
