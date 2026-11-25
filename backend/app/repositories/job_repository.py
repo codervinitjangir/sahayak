@@ -55,6 +55,8 @@ async def create_job_row(
     scheduled_for=None,
     slot_end=None,
     care_membership_id=None,
+    repeat_weekly: bool = False,
+    repeat_of=None,
 ) -> Job:
     """Stage a new jobs row and flush it so its generated id is available.
 
@@ -76,6 +78,8 @@ async def create_job_row(
         scheduled_for=scheduled_for,
         slot_end=slot_end,
         care_membership_id=care_membership_id,
+        repeat_weekly=repeat_weekly,
+        repeat_of=repeat_of,
     )
     db.add(job)
     await db.flush()
@@ -374,7 +378,7 @@ async def get_open_assignments(
 # a booking is released to matching (schedule_service.release_scheduled_job).
 _MUTABLE_LIFECYCLE_FIELDS = frozenset(
     {"status", "price_final", "completed_at", "cancelled_at", "cancellation_reason",
-     "scheduled_for", "slot_end", "requested_at"}
+     "scheduled_for", "slot_end", "requested_at", "repeat_weekly"}
 )
 
 

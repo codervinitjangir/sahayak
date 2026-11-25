@@ -307,6 +307,9 @@ async def create_job(
         )
         raise BadRequestError(ErrorCode.BOOKING_REQUIRED, "This service can only be booked for a time slot.")
 
+    if getattr(payload, "repeat_weekly", False) and payload.scheduled_for is None:
+        raise BadRequestError(ErrorCode.BOOKING_REQUIRED, "Only a booking for a time slot can repeat weekly.")
+
     pickup_location = _build_pickup_point(payload.pickup_lat, payload.pickup_lng)
     estimated_price = base_price_for(service) or DEFAULT_BASE_PRICE
 
@@ -324,6 +327,8 @@ async def create_job(
     from app.services import care_service
     care_membership_id = await care_service.membership_for_new_job(db, user_id, datetime.now(timezone.utc))
     initial_note = (f"Booked for {schedule_service.slot_label(*slot)}" if slot else "Job created")
+    if slot and getattr(payload, "repeat_weekly", False):
+        initial_note += ", repeats weekly"
 
     try:
         job = await job_repository.create_job_row(
@@ -342,6 +347,7 @@ async def create_job(
             scheduled_for=slot[0] if slot else None,
             slot_end=slot[1] if slot else None,
             care_membership_id=care_membership_id,
+            repeat_weekly=bool(getattr(payload, "repeat_weekly", False)) and slot is not None,
         )
         await job_repository.create_status_history_row(
             db,
@@ -641,6 +647,7 @@ async def get_job_with_status(
         completed_at=job.completed_at,
         scheduled_for=getattr(job, "scheduled_for", None),
         slot_end=getattr(job, "slot_end", None),
+        repeat_weekly=bool(getattr(job, "repeat_weekly", False)),
         care_covered=is_owner and getattr(job, "care_membership_id", None) is not None,
         owner_name=owner.name if owner else None,
         owner_phone=owner.phone if owner else None,
@@ -1321,6 +1328,7 @@ async def list_jobs(
             cancellation_reason=job.cancellation_reason,
             scheduled_for=getattr(job, "scheduled_for", None),
             slot_end=getattr(job, "slot_end", None),
+            repeat_weekly=bool(getattr(job, "repeat_weekly", False)),
             care_covered=identity.role == "user" and getattr(job, "care_membership_id", None) is not None,
             # The partner for an owner, the owner for a partner — the repository
             # returns whichever is the other side, so this reads the same for both.
@@ -1413,9 +1421,20 @@ async def get_job_partner_location(
     except Exception as exc:
         logging.getLogger(__name__).warning("Redis lookup failed for partner %s: %s", partner_id, exc)
 
+    distance_km: Optional[float] = None
+    live_eta_min: Optional[int] = None
+    if lat is not None and lng is not None and job.status in ("assigned", "partner_en_route"):
+        from app.utils.eta import live_eta
+        pickup_lat, pickup_lng = _pickup_coordinates(job)
+        if pickup_lat is not None and pickup_lng is not None:
+            distance_km, live_eta_min = live_eta((lat, lng), (pickup_lat, pickup_lng), updated_at,
+                                                 datetime.now(timezone.utc))
+
     return JobPartnerLocationResponse(
         partner_id=partner_id,
         status=job.status,
+        distance_km=distance_km,
+        live_eta_min=live_eta_min,
         latitude=lat,
         longitude=lng,
         updated_at=updated_at,

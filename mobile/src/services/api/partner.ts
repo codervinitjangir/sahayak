@@ -5,7 +5,9 @@ export interface MobilePartnerTrustStats {
   verification_status: string;
   /** Server duty state; the on/off switch is seeded from this. */
   is_available?: boolean;
-  rating_avg: number;
+  /** Null until rating_count reaches rating_avg_shown_from (ADR-053 amendment). */
+  rating_avg: number | null;
+  rating_avg_shown_from?: number;
   rating_count: number;
   acceptance_rate_pct: number;
   lifetime_jobs: number;

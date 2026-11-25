@@ -122,9 +122,11 @@ NOTIFICATION_EVENTS: dict[str, str] = {
     # ADR-059: a skill the partner asked for was reviewed.
     "service_request_approved": "Your new skill was approved. You can now receive jobs for it.",
     "service_request_rejected": "Your skill request was not approved. Open Services to see why.",
+    # ADR-059 amendment: a new service in the partner's trade was added.
+    "service_available": "A new skill was added in your trade. Open Services and add it if you offer it.",
     # ADR-038 amendment: partner document expiry. Not tied to a job.
     "document_expiring": "A document you uploaded expires within two weeks. Upload a new one from Verification.",
-    "document_expired": "A document you uploaded has expired. Upload a new one from Verification to keep your profile verified.",
+    "document_expired": "A document you uploaded has expired. Upload a new one from Verification. Until it is approved you cannot go on duty (or take towing jobs, for a tow document).",
 }
 
 # Which event a status change produces. `cancelled` is absent on purpose: it is

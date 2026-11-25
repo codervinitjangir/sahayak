@@ -46,6 +46,7 @@ export interface BackendJob {
   /** ADR-050: a booked slot (start and end). */
   scheduled_for?: string | null;
   slot_end?: string | null;
+  repeat_weekly?: boolean;
   /** ADR-051: the job used a Sahayak Care call-out. */
   care_covered?: boolean;
   /** Owner-only. Partners prove the code through POST /jobs/{id}/start. */
@@ -72,6 +73,7 @@ export interface BackendPartnerOfferJob {
   /** ADR-050: a booked job; arrive inside this window. */
   scheduled_for?: string | null;
   slot_end?: string | null;
+  repeat_weekly?: boolean;
   /** ADR-051: the job used a Sahayak Care call-out. */
   care_covered?: boolean;
 }
@@ -128,6 +130,7 @@ export interface CreateJobPayload {
   issue_description?: string;
   /** ADR-050: the start of a slot from getScheduleSlots(); omit for help now. */
   scheduled_for?: string;
+  repeat_weekly?: boolean;
 }
 
 // ─── Job API calls ────────────────────────────────────────────────────────────
@@ -161,6 +164,10 @@ export const jobsApi = {
   /** Move a booking to another slot (PATCH /api/v1/jobs/{jobId}/schedule, ADR-050) */
   reschedule: (jobId: string, scheduledFor: string) =>
     apiClient.patch<BackendJob>(`/jobs/${jobId}/schedule`, { scheduled_for: scheduledFor }).then((r) => r.data),
+
+  /** Turn weekly repeating on or off (PATCH /api/v1/jobs/{jobId}/repeat, ADR-061) */
+  setRepeat: (jobId: string, repeatWeekly: boolean) =>
+    apiClient.patch<BackendJob>(`/jobs/${jobId}/repeat`, { repeat_weekly: repeatWeekly }).then((r) => r.data),
 
   /** Get job by ID with assignment, partner details and timeline (GET /api/v1/jobs/{jobId}) */
   getJob: (jobId: string) =>
@@ -249,6 +256,9 @@ export const jobsApi = {
         latitude?: number | null;
         longitude?: number | null;
         updated_at?: string | null;
+        /** ADR-060: estimate from the last fix; null when stale or work has started. */
+        distance_km?: number | null;
+        live_eta_min?: number | null;
       }>(`/jobs/${jobId}/partner-location`)
       .then((r) => r.data),
 

@@ -660,6 +660,7 @@ export default function ActiveJobScreen() {
               canSend={chat.canSend}
               error={chat.error}
               onSend={chat.send}
+              onReport={chat.report}
             />
 
             <Text style={styles.amountLabel}>Final amount charged</Text>

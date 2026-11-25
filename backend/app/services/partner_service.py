@@ -245,6 +245,9 @@ async def set_availability(
     # endpoint cannot be used to enumerate which partner ids are real.
     _require_own_profile(identity, partner_id)
     partner = await _load_partner_or_404(db, partner_id)
+    if is_available:
+        from app.services import partner_document_service
+        await partner_document_service.assert_can_go_on_duty(db, partner_id)
 
     try:
         await partner_repository.set_partner_availability(db, partner, is_available)
@@ -495,7 +498,19 @@ async def get_partner_stats(
     stats = await partner_repository.get_partner_stats(db, identity.local_id)
     if stats is None:
         raise NotFoundError(ErrorCode.PARTNER_NOT_FOUND, "Partner not found")
-    return PartnerStatsResponse(**stats)
+    return stats_for_partner(stats)
+
+
+# ADR-053 amendment: below this many ratings the partner sees only the count.
+RATING_AVG_MIN_COUNT = 5
+
+
+def stats_for_partner(stats: dict) -> PartnerStatsResponse:
+    out = dict(stats)
+    if (out.get("rating_count") or 0) < RATING_AVG_MIN_COUNT:
+        out["rating_avg"] = None
+    out["rating_avg_shown_from"] = RATING_AVG_MIN_COUNT
+    return PartnerStatsResponse(**out)
 
 
 async def get_partner_services(

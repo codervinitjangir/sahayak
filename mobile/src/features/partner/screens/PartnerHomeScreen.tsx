@@ -298,7 +298,7 @@ export default function PartnerHomeScreen() {
         <View style={styles.todayRow}>
           <HeroStat label="Today" value={earnings ? inr(earnings.today_amount) : "–"} />
           <HeroStat label="Jobs today" value={earnings ? String(earnings.today_jobs) : "–"} />
-          <HeroStat label="Rating" value={stats ? (stats.rating_count > 0 ? `${Number(stats.rating_avg).toFixed(1)} ★` : "New") : "–"} />
+          <HeroStat label="Rating" value={stats ? (stats.rating_avg != null ? `${Number(stats.rating_avg).toFixed(1)} ★` : stats.rating_count > 0 ? `${stats.rating_count} of 5` : "New") : "–"} />
         </View>
         <Pressable onPress={refreshLocation} accessibilityRole="button" style={({ pressed }) => [styles.locPill, pressed && { opacity: 0.8 }]}>
           <Ionicons name={knownLocation ? "location" : "locate-outline"} size={18} color={knownLocation ? "#86EFAC" : "#fff"} />
@@ -482,7 +482,7 @@ export default function PartnerHomeScreen() {
               ) : stats ? (
                 <View style={styles.statRow}>
                   {/* ADR-053: the overall average only; single ratings and comments are never shown to partners. */}
-                  <Stat label="Rating" value={stats.rating_count > 0 ? Number(stats.rating_avg).toFixed(1) : "New"} sub={`${stats.rating_count} ${stats.rating_count === 1 ? "rating" : "ratings"}`} />
+                  <Stat label="Rating" value={stats.rating_avg != null ? Number(stats.rating_avg).toFixed(1) : "New"} sub={stats.rating_avg != null ? `${stats.rating_count} ratings` : `Average shows after ${stats.rating_avg_shown_from ?? 5} ratings (${stats.rating_count} so far)`} />
                   <Stat label="Acceptance" value={`${Math.round(Number(stats.acceptance_rate_pct))}%`} sub="of offers" />
                   <Stat label="Jobs" value={String(stats.lifetime_jobs)} sub="lifetime" />
                 </View>

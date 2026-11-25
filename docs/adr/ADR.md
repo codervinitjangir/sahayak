@@ -1465,6 +1465,16 @@ The endpoints now take `get_current_identity` instead of `require_user`. The sid
 
 **Amendment (2026-11-21): expiry reminders.** The hourly sweep now tells the partner. Each document it marks `expired` sends that partner `document_expired`. A partner with an approved document expiring within 14 days gets `document_expiring`, at most once every 20 days. Both are in-app plus push, with `job_id` null. An expired document still does not un-verify the partner. Test: `test_partner_documents.py::test_sweep_tells_partners_whose_document_lapsed_and_those_about_to`.
 
+### Amendment 2, 2026-11-25: an expired document takes the partner off duty
+
+Marking a document `expired` used to change nothing else, so a partner whose licence lapsed kept receiving offers. Now the daily retention sweep (`sweep_retention`) acts on what it marks:
+- A lapsed **base** document (driving_licence, photo_id) switches the partner off duty (`is_available = false`).
+- A lapsed **towing** document (vehicle RC, equipment photo) sets their tow equipment back to `pending`. They stay on duty for other work, but dispatch no longer offers them towing (ADR-020).
+- `PATCH /partners/{id}/availability {is_available:true}` is refused with 409 `PARTNER_DOCUMENTS_INCOMPLETE` while a required document is expired, naming it. Going off duty is always allowed.
+- The `document_expired` notification now says so.
+
+**Why not suspend the partner.** Suspension is a staff decision with an audit trail (ADR-042). An expiry is a date that passed, so the partner should be able to fix it alone by uploading a new document. **Tests.** Two unit tests (shown failing first); live `check_partner_documents.py` section 7 (sweep turns duty off, 409 on going back on, off duty still allowed). The harness now also deletes the expiry notices it creates. Four were left from earlier runs and were removed.
+
 ---
 
 # ADR-039: A final price above the estimate needs the owner's approval before completion
@@ -1747,6 +1757,10 @@ The endpoints now take `get_current_identity` instead of `require_user`. The sid
 
 **Tests.** `test_rating_service.py` (including `test_a_partner_never_reads_the_owners_rating_of_them`), `test_partner_export_and_staff_alerts.py`; live `check_ratings.py` section 8 and `check_partner_deletion.py`.
 
+### Amendment, 2026-11-25: no average until five ratings
+
+One or two ratings make a noisy average ("2.0" after one bad night). `GET /partners/me/stats` now returns `rating_avg: null` until `rating_count >= 5`, plus `rating_avg_shown_from: 5`, so clients can say "Average shows after 5 ratings (3 so far)". The stored average on `partners` is unchanged, and dispatch scoring still reads it (ADR-002). This only changes what the partner is shown. **Tests.** `test_a_partner_sees_no_average_until_five_ratings`; web `partner.service.test.ts`.
+
 ---
 
 # ADR-054: Clearing notifications, auto-read on open, and a lighter panel
@@ -1840,6 +1854,20 @@ The endpoints now take `get_current_identity` instead of `require_user`. The sid
 
 **Tests.** 2 unit tests in `test_job_contact.py`; live checks in `check_job_lifecycle.py` (order, mine flags, one notification each, 404 for another partner, blank message refused); mobile `job-contact.test.ts`.
 
+### Amendment, 2026-11-25: reporting a chat message, and staff review
+
+This closes the residual risk above. Either party can report a message from the other side: `POST /jobs/{id}/messages/{message_id}/report {reason}`, with reason one of abusive, harassment, asked_off_app_payment, spam or other. The report is stored on the message row (alembic/0023: `reported_at`, `reported_by`, `report_reason`, `report_reviewed_at`, `report_reviewed_by`, `report_outcome`, plus a partial index on open reports). The rules:
+- Reporting your own message, or a message id from another job, is 404 `MESSAGE_NOT_FOUND`. A non-party gets 404 `JOB_NOT_FOUND` (Principle 6).
+- Reporting again is idempotent: the first reason is kept.
+- Reporting is allowed after the job ends, because abuse is often reported later.
+
+Staff with the `jobs` role review it:
+- `GET /admin/message-reports?open=` lists reports, each with the whole thread for context.
+- `POST /admin/message-reports/{id}/review {outcome: dismissed|action_taken, note}` closes a report. It is audited as `message_report_{outcome}`, with the job as target. A second review is 409 `MESSAGE_REPORT_CLOSED`.
+- The ops board raises `REPORTED_MESSAGES` while any report is open.
+
+The other side is never told who reported. **Why a column, not a table.** A message is reported once and reviewed once. A separate table would buy multi-reporter history, which a two-party chat cannot have. **Tests.** 2 unit tests; live `check_job_lifecycle.py` (10 checks: stored, idempotent, own message 404, other partner 404, bad reason 422, queue with thread, alert, audited review, second review refused).
+
 ---
 
 # ADR-059: Partners request new skills; staff approve them before owners see them
@@ -1864,3 +1892,71 @@ The endpoints now take `get_current_identity` instead of `require_user`. The sid
 **Tests.** 7 unit tests in `test_service_requests.py`; live `check_service_requests.py` (17 checks, real tables, cleanup to baseline); web `SkillRequestsPanel.test.tsx`; mobile `skill-requests.test.ts`.
 
 **Also in this change.** The partner's map pill showed "On the way to pickup" after the job was cancelled. It now reads the job status first (`activeJobPill`, test shown failing before the fix). Web owners can book a car wash: choosing a booking-only service switches to "Book a time" and disables "now".
+
+### Amendment, 2026-11-25: other partners in the trade are told about a new skill
+
+A new service starts with one partner, so most requests for it end in "no partner found" (the residual risk above). When staff approve a request as a **new** service, verified partners in that trade get one `service_available` notification. "In that trade" means the category is their primary category, or they offer any service in it. The requester and anyone who already offers the service are excluded, and the list is capped at 500. Mapping a request onto an existing service prompts nobody. The audit row records `prompted_partners`.
+
+**Deviation from the brief ("nearby mechanics").** A partner's location lives only in Redis, and only while they are on duty (Principle 2). So "nearby" could only mean "on duty near the requester right now", which would miss most of the trade. Trade membership is the reachable proxy. **Tests.** Unit `test_a_new_service_prompts_others_in_the_trade_but_mapping_onto_an_old_one_does_not`. Live `check_service_requests.py` runs the real query under asyncpg but notifies only its own QA partners, so a run never prompts real mechanics. It checks that a verified peer is prompted once, and that the requester and an unverified partner are not.
+
+---
+
+# ADR-060: The owner sees a live ETA from the partner's latest fix
+
+**Date.** 2026-11-25. **Status.** Accepted.
+
+**Context.** The owner saw the ETA the dispatch engine quoted when the offer was made. Ten minutes later it was still "about 15 min", even with the partner around the corner or stuck in traffic.
+
+**Decision.** `GET /jobs/{id}/partner-location` adds two fields, `distance_km` and `live_eta_min`. They are computed in `app/utils/eta.py` from the partner's Redis fix and the pickup point:
+- Road distance is straight-line distance × 1.35 (`ROAD_FACTOR`).
+- Time assumes 22 km/h, a city average (`CITY_SPEED_KMPH`).
+- Within 150 m of the pickup the ETA is 0, shown as "Arriving now".
+- Both fields are null when the fix is older than 3 minutes or missing, or the job is not assigned / partner_en_route. Clients then fall back to the offer-time figure. A stale fix gives no number rather than a wrong one.
+
+The mobile owner screen and the web tracking page show "About 7 min · 2.3 km".
+
+**Rejected.** A routing API (OSRM, Google Directions): it costs money or needs hosting (ADR-031 keeps the public OSRM demo out), and it would add a network call to a 5-second poll. Storing the ETA would break Principle 1, since it is derived from data that changes every 20 s.
+
+**Residual risk.** The road factor and speed are national averages. Hills, one-way roads and rush hour will be off by minutes. The wording ("About") says so.
+
+**Tests.** 4 unit tests in `test_live_eta.py`; live `check_scheduled_jobs.py` section 5b (fresh fix gives km and minutes, a 10-minute-old fix gives none, within 150 m gives 0); web `JobContact.test.tsx` (`arrivalText`).
+
+**Also in this batch (client-only, no API change).**
+- **Web parity for chat and the owner's live spot (ADR-057 / ADR-058).** The web owner page has chat and a "Share my live location" toggle using the browser's geolocation every 15 s, on request only. The web partner page has chat and a "Directions" link to the owner's live spot.
+- **Vehicle service history (mobile).** Tap a vehicle in My garage to see its completed jobs, built from the owner's job list, which already carries `vehicle_id`.
+- **Family share prompt (mobile).** It appears once per job when a partner is assigned, and shares the same tracking link as SafetyActions.
+
+---
+
+# ADR-061: A booking can repeat every week
+
+**Date.** 2026-11-25. **Status.** Accepted.
+
+**Context.** Car wash customers book the same slot every week. Booking again by hand each time is the main reason a weekly wash gets skipped.
+
+**Decision.**
+- **New columns.** `jobs.repeat_weekly` (boolean) and `jobs.repeat_of` (the first booking of the series), in alembic/0024. A CHECK constraint requires a slot when `repeat_weekly` is true.
+- **Booking.** `POST /jobs` takes `repeat_weekly: true` with `scheduled_for`. Without a slot it is 400 `BOOKING_REQUIRED`. Any bookable service may repeat, not only car wash.
+- **The next week is booked at release, not up front.** When the worker releases a repeating booking to matching (ADR-050), the same transaction books the same slot seven days later, under the job's row lock. The next occurrence copies the vehicle, place, service, price and notes, gets its own start code, and gets a timeline row reading "Repeats weekly: booked for …".
+  - The row lock means one release books exactly one next week. A second release finds the job no longer `scheduled` and does nothing.
+  - A missed slot (the worker was down) still books the next week.
+  - If the worker was down for more than a week, the next slot skips ahead to the first week whose release is still in the future.
+- **Stopping.** `PATCH /jobs/{id}/repeat {repeat_weekly}` turns repeating on or off while a booking is `scheduled`, and is 409 `JOB_NOT_SCHEDULED` afterwards. It is owner only: a partner gets 403, a different owner 404. Cancelling a booking before its release also ends the series, because nothing releases it.
+- **Wash questions (mobile).** For a car wash the booking asks three questions:
+  - Is there a water tap at the spot?
+  - Is there a power socket nearby?
+  - What size is the car? (four-wheelers only)
+
+  The answers go into the job notes as one line ("Wash details: Water tap at the spot: No · …"), which the washer already reads on the offer. Unanswered questions are left out.
+
+**Why book only one week ahead.** ADR-050 limits bookings to 7 days ahead and 3 upcoming per owner. Booking a series up front would break both, and would leave many future rows to move when the owner changes plans. Booking one week at a time keeps a series at exactly one upcoming row.
+
+**Rejected.**
+- A cron rule ("every Sunday 10:00") evaluated separately: a second scheduler, and a second place where bookings come from.
+- New structured wash columns: the partner offer already shows notes, and the answers do not change dispatch.
+
+**Residual risk.**
+- The price is copied, so a series keeps the old price after finance changes it (ADR-028).
+- A Care call-out is taken for each occurrence, the same as for any job (ADR-051).
+
+**Tests.** 3 unit tests in `test_scheduled_jobs.py`; live `check_scheduled_jobs.py` section 6b (11 checks: 400 without a slot, the series flag, exactly one next week with the same slot, notes and its own code, timeline row, a second release books nothing, stopping 200, 409 once released, 403 for a partner); mobile `wash-details.test.ts`.

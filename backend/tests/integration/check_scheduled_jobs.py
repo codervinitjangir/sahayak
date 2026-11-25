@@ -205,7 +205,29 @@ async def main():
         r = await c.get("/api/v1/partners/me/offers")
         o = next((x for x in (r.json().get("data") or []) if x.get("job_id") == jid), None)
         check("the partner's offer shows the slot", o and o["job"].get("scheduled_for") and o["job"].get("slot_end"), str(o)[:200])
+        aid = one("SELECT id FROM job_assignments WHERE job_id=%(j)s AND partner_id=%(p)s", {"j": jid, "p": partner})["id"]
+        r = await c.post(f"/api/v1/job-assignments/{aid}/respond", json={"action": "accept"})
+        check("the partner accepts the booking (200)", r.status_code == 200, f"HTTP {r.status_code} {r.text[:160]}")
+
+        section("5b. Live ETA from the partner's latest fix (ADR-060)")
         current["i"] = as_owner
+        await redis.geoadd(PARTNER_LOCATIONS_KEY, (72.600, 23.050, partner))   # about 4.5 km from the pickup
+        await redis.set(location_updated_at_key(partner), str(time.time()))
+        r = await c.get(f"/api/v1/jobs/{jid}/partner-location")
+        loc = r.json().get("data") or {}
+        check("a fresh fix gives road km and minutes", r.status_code == 200 and 4.0 < (loc.get("distance_km") or 0) < 8.0
+              and 10 <= (loc.get("live_eta_min") or 0) <= 25, str(loc))
+        await redis.set(location_updated_at_key(partner), str(time.time() - 600))
+        r = await c.get(f"/api/v1/jobs/{jid}/partner-location")
+        loc = r.json().get("data") or {}
+        check("a 10-minute-old fix gives no live ETA, not a wrong one", loc.get("live_eta_min") is None
+              and loc.get("distance_km") is None, str(loc))
+        await redis.geoadd(PARTNER_LOCATIONS_KEY, (72.5601, 23.0301, partner))
+        await redis.set(location_updated_at_key(partner), str(time.time()))
+        r = await c.get(f"/api/v1/jobs/{jid}/partner-location")
+        check("within about 150 m it is 0 minutes (arriving now)", (r.json().get("data") or {}).get("live_eta_min") == 0,
+              r.text[:200])
+
         r = await c.patch(f"/api/v1/jobs/{jid}/schedule", json={"scheduled_for": slots[3]["start"]})
         check("once matching started it cannot be moved (409 JOB_NOT_SCHEDULED)", r.status_code == 409
               and r.json()["error"]["code"] == "JOB_NOT_SCHEDULED", f"HTTP {r.status_code} {r.text[:160]}")
@@ -220,6 +242,51 @@ async def main():
         check("missed: cancelled with a reason, nobody offered", outcome == "missed" and st["status"] == "cancelled"
               and "slot passed" in (st["cancellation_reason"] or "")
               and one("SELECT count(*) n FROM job_assignments WHERE job_id=%(j)s", {"j": extra[1]})["n"] == 0, f"{outcome} {st}")
+
+        section("6b. Weekly repeat (ADR-061)")
+        b = body(None, "repeat without slot")
+        b.pop("scheduled_for")
+        r = await c.post("/api/v1/jobs", json={**b, "repeat_weekly": True})
+        check("repeat_weekly without a slot is 400 BOOKING_REQUIRED", r.status_code == 400
+              and r.json()["error"]["code"] == "BOOKING_REQUIRED", f"HTTP {r.status_code} {r.text[:160]}")
+        r = await c.post("/api/v1/jobs", json={**body(slots[1]["start"], "weekly"), "repeat_weekly": True})
+        rep = r.json().get("data") or {}
+        check("a repeating booking is 201 with repeat_weekly true", r.status_code == 201 and rep.get("repeat_weekly") is True,
+              f"HTTP {r.status_code} {r.text[:200]}")
+        check("its timeline says it repeats", one("SELECT count(*) n FROM job_status_history WHERE job_id=%(j)s "
+                                                  "AND note LIKE '%%repeats weekly'", {"j": rep.get("id")})["n"] == 1)
+        run("UPDATE jobs SET scheduled_for = now() + interval '30 minutes', slot_end = now() + interval '150 minutes' "
+            "WHERE id=%(j)s", {"j": rep["id"]})
+        slot_was = one("SELECT scheduled_for, slot_end FROM jobs WHERE id=%(j)s", {"j": rep["id"]})
+        async with AsyncSessionLocal() as db:
+            outcome = await schedule_service.release_scheduled_job(db, uuid.UUID(rep["id"]))
+        await push_service.drain()
+        nxt = rows("SELECT id, status, scheduled_for, slot_end, repeat_weekly, issue_description, start_code FROM jobs "
+                   "WHERE repeat_of=%(j)s", {"j": rep["id"]})
+        check("releasing it books exactly one next occurrence", outcome == "released" and len(nxt) == 1, f"{outcome} {nxt}")
+        n0 = nxt[0] if nxt else {}
+        check("next week, same slot, still repeating, same notes, its own start code",
+              n0.get("status") == "scheduled" and n0.get("repeat_weekly") is True
+              and n0.get("scheduled_for") == slot_was["scheduled_for"] + timedelta(days=7)
+              and n0.get("slot_end") == slot_was["slot_end"] + timedelta(days=7)
+              and TAG in (n0.get("issue_description") or "") and n0.get("start_code"), str(n0)[:240])
+        check("the next occurrence's timeline opens with 'Repeats weekly'",
+              one("SELECT count(*) n FROM job_status_history WHERE job_id=%(j)s AND status='scheduled' "
+                  "AND note LIKE 'Repeats weekly: booked for %%'", {"j": n0.get("id")})["n"] == 1)
+        async with AsyncSessionLocal() as db:
+            again = await schedule_service.release_scheduled_job(db, uuid.UUID(rep["id"]))
+        check("a second release books nothing more", again is None and one(
+            "SELECT count(*) n FROM jobs WHERE repeat_of=%(j)s", {"j": rep["id"]})["n"] == 1, str(again))
+        r = await c.patch(f"/api/v1/jobs/{n0.get('id')}/repeat", json={"repeat_weekly": False})
+        check("PATCH /jobs/{id}/repeat stops the series (200, repeat_weekly false)", r.status_code == 200
+              and r.json()["data"].get("repeat_weekly") is False, f"HTTP {r.status_code} {r.text[:160]}")
+        r = await c.patch(f"/api/v1/jobs/{rep['id']}/repeat", json={"repeat_weekly": False})
+        check("a released booking's repeat cannot change (409 JOB_NOT_SCHEDULED)", r.status_code == 409
+              and r.json()["error"]["code"] == "JOB_NOT_SCHEDULED", f"HTTP {r.status_code} {r.text[:160]}")
+        current["i"] = as_partner
+        r = await c.patch(f"/api/v1/jobs/{n0.get('id')}/repeat", json={"repeat_weekly": True})
+        check("a partner cannot change an owner's repeat (403)", r.status_code == 403, f"HTTP {r.status_code}")
+        current["i"] = as_owner
 
         section("7. Staff board")
         from app.services import admin_ops_service

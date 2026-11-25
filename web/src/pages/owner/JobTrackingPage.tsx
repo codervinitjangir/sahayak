@@ -26,6 +26,8 @@ import { OwnerSafeguards } from '../../components/JobSafeguards';
 import { ReportProblem } from '../../components/ReportProblem';
 import { BookingCard } from '../../components/Booking';
 import { CoveredBadge } from '../../components/CareCard';
+import { JobChat, ShareMyLocation } from '../../components/JobContact';
+import { arrivalText } from '../../services/jobContact.service';
 import { jobsService } from '../../services/jobs.service';
 import { paymentsService } from '../../services/payments.service';
 import { Job, JobStatus, JobTimelineEvent, SearchStatus } from '../../types/jobs';
@@ -207,6 +209,9 @@ export const JobTrackingPage: React.FC = () => {
       ? job.current_assignment.estimated_arrival_min
       : null;
 
+  // ADR-060: the live figure from the partner's latest fix, the offer-time one as a fallback.
+  const arrival = arrivalText(partnerLocationQuery.data, etaMinutes);
+
   const distanceKm =
     typeof job.current_assignment?.distance_at_offer_m === 'number'
       ? (job.current_assignment.distance_at_offer_m / 1000).toFixed(1)
@@ -303,9 +308,7 @@ export const JobTrackingPage: React.FC = () => {
               <div className="flex items-center gap-2 text-sky-800 font-semibold text-sm">
                 <Clock className="w-4 h-4 text-sky-700" />
                 <span>
-                  {etaMinutes !== null
-                    ? `Partner is on the way · about ${etaMinutes} min`
-                    : 'Partner is on the way'}
+                  {arrival ? `Partner is on the way · ${arrival.charAt(0).toLowerCase()}${arrival.slice(1)}` : 'Partner is on the way'}
                 </span>
               </div>
               <p className="text-sm text-ink-soft">Your partner is on the way to your pickup point.</p>
@@ -337,6 +340,11 @@ export const JobTrackingPage: React.FC = () => {
           {(job.status === 'assigned' || job.status === 'partner_en_route' || job.status === 'in_progress') && (
             <OwnerSafeguards jobId={job.id} />
           )}
+
+          <ShareMyLocation jobId={job.id} status={job.status} />
+          {job.current_assignment?.accepted_at || ['assigned', 'partner_en_route', 'in_progress', 'completed'].includes(job.status) ? (
+            <JobChat jobId={job.id} status={job.status} otherSide="partner" />
+          ) : null}
 
           {job.price_estimate != null && job.status !== 'cancelled' && job.status !== 'no_match_found' && (
             <p className="text-sm text-slate-700">

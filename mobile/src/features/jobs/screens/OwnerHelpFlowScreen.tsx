@@ -32,6 +32,7 @@ import { useJobStore } from "../../../store/jobStore";
 import AddVehicleModal from "../../account/AddVehicleModal";
 import { QK } from "../../shared/ownerData";
 import SlotPicker from "../components/SlotPicker";
+import FamilySharePrompt from "../components/FamilySharePrompt";
 import JobChatModal from "../contact/JobChatModal";
 import { isActiveStatus, useJobChat, useShareOwnerLocation } from "../contact/useJobContact";
 import ServiceTiles from "../components/ServiceTiles";
@@ -41,6 +42,7 @@ import { uploadIssuePhotos, type PickedPhoto } from "../photos/issuePhotos";
 import i18n, { bookingError } from "../../../i18n";
 import { codeOf } from "../components/BookingActions";
 import { slotLabel, type ScheduleSlot } from "../schedule";
+import { ANSWER_LABEL, EMPTY_WASH, SIZE_LABEL, withWashNote, type Answer, type CarSize, type WashAnswers } from "../washDetails";
 
 type Nav = NativeStackNavigationProp<OwnerStackParamList, "OwnerFlow">;
 type Phase = "details" | "searching" | "matched" | "done";
@@ -140,6 +142,8 @@ export default function OwnerHelpFlowScreen() {
   // ADR-050: book a time instead of help now.
   const [bookLater, setBookLater] = useState(Boolean(route.params?.bookLater) || preferredType === "wash");
   const [slot, setSlot] = useState<ScheduleSlot | null>(null);
+  const [repeatWeekly, setRepeatWeekly] = useState(false);
+  const [wash, setWash] = useState<WashAnswers>(EMPTY_WASH);
   const [leadMin, setLeadMin] = useState<number | null>(null);
   // ADR-055: photos of the problem stay on the phone until the request exists.
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
@@ -320,10 +324,12 @@ export default function OwnerHelpFlowScreen() {
   // Live partner position while they are on the way or working (Redis-backed
   // GET /jobs/{id}/partner-location). No position means no marker, never a guess.
   const [partnerPos, setPartnerPos] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [liveEta, setLiveEta] = useState<{ min: number; km: number } | null>(null);
   const tracking = job?.status === "assigned" || job?.status === "partner_en_route" || job?.status === "in_progress";
   useEffect(() => {
     if (!jobId || !tracking) {
       setPartnerPos(null);
+      setLiveEta(null);
       return;
     }
     let stopped = false;
@@ -332,6 +338,7 @@ export default function OwnerHelpFlowScreen() {
         const loc = await jobsApi.getPartnerLocation(jobId);
         if (stopped) return;
         setPartnerPos(loc.latitude != null && loc.longitude != null ? { latitude: loc.latitude, longitude: loc.longitude } : null);
+        setLiveEta(loc.live_eta_min != null && loc.distance_km != null ? { min: loc.live_eta_min, km: loc.distance_km } : null);
       } catch {
         /* keep the last known position; the next tick retries */
       }
@@ -354,6 +361,8 @@ export default function OwnerHelpFlowScreen() {
   }, [job?.status, jobId]);
 
   // ── Actions ──
+  // ADR-061: the wash questions show for a car wash only.
+  const isWash = (() => { const s = catalog.find((x) => x.code === serviceCode); return Boolean(s && groupOf(s) === "wash"); })();
   const canSend = Boolean(pickup && serviceCode && vehicleId && (!bookLater || slot)) && !sending;
 
   const send = async () => {
@@ -371,8 +380,9 @@ export default function OwnerHelpFlowScreen() {
           pickup_lat: pickup.latitude,
           pickup_lng: pickup.longitude,
           pickup_address_text: landmark.trim() || addressLabel || "Pinned location",
-          issue_description: notes.trim() || undefined,
+          issue_description: (isWash ? withWashNote(notes, wash, selectedVehicle?.vehicle_type === "two_wheeler") : notes.trim()) || undefined,
           scheduled_for: bookLater && slot ? slot.start : undefined,
+          repeat_weekly: bookLater && slot ? repeatWeekly : undefined,
         },
         idempotencyKey.current
       ), {
@@ -609,6 +619,40 @@ export default function OwnerHelpFlowScreen() {
                   <>
                     <Text style={styles.label}>{i18n.t("booking.when")}</Text>
                     <SlotPicker value={slot?.start ?? null} onChange={setSlot} onLeadMinutes={setLeadMin} />
+                    <View style={[styles.chips, { marginTop: Spacing.sm }]}>
+                      <Chip icon="repeat-outline" label={i18n.t("booking.repeatWeekly")} selected={repeatWeekly}
+                        onPress={() => setRepeatWeekly((v) => !v)} />
+                    </View>
+                    {repeatWeekly ? <Text style={styles.summarySub}>{i18n.t("booking.repeatHint")}</Text> : null}
+                  </>
+                ) : null}
+
+                {/* Car wash questions (ADR-061) */}
+                {isWash ? (
+                  <>
+                    <Text style={styles.label}>{i18n.t("booking.washTitle")}</Text>
+                    {([["water", i18n.t("booking.washWater")], ["power", i18n.t("booking.washPower")]] as const).map(([k, q]) => (
+                      <View key={k} accessibilityRole="radiogroup" accessibilityLabel={q}>
+                        <Text style={styles.summarySub}>{q}</Text>
+                        <View style={styles.chips}>
+                          {(Object.keys(ANSWER_LABEL) as Answer[]).map((a) => (
+                            <Chip key={a} label={ANSWER_LABEL[a]} selected={wash[k] === a}
+                              onPress={() => setWash((w) => ({ ...w, [k]: w[k] === a ? null : a }))} />
+                          ))}
+                        </View>
+                      </View>
+                    ))}
+                    {selectedVehicle?.vehicle_type !== "two_wheeler" ? (
+                      <View accessibilityRole="radiogroup" accessibilityLabel={i18n.t("booking.washSize")}>
+                        <Text style={styles.summarySub}>{i18n.t("booking.washSize")}</Text>
+                        <View style={styles.chips}>
+                          {(Object.keys(SIZE_LABEL) as CarSize[]).map((sz) => (
+                            <Chip key={sz} label={SIZE_LABEL[sz]} selected={wash.size === sz}
+                              onPress={() => setWash((w) => ({ ...w, size: w.size === sz ? null : sz }))} />
+                          ))}
+                        </View>
+                      </View>
+                    ) : null}
                   </>
                 ) : null}
 
@@ -788,6 +832,7 @@ export default function OwnerHelpFlowScreen() {
                 canSend={chat.canSend}
                 error={chat.error}
                 onSend={chat.send}
+                onReport={chat.report}
               />
               {contactActive ? (
                 <View style={styles.shareRow} accessibilityLiveRegion="polite">
@@ -799,7 +844,15 @@ export default function OwnerHelpFlowScreen() {
               ) : null}
               <View style={styles.matchedHead}>
                 <StatusChip status={job.status} />
-                {eta != null && job.status !== "in_progress" ? <Text style={styles.eta}>About {eta} min</Text> : null}
+                {job.status !== "in_progress" ? (
+                  liveEta ? (
+                    <Text style={styles.eta} accessibilityLiveRegion="polite">
+                      {liveEta.min === 0 ? "Arriving now" : `About ${liveEta.min} min · ${liveEta.km.toFixed(1)} km`}
+                    </Text>
+                  ) : eta != null ? (
+                    <Text style={styles.eta}>About {eta} min</Text>
+                  ) : null
+                ) : null}
               </View>
 
               <View style={styles.partnerCard}>
@@ -861,6 +914,10 @@ export default function OwnerHelpFlowScreen() {
               </View>
 
               {pollFailed ? <Text style={styles.warn}>Connection is unstable. Showing the last update.</Text> : null}
+
+              <View style={{ marginTop: Spacing.base }}>
+                <FamilySharePrompt jobId={job.id} shareToken={job.share_token} status={job.status} />
+              </View>
 
               <View style={{ marginTop: Spacing.base }}>
                 <OwnerJobSafeguards jobId={job.id} />

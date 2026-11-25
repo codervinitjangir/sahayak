@@ -822,7 +822,7 @@ const FleetAndEquipmentCard: React.FC<{ profile: PartnerProfile }> = ({ profile 
 const PartnerStandingCard: React.FC<{ profile: PartnerProfile }> = ({ profile }) => {
   const { data: stats } = usePartnerTrustStats();
 
-  const rating = stats?.ratingAvg ?? 0;
+  const rating = stats?.ratingAvg ?? null;
   const acceptance = stats?.acceptanceRatePct ?? 0;
 
   return (
@@ -851,11 +851,13 @@ const PartnerStandingCard: React.FC<{ profile: PartnerProfile }> = ({ profile })
         <div className="flex items-end justify-between gap-3 pt-3.5">
           <div>
             <div className="text-3xl font-semibold text-[#0F172A] tabular-nums leading-none">
-              {rating > 0 ? rating.toFixed(1) : '—'}
+              {rating != null ? rating.toFixed(1) : '—'}
             </div>
             {/* ADR-053: the overall average only; single ratings and comments are never shown to partners. */}
             <div className="text-xs text-[#64748B] font-medium mt-1.5">
-              {stats?.ratingCount ?? 0} {stats?.ratingCount === 1 ? 'rating' : 'ratings'}
+              {rating != null
+                ? `${stats?.ratingCount ?? 0} ratings`
+                : `Average shows after ${stats?.ratingAvgShownFrom ?? 5} ratings (${stats?.ratingCount ?? 0} so far)`}
             </div>
           </div>
           <div className="text-right">

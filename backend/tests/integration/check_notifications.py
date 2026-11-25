@@ -924,6 +924,8 @@ async def main() -> None:                          # noqa: C901 - one linear scr
         # The five safeguard events (ADR-039, ADR-041) are test_job_safeguards.py's;
         # check_job_lifecycle.py writes the two price ones live.
         # scheduled_job_starting (ADR-050) is check_scheduled_jobs.py's.
+        # new_message (ADR-058) is check_job_lifecycle.py's; service_request_approved,
+        # _rejected (ADR-059) and service_available (its amendment) are check_service_requests.py's.
         check("the rest are job_no_match_found, the staff, worker and safeguard events, and nothing here claimed them",
               set(NOTIFICATION_EVENTS) - written == {"job_no_match_found", "job_cancelled_by_support",
                                                      "job_reassigned_by_support", "job_reassigning",
@@ -931,7 +933,9 @@ async def main() -> None:                          # noqa: C901 - one linear scr
                                                      "price_revision_approved", "price_revision_rejected",
                                                      "job_reassigned_by_owner", "job_reassigning_by_owner",
                                                      "document_expiring", "document_expired",
-                                                     "scheduled_job_starting"},
+                                                     "scheduled_job_starting", "new_message",
+                                                     "service_request_approved", "service_request_rejected",
+                                                     "service_available"},
               f"{sorted(set(NOTIFICATION_EVENTS) - written)}")
 
         channels = {row["channel"] for row in rows(

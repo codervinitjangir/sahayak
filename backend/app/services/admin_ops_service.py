@@ -450,12 +450,19 @@ async def get_alerts(db: AsyncSession) -> AdminAlertsResponse:
     on_duty, verified = await admin_ops_repository.partner_duty_counts(db)
     risk = await admin_ops_repository.partner_risk_counts(db, now - timedelta(days=RISK_WINDOW_DAYS))
     off_app = await admin_ops_repository.open_off_app_reports(db)
+    from app.repositories import job_message_repository
+    reported = await job_message_repository.count_open_reports(db)
     out = evaluate_alerts(now=now, live_jobs=live, window_counts=counts,
                           partners_on_duty=on_duty, partners_verified=verified,
                           partner_risk=risk, off_app_reports=off_app)
     zone = await zone_alert(db, now, on_duty)
     if zone is not None:
         out.alerts.append(zone)
+    if reported:
+        # ADR-058 amendment: a reported chat message waits for staff.
+        out.alerts.append(AdminAlert(
+            code="REPORTED_MESSAGES", severity="warning", count=reported,
+            message=f"{reported} chat message(s) reported by an owner or partner. Open Reports to review."))
     return out
 
 

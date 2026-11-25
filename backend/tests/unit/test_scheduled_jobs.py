@@ -169,3 +169,68 @@ def test_the_sweep_releases_due_bookings(monkeypatch):
     res = asyncio.run(dispatch_worker.sweep_once(lambda: _Ctx(), now=NOW))
     assert seen == {"before": NOW + sched.RELEASE_LEAD, "released": due}
     assert res.scheduled_released == 1
+
+
+# --- weekly repeat (ADR-061) -----------------------------------------------------
+
+def test_the_next_occurrence_is_the_same_slot_a_week_later_and_never_already_due():
+    start = NOW + timedelta(minutes=40)
+    assert sched.next_occurrence(start, start + timedelta(hours=2), NOW) == (
+        start + timedelta(days=7), start + timedelta(days=7, hours=2))
+    # the worker was down for over a week: skip to the first week still ahead of its release
+    old = NOW - timedelta(days=8)
+    s, e = sched.next_occurrence(old, old + timedelta(hours=2), NOW)
+    assert s == old + timedelta(days=14) and not sched.due_for_release(s, NOW)
+
+
+def _repeat_job(start):
+    job = _job(start=start)
+    job.repeat_weekly, job.repeat_of = True, None
+    for k in ("vehicle_id", "vehicle_number", "service_id", "pickup_location", "pickup_address_text",
+              "issue_description", "price_estimate"):
+        setattr(job, k, None)
+    return job
+
+
+@pytest.mark.asyncio
+async def test_releasing_or_missing_a_repeating_booking_books_next_week_in_the_same_transaction():
+    from app.services import care_service, job_service
+    for start, expected in ((NOW + timedelta(minutes=40), "released"), (NOW - timedelta(hours=3), "missed")):
+        job = _repeat_job(start)
+        _, ps = _patches(job)
+        nxt = SimpleNamespace(id=uuid.uuid4())
+        db = _Db()
+        with ps[0], ps[1], ps[2] as hist, ps[3], \
+                patch.object(job_service, "_try_dispatch", AsyncMock()), \
+                patch.object(care_service, "membership_for_new_job", AsyncMock(return_value=None)), \
+                patch.object(sched.job_repository, "create_job_row", AsyncMock(return_value=nxt)) as create:
+            assert await sched.release_scheduled_job(db, job.id, now=NOW) == expected
+        kw = create.await_args.kwargs
+        assert kw["status"] == "scheduled" and kw["repeat_weekly"] is True and kw["repeat_of"] == job.id
+        assert kw["scheduled_for"] - start >= timedelta(days=7)
+        assert hist.await_args.kwargs["job_id"] == nxt.id and "Repeats weekly" in hist.await_args.kwargs["note"]
+        db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_one_off_booking_books_nothing_and_only_the_owner_can_stop_a_repeat():
+    from app.services import job_service
+    job = _job()
+    job.repeat_weekly = False
+    _, ps = _patches(job)
+    with ps[0], ps[1], ps[2], ps[3], patch.object(job_service, "_try_dispatch", AsyncMock()), \
+            patch.object(sched.job_repository, "create_job_row", AsyncMock()) as create:
+        await sched.release_scheduled_job(_Db(), job.id, now=NOW)
+    create.assert_not_awaited()
+
+    job = _repeat_job(NOW + timedelta(days=2))
+    updates, ps = _patches(job)
+    with ps[0], ps[1], ps[2]:
+        with pytest.raises(NotFoundError):
+            await sched.set_repeat(_Db(), job.id, uuid.uuid4(), False)
+        await sched.set_repeat(_Db(), job.id, job.user_id, False)
+    assert updates == [{"repeat_weekly": False}]
+    job.status = "requested"
+    with ps[0], ps[1], ps[2]:
+        with pytest.raises(ConflictError):
+            await sched.set_repeat(_Db(), job.id, job.user_id, True)

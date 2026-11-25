@@ -432,6 +432,7 @@ describe('partner.service — real-path contract tests', () => {
         ratingAvg: 4.85,
         ratingCount: 24,
         lifetimeJobs: 38,
+        ratingAvgShownFrom: 5,
       });
     });
 

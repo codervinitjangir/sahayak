@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -13,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Radius, Spacing, Typography } from "../../../constants/theme";
-import type { JobMessage } from "../../../services/api/jobContact";
+import { REPORT_REASONS, type JobMessage, type ReportReason } from "../../../services/api/jobContact";
 
 // ADR-058. Free in-app chat between the owner and the accepted partner.
 // Quick replies cover the messages people send most from the roadside.
@@ -35,6 +36,7 @@ export default function JobChatModal({
   canSend,
   error,
   onSend,
+  onReport,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -44,7 +46,27 @@ export default function JobChatModal({
   canSend: boolean;
   error: boolean;
   onSend: (body: string) => Promise<void>;
+  /** ADR-058 amendment: report a message from the other side. */
+  onReport?: (messageId: string, reason: ReportReason) => Promise<void>;
 }) {
+  const [reported, setReported] = useState<Set<string>>(() => new Set());
+  const askReport = (m: JobMessage) => {
+    if (!onReport || m.mine || reported.has(m.id)) return;
+    Alert.alert("Report this message?", "The Sahayak team will read this chat. The other person is not told who reported.", [
+      ...REPORT_REASONS.map((r) => ({
+        text: r.label,
+        onPress: () => {
+          onReport(m.id, r.reason)
+            .then(() => {
+              setReported((s) => new Set(s).add(m.id));
+              Alert.alert("Reported", "Thank you. Our team will review it. In danger? Call 112.");
+            })
+            .catch(() => Alert.alert("Could not report", "Check your connection and try again."));
+        },
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  };
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -78,7 +100,7 @@ export default function JobChatModal({
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{title}</Text>
-            <Text style={styles.sub}>Messages stay inside Sahayak. Your number is not shared.</Text>
+            <Text style={styles.sub}>Messages stay inside Sahayak. Long-press a message to report it.</Text>
           </View>
         </View>
 
@@ -95,10 +117,18 @@ export default function JobChatModal({
               </View>
             }
             renderItem={({ item: m }) => (
-              <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+              <Pressable
+                onLongPress={() => askReport(m)}
+                delayLongPress={350}
+                accessibilityRole={m.mine ? undefined : "button"}
+                accessibilityHint={m.mine || !onReport ? undefined : "Long press to report this message"}
+                style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}
+              >
                 <Text style={[styles.body, m.mine && { color: "#fff" }]}>{m.body}</Text>
-                <Text style={[styles.time, m.mine && { color: "rgba(255,255,255,0.75)" }]}>{timeOf(m.created_at)}</Text>
-              </View>
+                <Text style={[styles.time, m.mine && { color: "rgba(255,255,255,0.75)" }]}>
+                  {timeOf(m.created_at)}{reported.has(m.id) ? " · Reported" : ""}
+                </Text>
+              </Pressable>
             )}
           />
 

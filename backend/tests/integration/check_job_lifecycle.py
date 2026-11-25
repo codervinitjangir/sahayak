@@ -203,6 +203,13 @@ def purge() -> None:
             t.join()
     q.execute("DELETE FROM job_photos WHERE job_id IN (SELECT id FROM jobs WHERE issue_description LIKE %(tag)s)",
               {"tag": JOB_TAG + "%"})
+    # ADR-058 amendment: a staff review of a chat report is audited against the job.
+    q.execute("BEGIN")
+    q.execute("ALTER TABLE admin_audit_log DISABLE TRIGGER trg_admin_audit_log_append_only")
+    q.execute("DELETE FROM admin_audit_log WHERE target_type = 'job' AND target_id IN "
+              "(SELECT id FROM jobs WHERE issue_description LIKE %(tag)s)", {"tag": JOB_TAG + "%"})
+    q.execute("ALTER TABLE admin_audit_log ENABLE TRIGGER trg_admin_audit_log_append_only")
+    q.execute("COMMIT")
     q.execute("DELETE FROM jobs WHERE issue_description LIKE %(tag)s", {"tag": JOB_TAG + "%"})
     q.execute(
         "DELETE FROM partner_services WHERE partner_id IN "
@@ -475,6 +482,59 @@ async def main() -> None:
               f"HTTP {r.status_code} {code_of(r)}")
         r = await c.post(f"/api/v1/jobs/{job_a}/messages", json={"body": "   "}, headers=hdr(owner_token))
         check("a blank message is refused", r.status_code in (400, 422), f"HTTP {r.status_code}")
+
+        # ADR-058 amendment: reporting a message, and staff review.
+        mine_id = next((m["id"] for m in thread if m["sender"] == "owner"), None)
+        theirs_id = next((m["id"] for m in thread if m["sender"] == "partner"), None)
+        r = await c.post(f"/api/v1/jobs/{job_a}/messages/{theirs_id}/report", json={"reason": "asked_off_app_payment"},
+                         headers=hdr(owner_token))
+        check("the owner reports the partner's message (200)", r.status_code == 200
+              and (data_of(r) or {}).get("reported") is True, f"HTTP {r.status_code} {code_of(r)}")
+        rep = one("SELECT reported_by, report_reason, reported_at FROM job_messages WHERE id = %(m)s", {"m": theirs_id})
+        check("the report is stored on the message", rep and rep["reported_by"] == "user"
+              and rep["report_reason"] == "asked_off_app_payment" and rep["reported_at"] is not None, str(rep))
+        r = await c.post(f"/api/v1/jobs/{job_a}/messages/{theirs_id}/report", json={"reason": "spam"}, headers=hdr(owner_token))
+        again = one("SELECT report_reason FROM job_messages WHERE id = %(m)s", {"m": theirs_id})["report_reason"]
+        check("reporting again is idempotent (200, first reason kept)", r.status_code == 200
+              and again == "asked_off_app_payment", f"HTTP {r.status_code} {again}")
+        r = await c.post(f"/api/v1/jobs/{job_a}/messages/{mine_id}/report", json={"reason": "spam"}, headers=hdr(owner_token))
+        check("your own message cannot be reported (404 MESSAGE_NOT_FOUND)", r.status_code == 404
+              and code_of(r) == "MESSAGE_NOT_FOUND", f"HTTP {r.status_code} {code_of(r)}")
+        r = await c.post(f"/api/v1/jobs/{job_a}/messages/{theirs_id}/report", json={"reason": "spam"},
+                         headers=hdr(partners[other]["token"]))
+        check("another partner gets 404 JOB_NOT_FOUND", r.status_code == 404 and code_of(r) == "JOB_NOT_FOUND",
+              f"HTTP {r.status_code} {code_of(r)}")
+        r = await c.post(f"/api/v1/jobs/{job_a}/messages/{theirs_id}/report", json={"reason": "rude"}, headers=hdr(owner_token))
+        check("an unknown reason is 422", r.status_code == 422, f"HTTP {r.status_code}")
+
+        from app.config.database import AsyncSessionLocal as _S
+        from app.schemas.job_contact import AdminReportReview
+        from app.services import admin_ops_service, job_contact_service
+        from app.services.auth_service import Identity as _I
+        admin_id = one("SELECT id FROM admins ORDER BY name LIMIT 1", {})["id"]
+        staff = _I(auth_user_id=uuid.uuid4(), role="admin", local_id=admin_id, admin_role="ops")
+        async with _S() as db:
+            queue = await job_contact_service.list_reported(db, open_only=True)
+            alerts = await admin_ops_service.get_alerts(db)
+        item = next((i for i in queue.items if str(i.id) == theirs_id), None)
+        check("staff see it in the open queue with the whole thread", item is not None and len(item.thread) == 2,
+              str(item)[:160])
+        check("the ops board raises REPORTED_MESSAGES", any(a.code == "REPORTED_MESSAGES" for a in alerts.alerts))
+        async with _S() as db:
+            out = await job_contact_service.review_report(
+                db, uuid.UUID(theirs_id), AdminReportReview(outcome="action_taken", note="QA: warned the partner"), staff)
+        aud = one("SELECT action, reason, details->>'message_id' AS mid FROM admin_audit_log "
+                  "WHERE target_type = 'job' AND target_id = %(j)s", {"j": job_a})
+        check("the review closes it and is audited against the job", out.outcome == "action_taken" and aud
+              and aud["action"] == "message_report_action_taken" and aud["mid"] == theirs_id, str(aud))
+        try:
+            async with _S() as db:
+                await job_contact_service.review_report(
+                    db, uuid.UUID(theirs_id), AdminReportReview(outcome="dismissed", note="again"), staff)
+            closed = "no error"
+        except Exception as e:  # noqa: BLE001
+            closed = getattr(e, "code", type(e).__name__)
+        check("reviewing it twice is refused (MESSAGE_REPORT_CLOSED)", closed == "MESSAGE_REPORT_CLOSED", closed)
 
         r = await c.post(f"/api/v1/jobs/{job_a}/status",
                          json={"status": "partner_en_route"}, headers=hdr(token))

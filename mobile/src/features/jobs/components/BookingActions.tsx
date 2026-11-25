@@ -41,6 +41,21 @@ export default function BookingActions({ job, onDone }: { job: BackendJob; onDon
     }
   };
 
+  const stopRepeat = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await jobsApi.setRepeat(job.id, false);
+      await qc.invalidateQueries({ queryKey: QK.jobs });
+      showDialog(t("booking.repeatStop"), t("booking.repeatStopped"));
+      onDone();
+    } catch (e) {
+      setErr(bookingError(codeOf(e)) ?? t("booking.repeatFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const cancel = () =>
     showDialog(t("booking.cancelTitle"), t("booking.cancelBody", { slot: slotLabel(job.scheduled_for, job.slot_end) }), [
       { text: t("booking.keepBooking"), style: "cancel" },
@@ -71,6 +86,9 @@ export default function BookingActions({ job, onDone }: { job: BackendJob; onDon
       ) : (
         <>
           <Button label={t("booking.moveOther")} onPress={() => setMoving(true)} />
+          {job.repeat_weekly ? (
+            <Button label={t("booking.repeatStop")} variant="ghost" onPress={stopRepeat} loading={busy} />
+          ) : null}
           <Button label={t("booking.cancel")} variant="outline" onPress={cancel} />
         </>
       )}

@@ -46,6 +46,9 @@ export interface PartnerLiveLocation {
   latitude?: number | null;
   longitude?: number | null;
   updated_at?: string | null;
+  /** ADR-060: road distance and minutes from the latest fresh fix; null when stale. */
+  distance_km?: number | null;
+  live_eta_min?: number | null;
 }
 
 export interface PublicJobTracking {

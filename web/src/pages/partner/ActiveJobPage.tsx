@@ -10,6 +10,7 @@ import { NEXT_TRANSITION, useJobStatusTransition } from '../../features/partners
 import { partnerService } from '../../services/partner.service';
 import { ApiError } from '../../services/api';
 import { PaymentReceivedCard } from './components/PaymentReceivedCard';
+import { JobChat, OwnerLiveSpot } from '../../components/JobContact';
 import './partner.css';
 
 /**
@@ -183,6 +184,8 @@ export const ActiveJobPage: React.FC = () => {
               </dl>
             </Card>
 
+            <OwnerLiveSpot jobId={job.id} status={job.status} />
+
             {transitionError && (
               <p
                 role="alert"
@@ -266,6 +269,8 @@ export const ActiveJobPage: React.FC = () => {
             </div>
 
             {job.status === 'completed' && <PaymentReceivedCard jobId={job.id} />}
+
+            <JobChat jobId={job.id} status={job.status} otherSide="owner" />
 
             <Card aria-label="Progress">
               <CardHeader title="Progress" className="mb-3" />

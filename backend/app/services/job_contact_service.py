@@ -17,7 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config.redis_client import get_redis
 from app.repositories import job_message_repository, job_repository
 from app.schemas.job_contact import (
+    AdminReportedMessage,
+    AdminReportedMessageList,
+    AdminReportReview,
     JobMessageItem,
+    JobMessageReportResult,
     JobMessageListResponse,
     OwnerLocationResponse,
     OwnerLocationUpdate,
@@ -138,3 +142,69 @@ async def send_message(db: AsyncSession, job_id: uuid.UUID, body: str, identity:
     await db.commit()
     log_event("job_message_sent", level=logging.INFO, actor_role=viewer, outcome="success", pushed=not quiet)
     return item
+
+
+
+# ─── Reports (ADR-058 amendment) ───────────────────────────────────────────────
+
+async def report_message(db: AsyncSession, job_id: uuid.UUID, message_id: uuid.UUID, reason: str,
+                         identity: Identity) -> JobMessageReportResult:
+    """The other party flags a message. Allowed after the job too: abuse is often
+    reported later. Reporting your own message is a 404 (it is not theirs to report)."""
+    job = await _job_or_404(db, job_id)
+    viewer, _ = await _party_or_404(db, job, identity)
+    msg = await job_message_repository.get_message_for_update(db, job.id, message_id)
+    reporter_type = "user" if viewer == "owner" else "partner"
+    if msg is None or msg.sender_type == reporter_type:
+        raise NotFoundError(ErrorCode.MESSAGE_NOT_FOUND, "Message not found")
+    if msg.reported_at is None:
+        msg.reported_at = datetime.now(timezone.utc)
+        msg.reported_by = reporter_type
+        msg.report_reason = reason
+        await db.flush()
+    await db.commit()
+    log_event("job_message_reported", actor_role=viewer, reason=reason, outcome="success")
+    return JobMessageReportResult(id=message_id)
+
+
+async def list_reported(db: AsyncSession, open_only: bool) -> AdminReportedMessageList:
+    rows = await job_message_repository.reported(db, open_only)
+    items = []
+    for m in rows:
+        thread = await job_message_repository.list_messages(db, m.job_id)
+        items.append(AdminReportedMessage(
+            id=m.id, job_id=m.job_id, sender="owner" if m.sender_type == "user" else "partner",
+            body=m.body, created_at=m.created_at, reason=m.report_reason, reported_at=m.reported_at,
+            reviewed_at=m.report_reviewed_at, outcome=m.report_outcome,
+            thread=[_item(t, "staff") for t in thread],
+        ))
+    return AdminReportedMessageList(items=items, total=len(items))
+
+
+async def review_report(db: AsyncSession, message_id: uuid.UUID, payload: AdminReportReview,
+                        identity: Identity) -> AdminReportedMessage:
+    from app.repositories import admin_ops_repository
+
+    m = await job_message_repository.get_by_id_for_update(db, message_id)
+    if m is None or m.reported_at is None:
+        raise NotFoundError(ErrorCode.MESSAGE_NOT_FOUND, "Reported message not found")
+    if m.report_reviewed_at is not None:
+        await db.rollback()
+        raise ConflictError(ErrorCode.MESSAGE_REPORT_CLOSED, "This report has already been reviewed.")
+    now = datetime.now(timezone.utc)
+    m.report_reviewed_at = now
+    m.report_reviewed_by = identity.local_id
+    m.report_outcome = payload.outcome
+    await db.flush()
+    await admin_ops_repository.add_audit(
+        db, admin_id=identity.local_id, action=f"message_report_{payload.outcome}", target_type="job",
+        target_id=m.job_id, reason=payload.note,
+        details={"message_id": str(m.id), "reason": m.report_reason,
+                 "sender": "owner" if m.sender_type == "user" else "partner"},
+    )
+    out = AdminReportedMessage(
+        id=m.id, job_id=m.job_id, sender="owner" if m.sender_type == "user" else "partner", body=m.body,
+        created_at=m.created_at, reason=m.report_reason, reported_at=m.reported_at,
+        reviewed_at=now, outcome=payload.outcome)
+    await db.commit()
+    return out
