@@ -9,7 +9,7 @@ const STEPS = [
     desc: 'Puncture, dead battery, need towing, or a breakdown — pick your vehicle issue and pinpoint your coordinates.',
     icon: MapPin,
     color: '#111111',
-    colorLight: 'rgba(15, 118, 110, 0.1)',
+    colorLight: 'rgba(27, 23, 18, 0.1)',
     visual: (
       /* Illustration of the picker, not the picker itself. Rendered inert so
          keyboard users aren't dropped into four no-op stops. */

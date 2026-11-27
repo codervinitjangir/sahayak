@@ -84,7 +84,7 @@ export const StaffJoin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8FA]">
+    <div className="min-h-screen bg-[#FAF7F0]">
       <header className="bg-white border-b border-line">
         <div className="max-w-xl mx-auto px-4 h-16 flex items-center">
           <Link to="/" aria-label="Sahayak home">
@@ -98,7 +98,7 @@ export const StaffJoin: React.FC = () => {
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             <span className="text-xs font-bold uppercase tracking-wide">Staff access</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Join the Sahayak team</h1>
+          <h1 className="text-2xl font-medium tracking-tight text-ink">Join the Sahayak team</h1>
 
           {signedIn === null ? (
             <p className="text-sm text-ink-soft">Checking your sign-in…</p>

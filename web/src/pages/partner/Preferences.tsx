@@ -87,7 +87,7 @@ export const Preferences: React.FC<{ embedded?: boolean }> = ({ embedded = false
   const body = (
     <>
       <header className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight">Services &amp; Preferences</h1>
+        <h1 className="text-2xl font-medium tracking-tight">Services &amp; Preferences</h1>
         <p className="text-ink-soft mt-1">Choose what you want to be offered, and go on or off duty.</p>
       </header>
 

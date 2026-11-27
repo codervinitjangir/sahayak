@@ -380,10 +380,10 @@ export const LoginPage: React.FC = () => {
 
 
   const inputBase =
-    'w-full min-h-[52px] rounded-control border bg-white px-4 text-base text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-700 focus:border-brand-700';
+    'w-full min-h-[48px] rounded-control border bg-white px-4 text-base text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-700 focus:border-brand-700';
 
   const primaryBtn =
-    'w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-control bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white font-semibold text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    'w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-control bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white font-semibold text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
   if (authStatus === 'restoring' && authToken && step === 'identify') {
     return (
@@ -394,12 +394,15 @@ export const LoginPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand panel (desktop only) */}
-      <aside className="hidden lg:flex flex-col justify-between bg-brand-900 text-white p-12">
-        <Logo tone="light" />
+      <aside
+        className="hidden lg:flex flex-col justify-between text-ink p-12"
+        style={{ background: 'linear-gradient(180deg, #F2A35E 0%, #F7C38B 20%, #FADDB0 50%, #F6F1E6 100%)' }}
+      >
+        <Logo />
         <div>
-          <h2 className="text-4xl font-bold tracking-tight leading-tight max-w-md">
+          <h2 className="font-display text-5xl font-medium tracking-tight leading-tight max-w-md">
             Help for the breakdown you did not plan for.
           </h2>
           <ul className="mt-8 space-y-5 max-w-md">
@@ -408,14 +411,14 @@ export const LoginPage: React.FC = () => {
               { icon: Gauge, text: 'Matched to a partner on distance, rating and reliability.' },
               { icon: ShieldCheck, text: 'Verified partners only. Your number is shared once matched.' },
             ].map(({ icon: Icon, text }) => (
-              <li key={text} className="flex gap-3 text-brand-100">
-                <Icon className="w-5 h-5 mt-0.5 shrink-0 text-brand-200" aria-hidden="true" />
+              <li key={text} className="flex gap-3 text-ink-soft">
+                <Icon className="w-5 h-5 mt-0.5 shrink-0 text-ink" aria-hidden="true" />
                 <span>{text}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-sm text-brand-200">In immediate danger? Call 112.</p>
+        <p className="text-sm text-ink-soft">In immediate danger? Call 112.</p>
       </aside>
 
       {/* Form */}
@@ -437,7 +440,7 @@ export const LoginPage: React.FC = () => {
           <div className="w-full max-w-md mx-auto py-8">
             {!onVerifyStep ? (
               <div>
-                <h1 className="text-3xl font-bold tracking-tight">
+                <h1 className="font-display text-4xl font-medium tracking-tight">
                   {isOwner ? 'Get roadside help' : 'Partner sign in'}
                 </h1>
                 <p className="mt-2 text-ink-soft">
@@ -549,7 +552,7 @@ export const LoginPage: React.FC = () => {
               </div>
             ) : (
               <div>
-                <h1 className="text-3xl font-bold tracking-tight">Enter your code</h1>
+                <h1 className="text-3xl font-medium tracking-tight">Enter your code</h1>
                 <p className="mt-2 text-ink-soft">
                   We sent a {OTP_LENGTH}-digit verification code by SMS. It expires in 10 minutes.
                 </p>

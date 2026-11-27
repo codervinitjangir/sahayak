@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { LogoMark } from '../../components/Logo';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -91,19 +92,24 @@ export const AdminConsole: React.FC = () => {
       <aside aria-label="Admin Navigation Sidebar" className="partner-sidebar">
         <div>
           {/* Brand Header */}
-          <div className="mb-6 pb-4 border-b border-[#EEF2F6]">
+          <div className="mb-6 pb-4 border-b border-[#F0EADB]">
             <Link to="/admin" className="block group focus:outline-none">
-              <span className="font-semibold text-xl tracking-tight text-[#0F172A] block leading-tight group-hover:text-[#111111] transition-colors">
-                Sahayak
+              <span className="flex items-center gap-2.5">
+              <LogoMark className="w-9 h-9 shrink-0" />
+              <span className="min-w-0">
+                <span className="font-display font-medium text-xl tracking-tight text-[#1B1712] block leading-tight">
+                  Sahayak
+                </span>
+                <span className="text-xs font-bold text-[#6F6757] tracking-wider uppercase block mt-0.5">
+                  Operations &amp; Analytics
+                </span>
               </span>
-              <span className="text-xs font-bold text-[#111111] tracking-wider uppercase block mt-0.5">
-                Operations & Analytics
-              </span>
+            </span>
             </Link>
           </div>
 
           {/* Section: Analytics Panels */}
-          <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#64748B] uppercase px-3 mt-4 mb-2">
+          <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mt-4 mb-2">
             ANALYTICS REPORT
           </div>
           <nav className="partner-sidebar__nav space-y-1 w-full">
@@ -115,13 +121,13 @@ export const AdminConsole: React.FC = () => {
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => navigate(`/admin/${id}`)}
-                  className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold cursor-pointer transition-all ${
+                  className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold cursor-pointer transition-all ${
                     isActive
                       ? 'nav-active-pill'
-                      : 'text-[#475569] hover:text-[#0F172A] rounded-[10px] hover:bg-[#F6F8FA]/70'
+                      : 'text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#111111]'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1B1712]' : 'text-[#6F6757]'}`} />
                   <span>{label}</span>
                 </button>
               );
@@ -133,23 +139,23 @@ export const AdminConsole: React.FC = () => {
           <nav className="partner-sidebar__nav space-y-1 w-full mt-6">
             <Link
               to="/"
-              className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] rounded-[10px] hover:bg-[#F6F8FA]/70 transition-all"
+              className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70 transition-all"
             >
-              <Globe className="w-4 h-4 text-[#475569] shrink-0" />
+              <Globe className="w-4 h-4 text-[#5B5346] shrink-0" />
               <span>Public website</span>
             </Link>
           </nav>
         </div>
 
         {/* Bottom Profile Badge & Sign out */}
-        <div className="pt-4 border-t border-[#EEF2F6] flex items-center justify-between gap-3">
+        <div className="pt-4 border-t border-[#F0EADB] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-[#111111] text-white flex items-center justify-center text-xs font-bold shrink-0">
               A
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[#0F172A] truncate">Operations</div>
-              <div className="text-xs font-medium text-[#475569]">Admin access</div>
+              <div className="text-sm font-semibold text-[#1B1712] truncate">Operations</div>
+              <div className="text-xs font-medium text-[#5B5346]">Admin access</div>
             </div>
           </div>
           <button
@@ -157,7 +163,7 @@ export const AdminConsole: React.FC = () => {
             onClick={logout}
             title="Sign out"
             aria-label="Sign out"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#64748B] hover:text-[#B91C1C] transition-colors"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#6F6757] hover:text-[#B91C1C] transition-colors"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -167,17 +173,17 @@ export const AdminConsole: React.FC = () => {
       {/* ── Main Canvas ── */}
       <main className="partner-main-canvas flex flex-col min-w-0">
         {/* Executive Header & Filter Bar */}
-        <div className="w-full flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#EEF2F6]">
+        <div className="w-full flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#F0EADB]">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2 py-0.5 rounded-[6px] text-xs font-bold bg-[#E6F4F1] text-[#111111] uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-[6px] text-xs font-bold bg-[#F3EEE3] text-[#1B1712] uppercase tracking-wider">
                 {isOps ? OPS_COPY[active].tag : 'Live Ops Console'}
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+            <h1 className="font-display text-3xl font-medium tracking-tight text-[#1B1712]">
               {isOps ? OPS_COPY[active].title : 'Analytics'}
             </h1>
-            <p className="mt-0.5 text-xs text-[#475569] max-w-2xl leading-relaxed">
+            <p className="mt-0.5 text-xs text-[#5B5346] max-w-2xl leading-relaxed">
               {isOps
                 ? OPS_COPY[active].blurb
                 : 'Read-only. Every figure carries its own caveats — the amber panel on each tab is part of the report, not a warning about it.'}
@@ -190,7 +196,7 @@ export const AdminConsole: React.FC = () => {
               <div
                 role="group"
                 aria-label="Time window"
-                className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-[12px] border border-[#EEF2F6] shadow-2xs"
+                className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-[12px] border border-[#F0EADB] shadow-2xs"
               >
                 {WINDOW_PRESETS.map((p) => (
                   <button
@@ -201,7 +207,7 @@ export const AdminConsole: React.FC = () => {
                     className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
                       preset === p.id
                         ? 'bg-[#111111] text-white shadow-2xs'
-                        : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F6F8FA]'
+                        : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'
                     }`}
                   >
                     {p.label}
@@ -213,7 +219,7 @@ export const AdminConsole: React.FC = () => {
                 type="button"
                 onClick={() => query.refetch()}
                 disabled={query.isFetching}
-                className="flex items-center gap-1.5 rounded-[12px] border border-[#EEF2F6] bg-white hover:bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors shadow-2xs disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-[12px] border border-[#F0EADB] bg-white hover:bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#1B1712] transition-colors shadow-2xs disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 text-[#111111] ${query.isFetching ? 'animate-spin' : ''}`}
@@ -226,7 +232,7 @@ export const AdminConsole: React.FC = () => {
         </div>
 
         {/* Subnav Tabs & Scope Status */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-[#EEF2F6] pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-[#F0EADB] pb-3">
           <nav aria-label="Reports" className="flex items-center gap-2 min-w-0 max-w-full overflow-x-auto">
             {TABS.map((t) => (
               <button
@@ -237,8 +243,8 @@ export const AdminConsole: React.FC = () => {
                 title={t.blurb}
                 className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-[8px] transition-all ${
                   active === t.id
-                    ? 'bg-[#0F172A] text-white shadow-2xs'
-                    : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F6F8FA]'
+                    ? 'bg-[#1B1712] text-white shadow-2xs'
+                    : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'
                 }`}
               >
                 {t.label}
@@ -287,7 +293,7 @@ export const AdminConsole: React.FC = () => {
         ) : (
           <div className="py-24 text-center">
             <RefreshCw className="w-6 h-6 text-[#111111] animate-spin mx-auto mb-3" />
-            <p className="text-sm font-semibold text-[#475569]">Loading report…</p>
+            <p className="text-sm font-semibold text-[#5B5346]">Loading report…</p>
           </div>
         )}
       </main>
@@ -302,14 +308,14 @@ const WindowCaption: React.FC<{
   lastJob: string | null;
 }> = ({ from, firstJob, lastJob }) => {
   if (!firstJob && !lastJob) {
-    return <p className="text-xs text-[#64748B]">No jobs in this window</p>;
+    return <p className="text-xs text-[#6F6757]">No jobs in this window</p>;
   }
   const fmt = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   return (
-    <p className="text-xs text-[#475569]">
+    <p className="text-xs text-[#5B5346]">
       Data from {fmt(firstJob)} to {fmt(lastJob)}
-      {from && <span className="text-[#64748B]"> · asked from {fmt(from)}</span>}
+      {from && <span className="text-[#6F6757]"> · asked from {fmt(from)}</span>}
     </p>
   );
 };

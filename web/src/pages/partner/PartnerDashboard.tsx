@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { LogoMark } from '../../components/Logo';
+import { LogOut } from 'lucide-react';
+import { useOptionalAuth } from '../../app/AuthProvider';
 import {
   ChevronRight,
   AlertTriangle,
@@ -109,18 +112,19 @@ export const PartnerSidebar: React.FC<{
   // profile badge.
   const { data: today } = usePartnerEarnings('today');
   const { privacyMode } = useConsoleSettings();
+  const auth = useOptionalAuth();
 
   const renderNav = (group: 'main' | 'settings') =>
     CONSOLE_NAV.filter((item) => item.group === group).map(({ view, label, Icon, path }) => {
       const isActive = activeNav === view;
-      const className = `w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold cursor-pointer transition-all ${
+      const className = `w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold cursor-pointer transition-all ${
         isActive
           ? 'nav-active-pill'
-          : 'text-[#475569] hover:text-[#0F172A] rounded-[10px] hover:bg-[#F6F8FA]/70'
+          : 'text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70'
       }`;
       const icon = (
         <Icon
-          className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : view === 'settings' ? 'text-[#475569]' : 'text-[#111111]'}`}
+          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1B1712]' : view === 'settings' ? 'text-[#5B5346]' : 'text-[#111111]'}`}
         />
       );
 
@@ -150,7 +154,7 @@ export const PartnerSidebar: React.FC<{
     >
       <div>
         {/* Brand header */}
-        <div className="mb-6 pb-4 border-b border-[#EEF2F6]">
+        <div className="mb-6 pb-4 border-b border-[#F0EADB]">
           <Link
             to="/partner/dashboard"
             onClick={(e) => {
@@ -161,54 +165,59 @@ export const PartnerSidebar: React.FC<{
             }}
             className="block group focus:outline-none"
           >
-            <span className="font-semibold text-xl tracking-tight text-[#0F172A] block leading-tight group-hover:text-[#111111] transition-colors">
-              Sahayak
-            </span>
-            <span className="text-xs font-bold text-[#475569] tracking-wider uppercase block mt-0.5">
-              Roadside Dispatch
+            <span className="flex items-center gap-2.5">
+              <LogoMark className="w-9 h-9 shrink-0" />
+              <span className="min-w-0">
+                <span className="font-display font-medium text-xl tracking-tight text-[#1B1712] block leading-tight">
+                  Sahayak
+                </span>
+                <span className="text-xs font-bold text-[#6F6757] tracking-wider uppercase block mt-0.5">
+                  Roadside Dispatch
+                </span>
+              </span>
             </span>
           </Link>
         </div>
 
         {/* Section 1: MAIN MENU */}
-        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#64748B] uppercase px-3 mt-4 mb-2">
+        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mt-4 mb-2">
           MAIN MENU
         </div>
 
         <nav className="partner-sidebar__nav space-y-1 w-full">{renderNav('main')}</nav>
 
         {/* Section 2: SETTINGS */}
-        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#64748B] uppercase px-3 mt-6 mb-2">
+        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mt-6 mb-2">
           SETTINGS
         </div>
 
         <nav className="partner-sidebar__nav space-y-1 w-full">{renderNav('settings')}</nav>
 
         {/* Section 3: TODAY — the shift at a glance, on every view */}
-        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#64748B] uppercase px-3 mt-8 mb-2">
+        <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mt-8 mb-2">
           Today
         </div>
 
         <div className="max-lg:hidden rounded-card bg-white border border-line px-3.5 py-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="text-xl font-semibold text-[#0F172A] tabular-nums leading-none">
+              <div className="text-xl font-semibold text-[#1B1712] tabular-nums leading-none">
                 {today?.jobsCompleted ?? 0}
               </div>
-              <div className="text-xs text-[#64748B] font-medium mt-1">Jobs done</div>
+              <div className="text-xs text-[#6F6757] font-medium mt-1">Jobs done</div>
             </div>
             <div>
-              <div className="text-xl font-semibold text-[#0F172A] tabular-nums leading-none">
+              <div className="text-xl font-semibold text-[#1B1712] tabular-nums leading-none">
                 {privacyMode ? '₹••••' : formatRupees(today?.amountEarned ?? 0)}
               </div>
-              <div className="text-xs text-[#64748B] font-medium mt-1">Earned</div>
+              <div className="text-xs text-[#6F6757] font-medium mt-1">Earned</div>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-[#EEF2F6] flex items-center gap-1.5">
+          <div className="mt-3 pt-2.5 border-t border-[#F0EADB] flex items-center gap-1.5">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${isAvailable ? 'bg-emerald-600' : 'bg-neutral-300'}`}
             />
-            <span className="text-xs font-semibold text-[#475569] truncate">
+            <span className="text-xs font-semibold text-[#5B5346] truncate">
               {isAvailable ? 'On duty' : 'Off duty'}
             </span>
           </div>
@@ -226,10 +235,10 @@ export const PartnerSidebar: React.FC<{
           />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-xs text-[#0F172A] truncate leading-tight">
+          <div className="font-bold text-xs text-[#1B1712] truncate leading-tight">
             {profile.name}
           </div>
-          <div className="text-xs text-[#475569] font-medium truncate mt-0.5">
+          <div className="text-xs text-[#5B5346] font-medium truncate mt-0.5">
             {profile.phone || 'Service partner'}
           </div>
           <div className="text-xs text-[#111111] font-semibold flex items-center gap-1 mt-0.5">
@@ -237,6 +246,17 @@ export const PartnerSidebar: React.FC<{
             <span>{verificationBadgeLabel(sidebarStats?.verificationStatus)}</span>
           </div>
         </div>
+        {auth && (
+          <button
+            type="button"
+            onClick={auth.logout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="shrink-0 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[10px] text-[#6F6757] hover:text-[#B91C1C] hover:bg-[#FAF7F0] transition-colors"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </aside>
   );
@@ -244,50 +264,67 @@ export const PartnerSidebar: React.FC<{
 
 import { PartnerTopBar } from './components/PartnerTopBar';
 
+type DashboardTab = 'dispatches' | 'activity' | 'earnings';
+
+const DASHBOARD_TABS: { id: DashboardTab; label: string }[] = [
+  { id: 'dispatches', label: 'All dispatches' },
+  { id: 'activity', label: 'Recent activity' },
+  { id: 'earnings', label: 'Settlements & Payouts' },
+];
+
+/** One panel at a time: each tab swaps the content below it. */
+const DashboardTabs: React.FC<{ active: DashboardTab; onChange: (tab: DashboardTab) => void }> = ({
+  active,
+  onChange,
+}) => (
+  <div role="tablist" aria-label="Dashboard sections" className="flex items-center gap-5 mt-3 text-xs font-semibold">
+    {DASHBOARD_TABS.map((t) => (
+      <button
+        key={t.id}
+        type="button"
+        role="tab"
+        id={`pd-tab-${t.id}`}
+        aria-selected={active === t.id}
+        aria-controls="pd-tabpanel"
+        onClick={() => onChange(t.id)}
+        className={`pb-1 border-b-2 cursor-pointer transition-colors ${
+          active === t.id
+            ? 'text-[#1B1712] font-bold border-[#111111]'
+            : 'text-[#5B5346] border-transparent hover:text-[#1B1712]'
+        }`}
+      >
+        {t.label}
+      </button>
+    ))}
+  </div>
+);
+
 const TopBar: React.FC<{
   profile: PartnerProfile;
   capability: string;
   hideTopRow?: boolean;
-}> = ({ profile, capability, hideTopRow }) => {
+  tab: DashboardTab;
+  onTabChange: (tab: DashboardTab) => void;
+}> = ({ profile, capability, hideTopRow, tab, onTabChange }) => {
   return (
     <header className="w-full flex flex-col gap-4 mb-6">
       {!hideTopRow && <PartnerTopBar profile={profile} />}
       {/* Subheader row: title, secondary tabs and action button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#0F172A] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-medium text-[#1B1712] tracking-tight">
             Dispatches
           </h1>
-          <p className="text-xs text-[#475569] mt-0.5">
+          <p className="text-xs text-[#5B5346] mt-0.5">
             Live Bengaluru urban grid rescue operations & automated dispatch
           </p>
 
-          {/* Secondary Action Tabs with Deep Teal Active Underline */}
-          <div className="flex items-center gap-5 mt-3 text-xs font-semibold text-[#475569]">
-            <button
-              type="button"
-              className="text-[#0F172A] font-bold pb-1 border-b-2 border-[#111111] cursor-pointer"
-            >
-              All dispatches
-            </button>
-            <button
-              type="button"
-              className="hover:text-[#0F172A] pb-1 cursor-pointer transition-colors"
-            >
-              Active fleet units
-            </button>
-            <button
-              type="button"
-              className="hover:text-[#0F172A] pb-1 cursor-pointer transition-colors"
-            >
-              Settlements & Payouts
-            </button>
-          </div>
+          <DashboardTabs active={tab} onChange={onTabChange} />
         </div>
 
         {/* Right Action: Capability Badge */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="hidden lg:flex items-center gap-1.5 bg-white rounded-[10px] px-3 py-1.5 border border-[#EEF2F6] shadow-2xs text-xs font-bold text-[#0F172A]">
+          <div className="hidden lg:flex items-center gap-1.5 bg-white rounded-[10px] px-3 py-1.5 border border-[#F0EADB] shadow-2xs text-xs font-bold text-[#1B1712]">
             <Wrench className="w-3.5 h-3.5 text-[#111111]" />
             <span>{capability}</span>
           </div>
@@ -570,14 +607,14 @@ const EarningsAndSettlementsCard: React.FC = () => {
   return (
     <section
       aria-label="Earnings and performance"
-      className="bento-card p-5 flex flex-col justify-between h-[345px]"
+      className="bento-card p-5 flex flex-col justify-between min-h-[345px]"
     >
       <div>
         {/* The title sits on its own line. Sharing a row with the period tabs
             wrapped "Earnings & Settlements" onto two lines in this column while
             every neighbouring card heading stayed on one. */}
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <h2 className="font-semibold text-lg text-[#0F172A] tracking-tight truncate min-w-0">
+          <h2 className="font-semibold text-lg text-[#1B1712] tracking-tight truncate min-w-0">
             Earnings &amp; Settlements
           </h2>
 
@@ -596,7 +633,7 @@ const EarningsAndSettlementsCard: React.FC = () => {
                   {changePct >= 0 ? '+' : '−'}
                   {Math.abs(changePct).toFixed(1)}%
                 </span>
-                <span className="font-medium text-[#64748B]">
+                <span className="font-medium text-[#6F6757]">
                   {window === 'today' ? 'vs yesterday' : 'vs last week'}
                 </span>
               </span>
@@ -607,7 +644,7 @@ const EarningsAndSettlementsCard: React.FC = () => {
               aria-checked={privacyMode}
               aria-label="Hide earnings figures"
               onClick={() => updateConsoleSettings({ privacyMode: !privacyMode })}
-              className="p-1 text-[#64748B] hover:text-[#0F172A] transition-colors shrink-0"
+              className="p-1 text-[#6F6757] hover:text-[#1B1712] transition-colors shrink-0"
               title={privacyMode ? 'Show earnings figures' : 'Hide earnings figures'}
             >
               {privacyMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -618,20 +655,20 @@ const EarningsAndSettlementsCard: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           {/* Settled-to-date only. "Today" lived here as well as in the chart
               callout, so the same figure was printed twice on one card. */}
-          <span className="text-xs text-[#475569]">
+          <span className="text-xs text-[#5B5346]">
             Settled to date:{' '}
-            <strong className="text-[#0F172A] tabular-nums">{privacyMode ? '₹••••' : formatRupees(earnings?.amountEarned ?? 0)}</strong>
+            <strong className="text-[#1B1712] tabular-nums">{privacyMode ? '₹••••' : formatRupees(earnings?.amountEarned ?? 0)}</strong>
             <span className="text-[#C9C0AE] mx-1.5">·</span>
-            <strong className="text-[#0F172A] tabular-nums">{earnings?.jobsCompleted ?? 0}</strong> jobs{' '}
+            <strong className="text-[#1B1712] tabular-nums">{earnings?.jobsCompleted ?? 0}</strong> jobs{' '}
             {window === 'today' ? 'today' : 'this week'}
           </span>
 
           {/* Period tabs */}
-          <div className="flex items-center gap-1 text-xs font-semibold text-[#64748B] shrink-0">
+          <div className="flex items-center gap-1 text-xs font-semibold text-[#6F6757] shrink-0">
             <button
               type="button"
               onClick={() => setWindow('today')}
-              className={`px-1.5 py-0.5 rounded-[6px] ${window === 'today' ? 'text-[#0F172A] font-bold bg-[#F6F8FA]' : 'hover:text-[#0F172A]'}`}
+              className={`px-1.5 py-0.5 rounded-[6px] ${window === 'today' ? 'text-[#1B1712] font-bold bg-[#FAF7F0]' : 'hover:text-[#1B1712]'}`}
             >
               Today
             </button>
@@ -639,7 +676,7 @@ const EarningsAndSettlementsCard: React.FC = () => {
             <button
               type="button"
               onClick={() => setWindow('week')}
-              className={`px-1.5 py-0.5 rounded-[6px] ${window === 'week' ? 'text-[#0F172A] font-bold bg-[#F6F8FA]' : 'hover:text-[#0F172A]'}`}
+              className={`px-1.5 py-0.5 rounded-[6px] ${window === 'week' ? 'text-[#1B1712] font-bold bg-[#FAF7F0]' : 'hover:text-[#1B1712]'}`}
             >
               This Week
             </button>
@@ -650,21 +687,21 @@ const EarningsAndSettlementsCard: React.FC = () => {
       {/* Honest Empty State / Real Payout Summary */}
       <div className="relative pt-4 pb-2 flex-1 flex flex-col justify-center">
         {(earnings?.amountEarned ?? 0) === 0 ? (
-          <div className="rounded-[12px] bg-[#F6F8FA]/70 border border-[#EEF2F6] p-5 text-center flex flex-col items-center justify-center my-auto">
-            <div className="text-xs font-semibold text-[#0F172A]">No settled payouts yet</div>
-            <p className="text-xs text-[#475569] mt-1 max-w-xs">
+          <div className="rounded-[12px] bg-[#FAF7F0]/70 border border-[#F0EADB] p-5 text-center flex flex-col items-center justify-center my-auto">
+            <div className="text-xs font-semibold text-[#1B1712]">No settled payouts yet</div>
+            <p className="text-xs text-[#5B5346] mt-1 max-w-xs">
               Payouts are settled automatically upon job completion. Active dispatch assignments will appear here.
             </p>
           </div>
         ) : (
-          <div className="bg-[#FFFFFF] rounded-[12px] p-5 border border-[#EEF2F6] text-center my-auto">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
+          <div className="bg-[#FFFFFF] rounded-[12px] p-5 border border-[#F0EADB] text-center my-auto">
+            <span className="text-xs font-bold text-[#6F6757] uppercase tracking-wider">
               {window === 'today' ? "Today's Settled Payout" : "This Week's Settled Payout"}
             </span>
             <div className="text-2xl font-bold text-[#111111] mt-1.5 tabular-nums">
               {privacyMode ? '₹••••' : formatRupees(earnings?.amountEarned ?? 0)}
             </div>
-            <div className="text-xs text-[#475569] mt-1">
+            <div className="text-xs text-[#5B5346] mt-1">
               {earnings?.jobsCompleted ?? 0} jobs completed
             </div>
           </div>
@@ -676,11 +713,11 @@ const EarningsAndSettlementsCard: React.FC = () => {
 
 /* ── 4. Center Bottom: Recent Dispatch Activity (Real Jobs from API) ──────── */
 
-const RecentDispatchActivityCard: React.FC = () => {
+const RecentDispatchActivityCard: React.FC<{ full?: boolean }> = ({ full = false }) => {
   const { privacyMode } = useConsoleSettings();
   const { data: jobHistory, isLoading } = useQuery({
     queryKey: ['partner', 'recent-jobs'],
-    queryFn: () => jobsService.listMyJobs({ limit: 6 }),
+    queryFn: () => jobsService.listMyJobs({ limit: 20 }),
   });
 
   const jobs = jobHistory?.items ?? [];
@@ -688,9 +725,9 @@ const RecentDispatchActivityCard: React.FC = () => {
   return (
     <section
       aria-label="Recent Jobs"
-      className="bento-card p-5 flex flex-col h-[355px] overflow-hidden"
+      className={`bento-card p-5 flex flex-col overflow-hidden ${full ? 'min-h-[355px]' : 'h-[355px]'}`}
     >
-      <h2 className="font-semibold text-lg text-[#0F172A] tracking-tight mb-3 shrink-0">
+      <h2 className="font-semibold text-lg text-[#1B1712] tracking-tight mb-3 shrink-0">
         Recent Dispatch Activity
       </h2>
 
@@ -698,14 +735,14 @@ const RecentDispatchActivityCard: React.FC = () => {
         {isLoading ? (
           <div className="space-y-2 py-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-12 rounded-[10px] bg-[#F6F8FA] animate-pulse" />
+              <div key={i} className="h-12 rounded-[10px] bg-[#FAF7F0] animate-pulse" />
             ))}
           </div>
         ) : jobs.length === 0 ? (
           <div className="flex-1 h-full flex flex-col items-center justify-center text-center p-4">
-            <Truck className="w-7 h-7 text-[#64748B] mb-1.5 opacity-50" />
-            <p className="text-xs font-bold text-[#0F172A]">No recent dispatch activity</p>
-            <p className="text-xs text-[#475569] mt-0.5 max-w-[200px]">
+            <Truck className="w-7 h-7 text-[#6F6757] mb-1.5 opacity-50" />
+            <p className="text-xs font-bold text-[#1B1712]">No recent dispatch activity</p>
+            <p className="text-xs text-[#5B5346] mt-0.5 max-w-[200px]">
               Assigned and completed roadside jobs will appear here.
             </p>
           </div>
@@ -721,35 +758,33 @@ const RecentDispatchActivityCard: React.FC = () => {
               return (
                 <div
                   key={job.id}
-                  className="flex items-center gap-2.5 p-2 rounded-[10px] hover:bg-[#F6F8FA]/70 transition-colors"
+                  className="flex items-center gap-2.5 p-2 rounded-[10px] hover:bg-[#FAF7F0]/70 transition-colors"
                 >
                   <div className="text-center w-8 shrink-0">
-                    <span className="block text-xs text-[#64748B] font-semibold uppercase leading-none">
+                    <span className="block text-xs text-[#6F6757] font-semibold uppercase leading-none">
                       {day}
                     </span>
-                    <span className="block text-sm font-semibold text-[#0F172A] leading-none mt-0.5">
+                    <span className="block text-sm font-semibold text-[#1B1712] leading-none mt-0.5">
                       {date}
                     </span>
                   </div>
 
-                  <span className="w-7 h-7 rounded-full bg-[#111111] text-white flex items-center justify-center shrink-0">
-                    <Truck className="w-3.5 h-3.5" />
-                  </span>
-
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-xs font-bold text-[#0F172A] truncate leading-tight">
-                      {job.service_name || 'Roadside Job'}{' '}
-                      {job.vehicle_number && (
-                        <span className="font-mono font-medium text-[#475569]">{job.vehicle_number}</span>
-                      )}
+                    <h3 className="text-xs font-bold text-[#1B1712] truncate leading-tight">
+                      {job.service_name || 'Roadside Job'}
                     </h3>
-                    <p className="text-xs text-[#475569] truncate">{detail}</p>
+                    <p className="text-xs text-[#5B5346] truncate">
+                      {job.vehicle_number && (
+                        <span className="font-mono font-medium">{job.vehicle_number} · </span>
+                      )}
+                      {detail}
+                    </p>
                   </div>
 
                   <span
                     className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                       job.status === 'in_progress' || job.status === 'partner_en_route'
-                        ? 'bg-[#0F172A] text-white font-bold'
+                        ? 'bg-[#1B1712] text-white font-bold'
                         : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     }`}
                   >
@@ -765,7 +800,7 @@ const RecentDispatchActivityCard: React.FC = () => {
                   <Link
                     to={`/partner/jobs/${job.id}`}
                     aria-label={`Open job ${job.id}`}
-                    className="p-1 text-[#64748B] hover:text-[#0F172A] transition-colors shrink-0"
+                    className="p-1 text-[#6F6757] hover:text-[#1B1712] transition-colors shrink-0"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
@@ -832,39 +867,39 @@ const PartnerStandingCard: React.FC<{ profile: PartnerProfile }> = ({ profile })
       className="bento-card p-5 flex flex-col justify-between h-[355px]"
     >
       <div>
-        <h2 className="font-semibold text-lg text-[#0F172A] tracking-tight mb-3">
+        <h2 className="font-semibold text-lg text-[#1B1712] tracking-tight mb-3">
           Partner Standing
         </h2>
 
         {/* Identity — one portrait, at the size an avatar is actually read at.
             A fanned stack of three stock headshots used to fill the top half of
             this card and say nothing about standing. */}
-        <div className="flex items-center gap-3 pb-3 border-b border-[#EEF2F6]">
+        <div className="flex items-center gap-3 pb-3 border-b border-[#F0EADB]">
           <span aria-hidden="true" className="w-11 h-11 rounded-full   shrink-0 flex items-center justify-center bg-brand-700 text-white font-semibold">{profile.name.trim().charAt(0).toUpperCase()}</span>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[#0F172A] truncate">{profile.name || 'Service partner'}</div>
-            <div className="text-xs text-[#475569] truncate mt-0.5">{profile.phone}</div>
+            <div className="text-sm font-bold text-[#1B1712] truncate">{profile.name || 'Service partner'}</div>
+            <div className="text-xs text-[#5B5346] truncate mt-0.5">{profile.phone}</div>
           </div>
         </div>
 
         {/* The headline number gets headline treatment. */}
         <div className="flex items-end justify-between gap-3 pt-3.5">
           <div>
-            <div className="text-3xl font-semibold text-[#0F172A] tabular-nums leading-none">
+            <div className="text-3xl font-semibold text-[#1B1712] tabular-nums leading-none">
               {rating != null ? rating.toFixed(1) : '—'}
             </div>
             {/* ADR-053: the overall average only; single ratings and comments are never shown to partners. */}
-            <div className="text-xs text-[#64748B] font-medium mt-1.5">
+            <div className="text-xs text-[#6F6757] font-medium mt-1.5">
               {rating != null
                 ? `${stats?.ratingCount ?? 0} ratings`
                 : `Average shows after ${stats?.ratingAvgShownFrom ?? 5} ratings (${stats?.ratingCount ?? 0} so far)`}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-3xl font-semibold text-[#0F172A] tabular-nums leading-none">
+            <div className="text-3xl font-semibold text-[#1B1712] tabular-nums leading-none">
               {stats?.lifetimeJobs ?? 0}
             </div>
-            <div className="text-xs text-[#64748B] font-medium mt-1.5">Jobs completed</div>
+            <div className="text-xs text-[#6F6757] font-medium mt-1.5">Jobs completed</div>
           </div>
         </div>
 
@@ -872,10 +907,10 @@ const PartnerStandingCard: React.FC<{ profile: PartnerProfile }> = ({ profile })
             it gets a bar rather than another number in a row of numbers. */}
         <div className="mt-4">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#6F6757]">
               Offer acceptance
             </span>
-            <span className="text-xs font-bold text-[#0F172A] tabular-nums">{acceptance}%</span>
+            <span className="text-xs font-bold text-[#1B1712] tabular-nums">{acceptance}%</span>
           </div>
           <div
             role="progressbar"
@@ -890,7 +925,7 @@ const PartnerStandingCard: React.FC<{ profile: PartnerProfile }> = ({ profile })
         </div>
       </div>
 
-      <div className="pt-3 border-t border-[#EEF2F6] flex items-center gap-1.5">
+      <div className="pt-3 border-t border-[#F0EADB] flex items-center gap-1.5">
         <ShieldCheck className="w-3.5 h-3.5 text-[#111111] shrink-0" />
         <span className="text-xs font-bold text-[#111111]">{verificationBadgeLabel(stats?.verificationStatus)}</span>
       </div>
@@ -924,10 +959,18 @@ export const PartnerDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = 
   const liveState = resolveLiveState({ activeJob, offer, isAvailable });
   const capability = capabilityLabel(derivePartnerCapability(profile));
 
+  const [tab, setTab] = useState<DashboardTab>('dispatches');
+  // A job offer or an active job must never be hidden behind another tab: the
+  // offer has a countdown. Jump back to the dispatch board when one appears.
+  const urgentId = offer?.id ?? activeJob?.id ?? null;
+  useEffect(() => {
+    if (urgentId) setTab('dispatches');
+  }, [urgentId]);
+
   const content = (
     <>
       {/* Top Header Strip */}
-      <TopBar profile={profile} capability={capability} hideTopRow={embedded} />
+      <TopBar profile={profile} capability={capability} hideTopRow={embedded} tab={tab} onTabChange={setTab} />
 
       {/* Error banner if offer error occurs */}
       {offerError && (
@@ -939,38 +982,33 @@ export const PartnerDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = 
         </div>
       )}
 
-      {/* 3-Column Bento Grid matching exact reference structure with real Sahayak data */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Column 1: Left Dominant Satellite Map Card (~42% desktop width) */}
-        <div className="lg:col-span-5 w-full">
-          <LiveZoneMap
-            liveState={liveState}
-            profile={profile}
-            offer={offer}
-            activeJob={activeJob}
-            onGoOnline={() => setAvailable(true)}
-            locationAgeSeconds={locationAgeSeconds}
-            locationProblem={locationProblem}
-            onRefreshLocation={refreshLocation}
-          />
-        </div>
-
-        {/* Column 2: Center Stack (Earnings & Settlements + Recent Dispatch Activity) (~33% width) */}
-        <div className="lg:col-span-4 w-full flex flex-col gap-4">
-          <EarningsAndSettlementsCard />
-          <RecentDispatchActivityCard />
-        </div>
-
-        {/* Column 3: Right Stack (Fleet & Equipment + Partner Standing & Team) (~25% width) */}
-        <div className="lg:col-span-3 w-full flex flex-col gap-4">
-          <FleetAndEquipmentCard profile={profile} />
-          <PartnerStandingCard profile={profile} />
-        </div>
-
-        {/* Full width under the bento grid: announced partner programmes (ADR-035) */}
-        <div className="lg:col-span-12 w-full bento-card p-5">
-          <ComingSoonServices side="partner" items={PARTNER_COMING_SOON} />
-        </div>
+      <div role="tabpanel" id="pd-tabpanel" aria-labelledby={`pd-tab-${tab}`}>
+        {tab === 'dispatches' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-7 w-full">
+              <LiveZoneMap
+                liveState={liveState}
+                profile={profile}
+                offer={offer}
+                activeJob={activeJob}
+                onGoOnline={() => setAvailable(true)}
+                locationAgeSeconds={locationAgeSeconds}
+                locationProblem={locationProblem}
+                onRefreshLocation={refreshLocation}
+              />
+            </div>
+            <div className="lg:col-span-5 w-full bento-group">
+              <PartnerStandingCard profile={profile} />
+              <FleetAndEquipmentCard profile={profile} />
+            </div>
+            {/* Announced partner programmes (ADR-035) */}
+            <div className="lg:col-span-12 w-full bento-card p-5">
+              <ComingSoonServices side="partner" items={PARTNER_COMING_SOON} />
+            </div>
+          </div>
+        )}
+        {tab === 'activity' && <RecentDispatchActivityCard full />}
+        {tab === 'earnings' && <EarningsAndSettlementsCard />}
       </div>
     </>
   );

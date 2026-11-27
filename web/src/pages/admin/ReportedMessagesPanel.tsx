@@ -68,11 +68,11 @@ export const ReportedMessagesPanel: React.FC = () => {
   return (
     <section aria-label="Reported chat messages" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-[#0F172A]">Reported chat messages</h2>
+        <h2 className="text-base font-bold text-[#1B1712]">Reported chat messages</h2>
         <div role="tablist" aria-label="Filter reports" className="flex gap-1">
           {[{ v: true, l: 'Open' }, { v: false, l: 'All' }].map((o) => (
             <button key={o.l} role="tab" aria-selected={open === o.v} onClick={() => setOpen(o.v)}
-              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${open === o.v ? 'bg-[#0F172A] text-white' : 'border border-[#EEF2F6] bg-white text-[#0F172A]'}`}>
+              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${open === o.v ? 'bg-[#1B1712] text-white' : 'border border-[#F0EADB] bg-white text-[#1B1712]'}`}>
               {o.l}
             </button>
           ))}
@@ -86,14 +86,14 @@ export const ReportedMessagesPanel: React.FC = () => {
         <EmptyState icon={MessageSquareWarning} title={open ? 'No open reports' : 'No reports yet'}
           description="Owners and partners report a message by long-pressing it in the chat." />
       ) : (
-        <ul className="divide-y divide-[#EEF2F6] rounded-[14px] border border-[#EEF2F6] bg-white">
+        <ul className="divide-y divide-[#F0EADB] rounded-[14px] border border-[#F0EADB] bg-white">
           {list.data!.items.map((r) => (
             <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <div className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
                   {REPORT_REASON_LABEL[r.reason ?? 'other'] ?? r.reason} · from the {r.sender === 'owner' ? 'partner about the owner' : 'owner about the partner'}
                 </div>
-                <p className="mt-1 text-sm text-[#0F172A] break-words">“{r.body}”</p>
+                <p className="mt-1 text-sm text-[#1B1712] break-words">“{r.body}”</p>
                 <div className="text-xs text-slate-500">
                   Job {r.job_id.slice(0, 8)} · reported {time(r.reported_at)}
                   {r.outcome ? ` · ${r.outcome === 'dismissed' ? 'Dismissed' : 'Action taken'}` : ''}
@@ -128,7 +128,7 @@ const ReviewDialog: React.FC<{
   const ok = note.trim().length >= 3;
   return (
     <Modal isOpen onClose={onClose} title="Review reported message" description="The whole chat is shown so you can judge it in context." maxWidth="md">
-      <ol className="max-h-72 space-y-2 overflow-y-auto rounded-[10px] border border-[#EEF2F6] p-3" aria-label="Chat thread">
+      <ol className="max-h-72 space-y-2 overflow-y-auto rounded-[10px] border border-[#F0EADB] p-3" aria-label="Chat thread">
         {report.thread.map((m) => (
           <li key={m.id} className={`rounded-[10px] px-3 py-2 text-sm ${m.id === report.id ? 'bg-amber-50 ring-2 ring-[#B45309]' : 'bg-slate-50'}`}>
             <span className="font-semibold">{m.sender === 'owner' ? 'Owner' : 'Partner'}</span>
@@ -140,7 +140,7 @@ const ReviewDialog: React.FC<{
       </ol>
       <label htmlFor="report-note" className="mt-3 block text-xs font-bold uppercase tracking-wider text-slate-500">What you did (audited)</label>
       <textarea id="report-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500}
-        className="mt-1 w-full rounded-[10px] border border-[#EEF2F6] p-2 text-sm" />
+        className="mt-1 w-full rounded-[10px] border border-[#F0EADB] p-2 text-sm" />
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={onClose}>Back</Button>

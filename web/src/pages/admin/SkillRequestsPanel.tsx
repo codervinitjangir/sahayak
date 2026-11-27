@@ -27,7 +27,7 @@ const CATEGORIES = [
   { code: 'washing', label: 'Car wash' },
 ];
 const STATUS_LABEL: Record<ServiceRequestStatus, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' };
-const inputCls = 'mt-1 w-full min-h-[44px] rounded-[10px] border border-[#EEF2F6] px-3 text-sm';
+const inputCls = 'mt-1 w-full min-h-[44px] rounded-[10px] border border-[#F0EADB] px-3 text-sm';
 const labelCls = 'mt-3 block text-xs font-bold uppercase tracking-wider text-slate-500';
 
 export const SkillRequestsPanel: React.FC = () => {
@@ -49,7 +49,7 @@ export const SkillRequestsPanel: React.FC = () => {
   return (
     <section aria-label="Partner skill requests" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-[#0F172A]">Skill requests from partners</h2>
+        <h2 className="text-base font-bold text-[#1B1712]">Skill requests from partners</h2>
         <div role="tablist" aria-label="Filter skill requests" className="flex gap-1">
           {(['pending', 'approved', 'rejected'] as ServiceRequestStatus[]).map((s) => (
             <button
@@ -57,7 +57,7 @@ export const SkillRequestsPanel: React.FC = () => {
               role="tab"
               aria-selected={status === s}
               onClick={() => setStatus(s)}
-              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#0F172A] text-white' : 'border border-[#EEF2F6] bg-white text-[#0F172A]'}`}
+              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${status === s ? 'bg-[#1B1712] text-white' : 'border border-[#F0EADB] bg-white text-[#1B1712]'}`}
             >
               {STATUS_LABEL[s]}
             </button>
@@ -73,17 +73,17 @@ export const SkillRequestsPanel: React.FC = () => {
         <EmptyState icon={Sparkles} title={status === 'pending' ? 'Nothing to review' : `No ${STATUS_LABEL[status].toLowerCase()} requests`}
           description="Partners ask for skills from Services in the partner app." />
       ) : (
-        <ul className="divide-y divide-[#EEF2F6] rounded-[14px] border border-[#EEF2F6] bg-white">
+        <ul className="divide-y divide-[#F0EADB] rounded-[14px] border border-[#F0EADB] bg-white">
           {list.data!.items.map((r) => (
             <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <div className="font-semibold text-[#0F172A]">{r.name}</div>
+                <div className="font-semibold text-[#1B1712]">{r.name}</div>
                 <div className="text-xs text-slate-500">
                   {r.partner_name} · {r.partner_phone} · {new Date(r.created_at).toLocaleDateString('en-IN')}
                 </div>
-                {r.note && <p className="mt-1 text-sm text-[#475569]">{r.note}</p>}
+                {r.note && <p className="mt-1 text-sm text-[#5B5346]">{r.note}</p>}
                 {r.status !== 'pending' && (
-                  <p className="mt-1 text-xs text-[#475569]">
+                  <p className="mt-1 text-xs text-[#5B5346]">
                     {r.status === 'approved' ? `Approved as ${r.service_code}` : 'Rejected'}
                     {r.decision_note ? `: ${r.decision_note}` : ''}
                   </p>
@@ -151,7 +151,7 @@ const DecisionDialog: React.FC<{
       description={`From ${request.partner_name}. Owners see a new service as soon as you approve it.`} maxWidth="md">
       <div role="radiogroup" aria-label="Decision" className="flex flex-wrap gap-2">
         {([['new', 'Approve as a new service'], ['existing', 'Approve onto an existing one'], ['reject', 'Reject']] as [Mode, string][]).map(([m, label]) => (
-          <label key={m} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${mode === m ? 'border-[#0F172A] bg-[#0F172A] text-white' : 'border-[#EEF2F6]'}`}>
+          <label key={m} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${mode === m ? 'border-[#1B1712] bg-[#1B1712] text-white' : 'border-[#F0EADB]'}`}>
             <input type="radio" name="mode" className="sr-only" checked={mode === m} onChange={() => setMode(m)} />
             {label}
           </label>
@@ -193,7 +193,7 @@ const DecisionDialog: React.FC<{
         {mode === 'reject' ? 'Reason (sent to the partner, and audited)' : 'Reason (audited)'}
       </label>
       <textarea id="sr-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500}
-        className="mt-1 w-full rounded-[10px] border border-[#EEF2F6] p-2 text-sm" />
+        className="mt-1 w-full rounded-[10px] border border-[#F0EADB] p-2 text-sm" />
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>Back</Button>

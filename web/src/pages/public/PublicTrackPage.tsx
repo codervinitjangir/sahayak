@@ -113,7 +113,7 @@ export const PublicTrackPage: React.FC = () => {
               <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
                 Roadside Assistance
               </span>
-              <h1 className="text-2xl font-bold text-ink mt-0.5">
+              <h1 className="text-2xl font-medium text-ink mt-0.5">
                 {tracking.service_name || 'Emergency Help'}
               </h1>
               {tracking.vehicle_number && (

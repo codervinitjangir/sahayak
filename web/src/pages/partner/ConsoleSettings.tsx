@@ -14,11 +14,13 @@ import {
   Settings,
   ShieldCheck,
   Volume2,
+  LogOut,
 } from 'lucide-react';
 
 import { usePartnerProfile } from '../../features/partners/partnerStore';
 import { PartnerTopBar } from './components/PartnerTopBar';
 import { DeletePartnerAccount, PartnerDataExport } from './components/DeletePartnerAccount';
+import { useOptionalAuth } from '../../app/AuthProvider';
 import {
   resetConsoleSettings,
   updateConsoleSettings,
@@ -43,17 +45,17 @@ const ToggleRow: React.FC<{
 }> = ({ Icon, label, hint, checked, onChange }) => (
   <div className="flex items-start justify-between gap-4 py-3 border-b border-[#F0EADB] last:border-b-0">
     <div className="flex items-start gap-3 min-w-0">
-      <span className="w-8 h-8 rounded-[10px] bg-[#F6F8FA] border border-[#EEF2F6] flex items-center justify-center shrink-0 mt-0.5">
-        <Icon className={`w-4 h-4 ${checked ? 'text-[#111111]' : 'text-[#64748B]'}`} />
+      <span className="w-8 h-8 rounded-[10px] bg-[#FAF7F0] border border-[#F0EADB] flex items-center justify-center shrink-0 mt-0.5">
+        <Icon className={`w-4 h-4 ${checked ? 'text-[#111111]' : 'text-[#6F6757]'}`} />
       </span>
       <div className="min-w-0">
-        <div className="text-xs font-bold text-[#0F172A]">{label}</div>
-        <p className="text-xs text-[#475569] mt-0.5 leading-snug">{hint}</p>
+        <div className="text-xs font-bold text-[#1B1712]">{label}</div>
+        <p className="text-xs text-[#5B5346] mt-0.5 leading-snug">{hint}</p>
       </div>
     </div>
     <div className="flex items-center gap-2 shrink-0 pt-1">
       {/* Never state by colour alone — the word carries the state too. */}
-      <span className="text-xs font-bold uppercase tracking-wider text-[#475569] tabular-nums w-6 text-right">
+      <span className="text-xs font-bold uppercase tracking-wider text-[#5B5346] tabular-nums w-6 text-right">
         {checked ? 'On' : 'Off'}
       </span>
       <button
@@ -89,18 +91,18 @@ function SegmentedRow<T extends string>({
   return (
     <div className="flex items-start justify-between gap-4 py-3 border-b border-[#F0EADB] last:border-b-0">
       <div className="flex items-start gap-3 min-w-0">
-        <span className="w-8 h-8 rounded-[10px] bg-[#F6F8FA] border border-[#EEF2F6] flex items-center justify-center shrink-0 mt-0.5">
+        <span className="w-8 h-8 rounded-[10px] bg-[#FAF7F0] border border-[#F0EADB] flex items-center justify-center shrink-0 mt-0.5">
           <Icon className="w-4 h-4 text-[#111111]" />
         </span>
         <div className="min-w-0">
-          <div className="text-xs font-bold text-[#0F172A]">{label}</div>
-          <p className="text-xs text-[#475569] mt-0.5 leading-snug">{hint}</p>
+          <div className="text-xs font-bold text-[#1B1712]">{label}</div>
+          <p className="text-xs text-[#5B5346] mt-0.5 leading-snug">{hint}</p>
         </div>
       </div>
       <div
         role="radiogroup"
         aria-label={label}
-        className="flex items-center gap-0.5 bg-[#F6F8FA] border border-[#EEF2F6] rounded-[10px] p-0.5 shrink-0"
+        className="flex items-center gap-0.5 bg-[#FAF7F0] border border-[#F0EADB] rounded-[10px] p-0.5 shrink-0"
       >
         {options.map((option) => {
           const isActive = option.value === value;
@@ -112,7 +114,7 @@ function SegmentedRow<T extends string>({
               aria-checked={isActive}
               onClick={() => onChange(option.value)}
               className={`px-2.5 py-1 rounded-[8px] text-xs font-bold transition-all ${
-                isActive ? 'bg-[#111111] text-white shadow-2xs' : 'text-[#475569] hover:text-[#0F172A]'
+                isActive ? 'bg-[#111111] text-white shadow-2xs' : 'text-[#5B5346] hover:text-[#1B1712]'
               }`}
             >
               {option.label}
@@ -129,17 +131,17 @@ function SegmentedRow<T extends string>({
 const FactRow: React.FC<{ Icon: typeof Bell; label: string; value: string }> = ({ Icon, label, value }) => (
   <div className="flex items-center justify-between gap-3 py-2.5 border-b border-[#F0EADB] last:border-b-0">
     <div className="flex items-center gap-2.5 min-w-0">
-      <Icon className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-      <span className="text-xs font-medium text-[#475569] truncate">{label}</span>
+      <Icon className="w-3.5 h-3.5 text-[#6F6757] shrink-0" />
+      <span className="text-xs font-medium text-[#5B5346] truncate">{label}</span>
     </div>
-    <span className="text-xs font-bold text-[#0F172A] text-right truncate">{value}</span>
+    <span className="text-xs font-bold text-[#1B1712] text-right truncate">{value}</span>
   </div>
 );
 
 const CardHeading: React.FC<{ title: string; caption: string }> = ({ title, caption }) => (
   <div className="mb-1">
-    <h2 className="text-sm font-bold text-[#0F172A]">{title}</h2>
-    <p className="text-xs text-[#475569] mt-0.5">{caption}</p>
+    <h2 className="text-sm font-bold text-[#1B1712]">{title}</h2>
+    <p className="text-xs text-[#5B5346] mt-0.5">{caption}</p>
   </div>
 );
 
@@ -169,6 +171,7 @@ export const ConsoleSettingsView: React.FC<{
   onNavigate?: (view: ConsoleView) => void;
 }> = ({ embedded = false }) => {
   const profile = usePartnerProfile();
+  const auth = useOptionalAuth();
   const settings = useConsoleSettings();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -192,12 +195,12 @@ export const ConsoleSettingsView: React.FC<{
               <span className="text-xs font-bold tracking-wider text-[#111111] uppercase bg-[#111111]/10 px-2.5 py-0.5 rounded-full border border-[#111111]/20">
                 Console Preferences
               </span>
-              <span className="text-xs font-medium text-[#475569]">Applies to this device</span>
+              <span className="text-xs font-medium text-[#5B5346]">Applies to this device</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-[#0F172A] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-medium text-[#1B1712] tracking-tight">
               Console Settings
             </h1>
-            <p className="text-xs text-[#475569] mt-0.5">
+            <p className="text-xs text-[#5B5346] mt-0.5">
               Alerts, display units and duty behaviour for the dispatch console — every change saves as you make it
             </p>
           </div>
@@ -206,7 +209,7 @@ export const ConsoleSettingsView: React.FC<{
             <button
               type="button"
               onClick={handleReset}
-              className="px-3.5 py-1.5 rounded-[10px] bg-white hover:bg-[#FFFFFF] border border-[#EEF2F6] shadow-2xs text-xs font-semibold text-[#0F172A] flex items-center gap-1.5 transition-all"
+              className="px-3.5 py-1.5 rounded-[10px] bg-white hover:bg-[#FFFFFF] border border-[#F0EADB] shadow-2xs text-xs font-semibold text-[#1B1712] flex items-center gap-1.5 transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#111111]" />
               <span>Restore defaults</span>
@@ -220,11 +223,11 @@ export const ConsoleSettingsView: React.FC<{
           role="status"
           className="flex items-start justify-between gap-3 rounded-[14px] border border-[#111111]/25 bg-[#111111]/8 px-4 py-3"
         >
-          <p className="text-xs font-semibold text-[#0F5C55]">{notice}</p>
+          <p className="text-xs font-semibold text-[#1B1712]">{notice}</p>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-xs font-bold text-[#0F5C55] underline underline-offset-2 shrink-0"
+            className="text-xs font-bold text-[#1B1712] underline underline-offset-2 shrink-0"
           >
             Dismiss
           </button>
@@ -264,7 +267,7 @@ export const ConsoleSettingsView: React.FC<{
         </section>
 
         {/* Column 2 — Display + duty behaviour */}
-        <div className="lg:col-span-4 w-full flex flex-col gap-4">
+        <div className="lg:col-span-4 w-full bento-group">
           <section aria-label="Display and units" className="bento-card p-5">
             <CardHeading title="Display & Units" caption="What the console shows, and in which units" />
             <div className="mt-2">
@@ -315,7 +318,7 @@ export const ConsoleSettingsView: React.FC<{
         </div>
 
         {/* Column 3 — Account + dispatch connection */}
-        <div className="lg:col-span-3 w-full flex flex-col gap-4">
+        <div className="lg:col-span-3 w-full bento-group">
           <section aria-label="Account" className="bento-card p-5">
             <CardHeading title="Account" caption="Registered with Sahayak dispatch" />
             <div className="mt-2">
@@ -323,6 +326,16 @@ export const ConsoleSettingsView: React.FC<{
               <FactRow Icon={Phone} label="Phone" value={profile.phone} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
+              {auth && (
+                <button
+                  type="button"
+                  onClick={auth.logout}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-[10px] bg-[#111111] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  Sign out
+                </button>
+              )}
               <PartnerDataExport />
               <DeletePartnerAccount />
             </div>
@@ -337,7 +350,7 @@ export const ConsoleSettingsView: React.FC<{
                 value="Live backend"
               />
             </div>
-            <p className="text-xs text-[#475569] mt-3">
+            <p className="text-xs text-[#5B5346] mt-3">
               This console communicates directly with the live dispatch backend. Offers and dispatches are synced automatically.
             </p>
           </section>
@@ -349,10 +362,10 @@ export const ConsoleSettingsView: React.FC<{
   if (embedded) return body;
 
   return (
-    <div className="min-h-screen bg-[#F6F8FA] text-[#0F172A] py-6 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FAF7F0] text-[#1B1712] py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         <PartnerTopBar />
-        <div className="flex items-center gap-2 mb-4 text-[#475569]">
+        <div className="flex items-center gap-2 mb-4 text-[#5B5346]">
           <Settings className="w-4 h-4 text-[#111111]" />
           <span className="text-xs font-bold uppercase tracking-wider">Roadside Dispatch</span>
         </div>

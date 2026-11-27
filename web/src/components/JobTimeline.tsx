@@ -70,7 +70,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({
             />
           ))}
         </div>
-        <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+        <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-[#1B1712]">
           <current.Icon className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
           <span>
             Step {activeIndex + 1} of {STEPS.length} · {current.label}
@@ -95,7 +95,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({
                   isDone
                     ? 'bg-emerald-600 border-emerald-600 text-white'
                     : isCurrent
-                      ? 'bg-white border-[#0F172A] text-[#0F172A] ring-1 ring-[#0F172A]'
+                      ? 'bg-white border-[#1B1712] text-[#1B1712] ring-1 ring-[#1B1712]'
                       : 'bg-white border-neutral-200 text-neutral-400'
                 }`}
               >
@@ -109,7 +109,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({
             <div className="pb-4 min-w-0">
               <p
                 className={`text-sm font-semibold ${
-                  isCurrent ? 'text-[#0F172A]' : isDone ? 'text-neutral-700' : 'text-neutral-400'
+                  isCurrent ? 'text-[#1B1712]' : isDone ? 'text-neutral-700' : 'text-neutral-400'
                 }`}
               >
                 {step.label}

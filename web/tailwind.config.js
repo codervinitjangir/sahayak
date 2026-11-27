@@ -1,19 +1,33 @@
 /** @type {import('tailwindcss').Config} */
 // Tokens mirror docs/DESIGN-SYSTEM.md and mobile/src/constants/theme.ts.
+const warm = {
+  50: '#FAF7F0',
+  100: '#F3EEE3',
+  200: '#E4DBC8',
+  300: '#D3C8B2',
+  400: '#9A917F',
+  500: '#6F6757',
+  600: '#5B5346',
+  700: '#463F34',
+  800: '#2E2820',
+  900: '#1B1712',
+  950: '#100D09',
+};
+
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
         brand: {
-          50: '#F1F2F4',
-          100: '#E4E6EA',
-          200: '#D4D7DC',
-          500: '#3A3D44',
-          600: '#24262B',
+          50: '#F3EEE3',
+          100: '#E9E1D1',
+          200: '#D9CEB8',
+          500: '#463F34',
+          600: '#2E2820',
           700: '#111111', // primary action
           800: '#000000',
-          900: '#141518',
+          900: '#1B1712',
         },
         emergency: {
           50: '#FEF2F2',
@@ -34,19 +48,24 @@ export default {
           danger: '#B91C1C',
           info: '#0369A1',
         },
+        // Warm-paper palette shared with the landing page, so the app shell
+        // (login, owner, partner, admin) matches the home page.
         ink: {
-          DEFAULT: '#111111',
-          soft: '#475569',
-          muted: '#64748B',
+          DEFAULT: '#1B1712',
+          soft: '#5B5346',
+          muted: '#6F6757',
         },
         line: {
-          DEFAULT: '#E3E5E9',
-          subtle: '#EEF2F6',
+          DEFAULT: '#E4DBC8',
+          subtle: '#F0EADB',
         },
         surface: '#FFFFFF',
-        canvas: '#EEF0F3',
-        // Legacy alias, retained so shared primitives keep compiling; same as surface.
-        paper: { DEFAULT: '#F6F8FA', card: '#FFFFFF' },
+        canvas: '#F6F1E6',
+        paper: { DEFAULT: '#FAF7F0', card: '#FBF8F1' },
+        // Tailwind's cool gray/slate scales remapped to warm neutrals, so the
+        // many existing text-gray-* / bg-slate-* classes follow the same theme.
+        gray: warm,
+        slate: warm,
         pastel: {
           blue: '#AFCBEA', 'blue-deep': '#28486B',
           sage: '#C7DAB9', 'sage-deep': '#33502A',
@@ -57,7 +76,7 @@ export default {
       },
       fontFamily: {
         display: ['Fraunces', 'Georgia', 'serif'],
-        sans: ['Urbanist', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       borderRadius: {
         control: '999px',

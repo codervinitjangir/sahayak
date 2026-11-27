@@ -177,16 +177,16 @@ export const PartnersPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ── Section Title & Filter Controls ── */}
-      <div className="bg-white rounded-[16px] border border-[#EEF2F6] p-5 shadow-2xs">
+      <div className="bg-white rounded-[16px] border border-[#F0EADB] p-5 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#111111]" />
-              <h2 className="text-lg font-bold text-[#0F172A]">
+              <h2 className="text-lg font-bold text-[#1B1712]">
                 Mechanic & Workshop Verification
               </h2>
             </div>
-            <p className="text-xs text-[#475569] mt-1">
+            <p className="text-xs text-[#5B5346] mt-1">
               Review incoming partner registrations, inspect workshop credentials, and grant dispatch eligibility.
             </p>
           </div>
@@ -196,7 +196,7 @@ export const PartnersPanel: React.FC = () => {
               type="button"
               onClick={() => fetchPartners(statusFilter)}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] border border-[#EEF2F6] bg-white hover:bg-[#F6F8FA] text-[#0F172A] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] border border-[#F0EADB] bg-white hover:bg-[#FAF7F0] text-[#1B1712] transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-[#111111] ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -205,9 +205,9 @@ export const PartnersPanel: React.FC = () => {
         </div>
 
         {/* Filters and Search Bar */}
-        <div className="mt-4 pt-4 border-t border-[#EEF2F6] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="mt-4 pt-4 border-t border-[#F0EADB] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider mr-1 flex items-center gap-1">
+            <span className="text-xs font-bold text-[#6F6757] uppercase tracking-wider mr-1 flex items-center gap-1">
               <Filter className="w-3 h-3" /> Status:
             </span>
             <button
@@ -215,8 +215,8 @@ export const PartnersPanel: React.FC = () => {
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1 text-xs font-semibold rounded-[6px] transition-all ${
                 statusFilter === 'all'
-                  ? 'bg-[#0F172A] text-white shadow-2xs'
-                  : 'text-[#475569] hover:bg-[#F6F8FA]'
+                  ? 'bg-[#1B1712] text-white shadow-2xs'
+                  : 'text-[#5B5346] hover:bg-[#FAF7F0]'
               }`}
             >
               All ({partners.length})
@@ -260,13 +260,13 @@ export const PartnersPanel: React.FC = () => {
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#6F6757] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search partner or phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-64 pl-8 pr-3 py-1.5 text-xs rounded-[8px] border border-[#EEF2F6] bg-white text-[#0F172A] focus:outline-none focus:border-[#111111]"
+              className="w-full sm:w-64 pl-8 pr-3 py-1.5 text-xs rounded-[8px] border border-[#F0EADB] bg-white text-[#1B1712] focus:outline-none focus:border-[#111111]"
             />
           </div>
         </div>
@@ -280,13 +280,13 @@ export const PartnersPanel: React.FC = () => {
       ) : loading ? (
         <div className="py-20 text-center">
           <RefreshCw className="w-6 h-6 text-[#111111] animate-spin mx-auto mb-2" />
-          <p className="text-xs text-[#475569]">Loading partners from database…</p>
+          <p className="text-xs text-[#5B5346]">Loading partners from database…</p>
         </div>
       ) : filteredPartners.length === 0 ? (
-        <div className="bg-white rounded-[16px] border border-[#EEF2F6] p-12 text-center shadow-2xs">
-          <ShieldCheck className="w-10 h-10 text-[#64748B] mx-auto mb-3 opacity-60" />
-          <h3 className="text-base font-bold text-[#0F172A]">No Partners Found</h3>
-          <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
+        <div className="bg-white rounded-[16px] border border-[#F0EADB] p-12 text-center shadow-2xs">
+          <ShieldCheck className="w-10 h-10 text-[#6F6757] mx-auto mb-3 opacity-60" />
+          <h3 className="text-base font-bold text-[#1B1712]">No Partners Found</h3>
+          <p className="text-xs text-[#5B5346] mt-1 max-w-sm mx-auto">
             {searchQuery
               ? `No partners matched "${searchQuery}". Clear your search term to view all registered partners.`
               : `There are currently no partners with status "${statusFilter}".`}
@@ -299,17 +299,17 @@ export const PartnersPanel: React.FC = () => {
             return (
               <div
                 key={partner.id}
-                className="bg-white rounded-[16px] border border-[#EEF2F6] p-5 shadow-2xs flex flex-col justify-between hover:border-[#111111]/40 transition-colors"
+                className="bg-white rounded-[16px] border border-[#F0EADB] p-5 shadow-2xs flex flex-col justify-between hover:border-[#111111]/40 transition-colors"
               >
                 <div>
                   {/* Top Bar: Name & Verification Status Badge */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <h4 className="text-base font-bold text-[#0F172A]">
+                      <h4 className="text-base font-bold text-[#1B1712]">
                         {partner.name}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-xs text-[#475569] mt-0.5">
-                        <Phone className="w-3.5 h-3.5 text-[#64748B]" />
+                      <div className="flex items-center gap-1.5 text-xs text-[#5B5346] mt-0.5">
+                        <Phone className="w-3.5 h-3.5 text-[#6F6757]" />
                         <span>{partner.phone}</span>
                       </div>
                     </div>
@@ -330,17 +330,17 @@ export const PartnersPanel: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 p-3 bg-[#FFFFFF] rounded-[10px] border border-[#EEF2F6]/70 text-xs mb-3">
+                  <div className="grid grid-cols-2 gap-2 p-3 bg-[#FFFFFF] rounded-[10px] border border-[#F0EADB]/70 text-xs mb-3">
                     <div>
-                      <span className="text-xs uppercase font-bold text-[#64748B] block">Rating</span>
-                      <span className="font-semibold text-[#0F172A] flex items-center gap-1 mt-0.5">
+                      <span className="text-xs uppercase font-bold text-[#6F6757] block">Rating</span>
+                      <span className="font-semibold text-[#1B1712] flex items-center gap-1 mt-0.5">
                         <Star className="w-3 h-3 text-[#111111]" />
                         {partner.rating_count ? `${Number(partner.rating_avg).toFixed(1)} (${partner.rating_count})` : 'No ratings yet'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-xs uppercase font-bold text-[#64748B] block">Availability</span>
-                      <span className="font-semibold text-[#0F172A] mt-0.5 block">
+                      <span className="text-xs uppercase font-bold text-[#6F6757] block">Availability</span>
+                      <span className="font-semibold text-[#1B1712] mt-0.5 block">
                         {partner.is_available ? 'On shift' : 'Off shift'}
                       </span>
                     </div>
@@ -355,8 +355,8 @@ export const PartnersPanel: React.FC = () => {
                 </div>
 
                 {/* Bottom Action Strip - reject lives in Review so a reason is always collected */}
-                <div className="pt-3 border-t border-[#EEF2F6] flex items-center justify-between gap-2">
-                  <span className="text-xs text-[#64748B]">
+                <div className="pt-3 border-t border-[#F0EADB] flex items-center justify-between gap-2">
+                  <span className="text-xs text-[#6F6757]">
                     ID: {partner.id.slice(0, 8)}…
                   </span>
 
@@ -365,7 +365,7 @@ export const PartnersPanel: React.FC = () => {
                       type="button"
                       disabled={isProcessing}
                       onClick={() => openReview(partner.id)}
-                      className="px-3 py-1.5 rounded-[8px] border border-[#111111] text-[#111111] hover:bg-[#F1F2F4] text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-[8px] border border-[#111111] text-[#111111] hover:bg-[#F3EEE3] text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>Review</span>
@@ -375,7 +375,7 @@ export const PartnersPanel: React.FC = () => {
                         type="button"
                         disabled={isProcessing}
                         onClick={() => handleUpdateStatus(partner.id, 'verified')}
-                        className="px-3 py-1.5 rounded-[8px] bg-[#111111] hover:bg-[#0D655E] text-white text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-[8px] bg-[#111111] hover:bg-[#2E2820] text-white text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Approve</span>
@@ -386,7 +386,7 @@ export const PartnersPanel: React.FC = () => {
                         type="button"
                         disabled={isProcessing}
                         onClick={() => handleUpdateStatus(partner.id, 'pending')}
-                        className="px-2.5 py-1.5 rounded-[8px] border border-[#EEF2F6] bg-white hover:bg-[#F6F8FA] text-[#475569] text-xs font-semibold transition-colors disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-[8px] border border-[#F0EADB] bg-white hover:bg-[#FAF7F0] text-[#5B5346] text-xs font-semibold transition-colors disabled:opacity-50"
                       >
                         Reset
                       </button>
@@ -409,12 +409,12 @@ export const PartnersPanel: React.FC = () => {
         {detailError ? (
           <p className="text-xs text-[#991B1B]">{detailError}</p>
         ) : !detail ? (
-          <p className="text-xs text-[#475569]">Loading…</p>
+          <p className="text-xs text-[#5B5346]">Loading…</p>
         ) : (
-          <div className="space-y-4 text-xs text-[#0F172A]">
+          <div className="space-y-4 text-xs text-[#1B1712]">
             <div>
               <h4 className="text-base font-bold">{detail.name ?? 'Unnamed partner'}</h4>
-              <p className="text-[#475569]">
+              <p className="text-[#5B5346]">
                 {detail.phone} · status: {detail.verification_status}
               </p>
               {detail.verification_note && (
@@ -426,7 +426,7 @@ export const PartnersPanel: React.FC = () => {
             </div>
 
             <section>
-              <h5 className="text-xs uppercase font-bold text-[#64748B] mb-1.5 flex items-center gap-1">
+              <h5 className="text-xs uppercase font-bold text-[#6F6757] mb-1.5 flex items-center gap-1">
                 <FileText className="w-3 h-3" /> Documents ({detail.documents.length})
               </h5>
               {detail.documents_required && detail.documents_required.length > 0 && (
@@ -437,14 +437,14 @@ export const PartnersPanel: React.FC = () => {
                 </p>
               )}
               {detail.documents.length === 0 ? (
-                <p className="text-[#475569]">No documents uploaded yet. The partner uploads them from the app.</p>
+                <p className="text-[#5B5346]">No documents uploaded yet. The partner uploads them from the app.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {detail.documents.map((d) => (
-                    <li key={d.id} className="p-2 rounded-[8px] border border-[#EEF2F6] space-y-1.5">
+                    <li key={d.id} className="p-2 rounded-[8px] border border-[#F0EADB] space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold capitalize">{label(d.doc_type)}</span>
-                        <span className="text-[#475569]">
+                        <span className="text-[#5B5346]">
                           {d.reference_number ? `${d.reference_number} · ` : ''}
                           {d.expiry_date ? `expires ${d.expiry_date} · ` : ''}
                           {d.status}
@@ -458,7 +458,7 @@ export const PartnersPanel: React.FC = () => {
                             onClick={() => void viewDocument(d.id)}
                             aria-label={`View ${label(d.doc_type)}`}
                             disabled={docBusy !== null}
-                            className="px-2 py-1 rounded-[6px] border border-[#CBD5E1] font-semibold disabled:opacity-50"
+                            className="px-2 py-1 rounded-[6px] border border-[#D3C8B2] font-semibold disabled:opacity-50"
                           >
                             View file
                           </button>
@@ -469,7 +469,7 @@ export const PartnersPanel: React.FC = () => {
                                 aria-label={`Expiry date of ${label(d.doc_type)} (optional)`}
                                 value={docExpiry[d.id] ?? ''}
                                 onChange={(e) => setDocExpiry((m) => ({ ...m, [d.id]: e.target.value }))}
-                                className="px-2 py-1 rounded-[6px] border border-[#CBD5E1]"
+                                className="px-2 py-1 rounded-[6px] border border-[#D3C8B2]"
                               />
                               <button
                                 type="button"
@@ -503,7 +503,7 @@ export const PartnersPanel: React.FC = () => {
                             value={docReason}
                             onChange={(e) => setDocReason(e.target.value)}
                             maxLength={500}
-                            className="flex-1 px-2 py-1 rounded-[6px] border border-[#CBD5E1]"
+                            className="flex-1 px-2 py-1 rounded-[6px] border border-[#D3C8B2]"
                           />
                           <button
                             type="button"
@@ -523,20 +523,20 @@ export const PartnersPanel: React.FC = () => {
             </section>
 
             <section>
-              <h5 className="text-xs uppercase font-bold text-[#64748B] mb-1.5 flex items-center gap-1">
+              <h5 className="text-xs uppercase font-bold text-[#6F6757] mb-1.5 flex items-center gap-1">
                 <Truck className="w-3 h-3" /> Equipment ({detail.equipment.length})
               </h5>
               {detail.equipment.length === 0 ? (
-                <p className="text-[#475569]">No equipment registered.</p>
+                <p className="text-[#5B5346]">No equipment registered.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {detail.equipment.map((e) => (
                     <li
                       key={e.id}
-                      className="flex items-center justify-between gap-2 p-2 rounded-[8px] border border-[#EEF2F6]"
+                      className="flex items-center justify-between gap-2 p-2 rounded-[8px] border border-[#F0EADB]"
                     >
                       <span className="font-semibold capitalize">{label(e.equipment_type)}</span>
-                      <span className="text-[#475569]">
+                      <span className="text-[#5B5346]">
                         {e.registration_number ?? 'no registration'} · {e.verification_status}
                       </span>
                     </li>
@@ -556,7 +556,7 @@ export const PartnersPanel: React.FC = () => {
                   onChange={(e) => setReason(e.target.value)}
                   maxLength={500}
                   rows={3}
-                  className="w-full p-2 rounded-[8px] border border-[#EEF2F6] focus:outline-none focus:border-[#B91C1C]"
+                  className="w-full p-2 rounded-[8px] border border-[#F0EADB] focus:outline-none focus:border-[#B91C1C]"
                   placeholder="e.g. Driving licence expired"
                 />
               </div>
@@ -568,7 +568,7 @@ export const PartnersPanel: React.FC = () => {
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EEF2F6]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F0EADB]">
               {rejecting ? (
                 <>
                   <button
@@ -577,7 +577,7 @@ export const PartnersPanel: React.FC = () => {
                       setRejecting(false);
                       setActionError(null);
                     }}
-                    className="px-3 py-2 rounded-[8px] border border-[#EEF2F6] font-semibold"
+                    className="px-3 py-2 rounded-[8px] border border-[#F0EADB] font-semibold"
                   >
                     Back
                   </button>

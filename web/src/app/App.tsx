@@ -1,5 +1,6 @@
 import { BrowserRouter, Link, NavLink, useLocation } from 'react-router-dom';
-import { Home, LifeBuoy, LogOut } from 'lucide-react';
+import { Car, Home, LifeBuoy, LogOut, UserRound } from 'lucide-react';
+import { OwnerSidebar } from '../components/OwnerSidebar';
 import { Logo } from '../components/Logo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './AuthProvider';
@@ -19,6 +20,8 @@ import { NotificationsDropdown } from '../components/NotificationsDropdown';
 const OWNER_NAV = [
   { to: '/owner', label: 'Home', icon: Home, end: true },
   { to: '/owner/request', label: 'Request help', icon: LifeBuoy, end: false },
+  { to: '/owner/vehicles', label: 'Vehicles', icon: Car, end: false },
+  { to: '/owner/account', label: 'Account', icon: UserRound, end: false },
 ];
 
 const Navbar: React.FC = () => {
@@ -94,7 +97,7 @@ const MobileTabBar: React.FC = () => (
     aria-label="Primary"
     className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-line safe-bottom"
   >
-    <ul className="grid grid-cols-2">
+    <ul className="grid grid-cols-4">
       {OWNER_NAV.map(({ to, label, icon: Icon, end }) => (
         <li key={to}>
           <NavLink
@@ -115,8 +118,23 @@ const MobileTabBar: React.FC = () => (
   </nav>
 );
 
+/** Signed-in owner areas that get the desktop sidebar (guests keep the top bar). */
+function isOwnerConsolePath(pathname: string): boolean {
+  return (
+    pathname === '/owner' ||
+    pathname === '/owner/request' ||
+    pathname === '/owner/vehicles' ||
+    pathname === '/owner/account' ||
+    pathname.startsWith('/owner/jobs/')
+  );
+}
+
 const AppContent: React.FC = () => {
   const location = useLocation();
+  const { user, role, status } = useAuth();
+  // While the session is restoring, trust the stored role hint so a returning
+  // owner does not see the guest top bar flash before the sidebar appears.
+  const isOwner = user?.role === 'owner' || (status === 'restoring' && role === 'owner');
   const isLanding = location.pathname === '/';
   const isLogin = location.pathname === '/login' || location.pathname === '/terms' || location.pathname === '/privacy' || location.pathname === '/delete-account';
   const isPartnerPage = location.pathname.startsWith('/partner') || location.pathname.startsWith('/admin');
@@ -126,6 +144,28 @@ const AppContent: React.FC = () => {
       <main className="min-h-screen">
         <AppRoutes />
       </main>
+    );
+  }
+
+  // Signed-in owner on desktop: left sidebar, like the partner and admin
+  // consoles. Below lg the sidebar hides and the top bar + tab bar take over.
+  if (isOwner && isOwnerConsolePath(location.pathname)) {
+    return (
+      <div className="min-h-screen bg-paper text-ink lg:flex">
+        <OwnerSidebar />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="lg:hidden">
+            <Navbar />
+          </div>
+          <div className="hidden lg:flex items-center justify-end gap-3 px-8 pt-6">
+            <NotificationsDropdown />
+          </div>
+          <main className="flex-1 pb-24 sm:pb-16 lg:pb-0">
+            <AppRoutes />
+          </main>
+          <MobileTabBar />
+        </div>
+      </div>
     );
   }
 

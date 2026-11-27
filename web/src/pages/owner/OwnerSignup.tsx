@@ -98,7 +98,7 @@ export const OwnerSignup: React.FC = () => {
   };
 
   const input =
-    'w-full min-h-[52px] px-4 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
+    'w-full min-h-[48px] px-4 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -115,7 +115,7 @@ export const OwnerSignup: React.FC = () => {
       </header>
 
       <main className="flex-1 w-full max-w-md mx-auto px-4 py-10">
-        <h1 className="text-3xl font-bold tracking-tight">Create your account</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Create your account</h1>
         <p className="mt-2 text-ink-soft">Your number is verified. Add your name so partners know who they are helping.</p>
 
         <div className="mt-6 bg-white border border-line rounded-sheet p-6">
@@ -158,7 +158,7 @@ export const OwnerSignup: React.FC = () => {
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="98765 43210"
                   autoComplete="tel-national"
-                  className="flex-1 min-h-[52px] px-4 text-base outline-none tnum"
+                  className="flex-1 min-h-[48px] px-4 text-base outline-none tnum"
                 />
               </div>
             </div>

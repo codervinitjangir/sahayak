@@ -14,7 +14,7 @@ export const FinalCta: React.FC = () => {
               gap: '8px',
               padding: '6px 14px',
               borderRadius: '9999px',
-              backgroundColor: 'rgba(15, 118, 110, 0.12)',
+              backgroundColor: 'rgba(27, 23, 18, 0.12)',
               color: '#111111',
               fontSize: '12px',
               fontWeight: 700,
@@ -60,7 +60,7 @@ export const FinalCta: React.FC = () => {
                 fontWeight: 700,
                 fontSize: '15px',
                 textDecoration: 'none',
-                boxShadow: '0 6px 20px rgba(15,118,110,0.3)',
+                boxShadow: '0 6px 20px rgba(27, 23, 18,0.3)',
                 transition: 'all 0.15s ease',
               }}
             >

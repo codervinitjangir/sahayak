@@ -43,10 +43,11 @@ describe('LandingPage Component', () => {
     expect(screen.getAllByText(/Final price is confirmed when the job is completed/i).length).toBeGreaterThanOrEqual(1);
 
     // 5. Four Alternating Pastel Bento Blocks
-    expect(screen.getByText('ON-DEMAND DISPATCH')).toBeInTheDocument();
-    expect(screen.getByText('LIVE TRACKING')).toBeInTheDocument();
-    expect(screen.getByText('PARTNER WITH US')).toBeInTheDocument();
-    expect(screen.getByText('SAFETY & TRUST')).toBeInTheDocument();
+    // Feature section is two blocks: owners (request + live tracking) and partners (join + trust).
+    expect(screen.getByText('FOR VEHICLE OWNERS')).toBeInTheDocument();
+    expect(screen.getByText('FOR PARTNERS')).toBeInTheDocument();
+    expect(screen.queryByText('ON-DEMAND DISPATCH')).not.toBeInTheDocument();
+    expect(screen.queryByText('SAFETY & TRUST')).not.toBeInTheDocument();
 
     // 6. Honest How Pricing Works Note (No fake tiers, no fake numbers)
     expect(screen.getByText(/How pricing works/i)).toBeInTheDocument();

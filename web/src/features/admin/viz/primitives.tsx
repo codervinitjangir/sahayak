@@ -48,21 +48,21 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-[16px] border border-[#EEF2F6] bg-white p-5 shadow-2xs"
+      className="rounded-[16px] border border-[#F0EADB] bg-white p-5 shadow-2xs"
     >
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h3 id={headingId} className="text-sm font-bold text-[#0F172A]">
+          <h3 id={headingId} className="text-sm font-bold text-[#1B1712]">
             {title}
           </h3>
-          {subtitle && <p className="mt-0.5 text-xs text-[#475569]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-[#5B5346]">{subtitle}</p>}
         </div>
         {!empty && (
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
             aria-pressed={showTable}
-            className="flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[#EEF2F6] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#475569] transition hover:bg-[#F6F8FA] hover:text-[#0F172A]"
+            className="flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[#F0EADB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5B5346] transition hover:bg-[#FAF7F0] hover:text-[#1B1712]"
           >
             {showTable ? (
               <>

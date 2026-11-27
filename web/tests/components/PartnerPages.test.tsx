@@ -353,6 +353,7 @@ describe('Partner Flow', () => {
         })
       );
 
+      fireEvent.click(screen.getByRole('tab', { name: /Settlements & Payouts/i }));
       fireEvent.click(screen.getByRole('button', { name: 'This Week' }));
       await waitFor(() => expect(screen.getByText('+14.8%')).toBeInTheDocument());
       expect(screen.getByText('vs last week')).toBeInTheDocument();
@@ -447,14 +448,49 @@ describe('Partner Flow', () => {
       });
     });
 
-    it('renders the four dashboard cards', () => {
+    it('shows one tab panel at a time: dispatches, recent activity, settlements', () => {
       saveStoredPartnerProfile(DEFAULT_PARTNER_PROFILE);
       renderDashboard();
 
-      expect(screen.getByLabelText(/Earnings and performance/i)).toBeInTheDocument();
+      // Default tab: the dispatch board with standing + services.
+      expect(screen.getByRole('tab', { name: /All dispatches/i })).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByLabelText(/Service Capabilities/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Recent Jobs/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Partner Profile/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Recent Jobs/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Earnings and performance/i)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('tab', { name: /Recent activity/i }));
+      expect(screen.getByLabelText(/Recent Jobs/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Service Capabilities/i)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('tab', { name: /Settlements & Payouts/i }));
+      expect(screen.getByLabelText(/Earnings and performance/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Recent Jobs/i)).not.toBeInTheDocument();
+    });
+
+    it('jumps back to the dispatch board when a job arrives on another tab', async () => {
+      saveStoredPartnerProfile({ ...DEFAULT_PARTNER_PROFILE, isAvailable: true });
+      let client: QueryClient | undefined;
+      renderDashboard((qc) => {
+        client = qc;
+        qc.setQueryData(['partner', 'active-job'], null);
+      });
+      fireEvent.click(screen.getByRole('tab', { name: /Recent activity/i }));
+      expect(screen.queryByTestId('map-overlay-active-job')).not.toBeInTheDocument();
+
+      act(() => {
+        client!.setQueryData(['partner', 'active-job'], {
+          id: 'job-test-2',
+          status: 'assigned',
+          service: { name: 'Battery Jumpstart' },
+          vehicle_number: 'KA-01-AB-1234',
+          pickup_address_text: 'Indiranagar, Bengaluru',
+        });
+      });
+      await waitFor(() =>
+        expect(screen.getByRole('tab', { name: /All dispatches/i })).toHaveAttribute('aria-selected', 'true')
+      );
+      expect(screen.getByTestId('map-overlay-active-job')).toBeInTheDocument();
     });
   });
 

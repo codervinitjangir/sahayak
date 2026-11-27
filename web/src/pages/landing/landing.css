@@ -34,7 +34,7 @@
   --coral-grad: linear-gradient(135deg, #F8A585 0%, #EE916E 100%);
   --coral-heading: #2E0F07;
 
-  --mint-cta: #9BD8A9;
+  --mint-cta: #F7C38B;
 
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
@@ -487,9 +487,9 @@
 
 .hiw-choice:hover {
   border-color: #111111;
-  background: rgba(15, 118, 110, 0.04);
+  background: rgba(27, 23, 18, 0.04);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px -6px rgba(15, 118, 110, 0.15);
+  box-shadow: 0 8px 20px -6px rgba(27, 23, 18, 0.15);
 }
 
 .hiw-choice__emoji {
@@ -599,7 +599,7 @@
 }
 
 .hiw-match-meta__item--green {
-  background: rgba(15, 118, 110, 0.08);
+  background: rgba(27, 23, 18, 0.08);
   color: #111111;
 }
 
@@ -680,7 +680,7 @@
 .hiw-track-step--active .hiw-track-step__indicator {
   border-color: #111111;
   background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+  box-shadow: 0 0 0 3px rgba(27, 23, 18, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -769,16 +769,24 @@
 /* ==========================================================================
    5. FEATURE BENTO BLOCKS
    ========================================================================== */
+.feature-blocks {
+  padding: 32px 24px;
+}
+
+/* One calm surface for both blocks (was four saturated pastel gradients). */
 .feature-block {
   max-width: 1140px;
   margin: 0 auto 32px;
   border-radius: 32px;
   padding: 56px 48px;
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
+  grid-template-columns: 1fr 1.1fr;
   gap: 48px;
   align-items: center;
-  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.08);
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: 0 16px 40px -12px rgba(27, 23, 18, 0.06);
 }
 
 .feature-block--reverse {
@@ -803,6 +811,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   margin-bottom: 12px;
+  color: var(--ink-soft);
 }
 
 .feature-block__heading {
@@ -818,36 +827,88 @@
   font-size: 16px;
   line-height: 1.65;
   margin: 0 0 28px;
+  color: var(--ink-soft);
 }
 
+.feature-block__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Solid buttons, same shape as the hero CTAs (the old translucent glass
+   buttons washed out on the gradients and read as empty boxes). */
 .feature-block__cta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 42px;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
   padding: 0 24px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.45);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: #111111;
+  border: 1.5px solid #111111;
   font-size: 15px;
-  font-weight: 500;
-  color: inherit;
+  font-weight: 600;
+  color: #FFFFFF;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: opacity 0.2s;
 }
-.feature-block__cta:hover {
-  background: rgba(255, 255, 255, 0.65);
+.feature-block__cta:hover { opacity: 0.85; }
+.feature-block__cta--ghost {
+  background: #FFFFFF;
+  color: var(--ink);
+  border-color: var(--line);
 }
 
 .feature-block__visual {
   background: #FFFFFF;
+  border: 1px solid var(--line);
   border-radius: 22px;
   padding: 24px;
-  box-shadow: var(--shadow-sm);
-  min-height: 280px;
+}
+
+.feature-list__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+.feature-list { display: flex; flex-direction: column; gap: 12px; }
+.feature-list__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+.feature-list__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFFFF;
+  color: var(--ink);
+}
+.feature-list__name { font-size: 14px; font-weight: 600; color: var(--ink); }
+.feature-list__sub { font-size: 13px; color: var(--ink-soft); }
+
+/* Pricing explainer: 3 equal columns, or 1 column — never 2 + an orphan. */
+.pricing-explain-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 40px;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .pricing-explain-grid { grid-template-columns: 1fr; max-width: 560px; margin-left: auto; margin-right: auto; }
 }
 
 /* ==========================================================================
@@ -1018,7 +1079,7 @@
 
 .review-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(15, 118, 110, 0.25);
+  border-color: rgba(27, 23, 18, 0.25);
   box-shadow: 0 10px 26px rgba(27, 23, 18, 0.07);
 }
 
@@ -1283,7 +1344,7 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(15, 118, 110, 0.12);
+  background: rgba(27, 23, 18, 0.12);
   color: #111111;
 }
 
@@ -1405,14 +1466,14 @@
   font-weight: 700;
   padding: 2.5px 8px;
   border-radius: 9999px;
-  background: rgba(15, 118, 110, 0.12);
+  background: rgba(27, 23, 18, 0.12);
   color: #111111;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
 .pricing-card--featured .pricing-card__savings-badge {
   background: rgba(134, 239, 172, 0.18);
-  color: #86EFAC;
+  color: #F7C38B;
 }
 
 .pricing-card__desc {
@@ -1434,7 +1495,7 @@
   letter-spacing: 0.01em;
 }
 .pricing-card--featured .pricing-card__inherit {
-  color: #86EFAC;
+  color: #F7C38B;
 }
 
 .pricing-card__features {
@@ -1460,9 +1521,9 @@
   margin-top: 2px;
   color: #111111;
 }
-/* WCAG AA checkmark on Fleet dark card: #86EFAC provides 13.5:1 contrast against #1B1712 */
+/* WCAG AA checkmark on Fleet dark card: #F7C38B (peach) is well above 4.5:1 contrast against #1B1712 */
 .pricing-card--featured .pricing-card__feature svg {
-  color: #86EFAC;
+  color: #F7C38B;
 }
 
 .pricing-card__btn {
@@ -1492,9 +1553,9 @@
   border-color: var(--mint-cta);
 }
 .pricing-card__btn--featured:hover {
-  background: #B6ECC8;
+  background: #FADDB0;
   color: #030302;
-  border-color: #B6ECC8;
+  border-color: #FADDB0;
 }
 .pricing-card--featured .pricing-card__btn {
   background: var(--mint-cta);
@@ -1502,7 +1563,7 @@
   border-color: transparent;
 }
 .pricing-card--featured .pricing-card__btn:hover {
-  background: #7ECDA0;
+  background: #F2A35E;
 }
 
 /* Free-Tier Trust Microcopy (Pay Per Use only) */
@@ -1574,7 +1635,7 @@
 }
 
 .final-cta__sub {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: clamp(1.1rem, 2vw, 1.5rem);
   color: var(--ink);
   margin-top: 8px;
@@ -1766,7 +1827,7 @@
 .landing-footer__accent {
   display: inline-block;
   padding: 4px 14px;
-  background: rgba(15, 118, 110, 0.1);
+  background: rgba(27, 23, 18, 0.1);
   border-radius: 8px;
   color: #111111;
 }
@@ -2013,7 +2074,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(15, 118, 110, 0.1);
+  background: rgba(27, 23, 18, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2130,7 +2191,7 @@
 .theme-switcher__btn:focus-visible {
   outline: 2px solid #111111 !important;
   outline-offset: 3px !important;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.25) !important;
+  box-shadow: 0 0 0 4px rgba(27, 23, 18, 0.25) !important;
 }
 
 /* ==========================================================================

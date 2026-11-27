@@ -2,6 +2,8 @@ import { StaffJoin } from '../pages/admin/StaffJoin';
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { OwnerHome } from '../pages/owner/OwnerHome';
+import { OwnerVehiclesPage } from '../pages/owner/OwnerVehiclesPage';
+import { OwnerAccountPage } from '../pages/owner/OwnerAccountPage';
 import { RequestHelpPage } from '../pages/owner/RequestHelpPage';
 import { JobTrackingPage } from '../pages/owner/JobTrackingPage';
 import { GuestOrOwner, RequireRole } from './RouteGuards';
@@ -41,6 +43,8 @@ export const AppRoutes: React.FC = () => {
       {/* Owner Role Routes */}
       <Route element={<RequireRole allowedRoles={['owner']} />}>
         <Route path="/owner" element={<OwnerHome />} />
+        <Route path="/owner/vehicles" element={<OwnerVehiclesPage />} />
+        <Route path="/owner/account" element={<OwnerAccountPage />} />
         <Route path="/owner/jobs/:jobId" element={<JobTrackingPage />} />
       </Route>
 

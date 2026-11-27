@@ -35,7 +35,7 @@ const SearchBox: React.FC<{ value: string; onChange: (v: string) => void; placeh
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-[10px] border border-[#EEF2F6] bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#111111]/30"
+      className="w-full rounded-[10px] border border-[#F0EADB] bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#111111]/30"
     />
   </label>
 );
@@ -78,7 +78,7 @@ const ReasonDialog: React.FC<{
         onChange={(e) => setReason(e.target.value)}
         rows={3}
         maxLength={500}
-        className="mt-1 w-full rounded-[10px] border border-[#EEF2F6] p-2 text-sm"
+        className="mt-1 w-full rounded-[10px] border border-[#F0EADB] p-2 text-sm"
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
@@ -162,7 +162,7 @@ export const AlertsStrip: React.FC = () => {
           )}
         </div>
       ))}
-      <p className="text-xs text-[#475569]">
+      <p className="text-xs text-[#5B5346]">
         {d.alerts.length === 0 ? 'No alerts. ' : ''}
         {d.live_jobs} live {d.live_jobs === 1 ? 'job' : 'jobs'} · {d.partners_on_duty} of {d.partners_verified} verified
         partners on duty ·{' '}
@@ -223,14 +223,14 @@ export const JobsBoardPanel: React.FC = () => {
     <section aria-label="Live jobs board" className="space-y-3">
       <AlertsStrip />
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Job filter" className="flex gap-1 rounded-[12px] border border-[#EEF2F6] bg-white p-1">
+        <div role="group" aria-label="Job filter" className="flex gap-1 rounded-[12px] border border-[#F0EADB] bg-white p-1">
           {JOB_FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => { setFilter(f.id); setOffset(0); }}
-              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${filter === f.id ? 'bg-[#111111] text-white' : 'text-[#475569] hover:bg-[#F6F8FA]'}`}
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${filter === f.id ? 'bg-[#111111] text-white' : 'text-[#5B5346] hover:bg-[#FAF7F0]'}`}
             >
               {f.label}
             </button>
@@ -249,9 +249,9 @@ export const JobsBoardPanel: React.FC = () => {
       ) : !board.data?.items.length ? (
         <EmptyState icon={ClipboardList} title="Nothing here" description="No jobs match this filter right now." />
       ) : (
-        <div className="overflow-x-auto rounded-[12px] border border-[#EEF2F6] bg-white">
+        <div className="overflow-x-auto rounded-[12px] border border-[#F0EADB] bg-white">
           <table className="min-w-full text-sm">
-            <thead className="bg-[#F6F8FA] text-left text-xs uppercase tracking-wider text-slate-500">
+            <thead className="bg-[#FAF7F0] text-left text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Raised</th>
@@ -264,7 +264,7 @@ export const JobsBoardPanel: React.FC = () => {
             </thead>
             <tbody>
               {board.data.items.map((j) => (
-                <tr key={j.id} className="border-t border-[#EEF2F6] align-top">
+                <tr key={j.id} className="border-t border-[#F0EADB] align-top">
                   <td className="px-3 py-2"><StatusPill status={j.status} size="sm" /></td>
                   <td className="px-3 py-2 whitespace-nowrap" title={when(j.requested_at)}>{age(j.requested_at)} ago</td>
                   <td className="px-3 py-2">
@@ -382,9 +382,9 @@ export const OwnersPanel: React.FC = () => {
       ) : !users.data?.items.length ? (
         <EmptyState icon={Users} title="No owners found" description="Try a different search." />
       ) : (
-        <div className="overflow-x-auto rounded-[12px] border border-[#EEF2F6] bg-white">
+        <div className="overflow-x-auto rounded-[12px] border border-[#F0EADB] bg-white">
           <table className="min-w-full text-sm">
-            <thead className="bg-[#F6F8FA] text-left text-xs uppercase tracking-wider text-slate-500">
+            <thead className="bg-[#FAF7F0] text-left text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-3 py-2">Owner</th>
                 <th className="px-3 py-2">Joined</th>
@@ -395,7 +395,7 @@ export const OwnersPanel: React.FC = () => {
             </thead>
             <tbody>
               {users.data.items.map((u) => (
-                <tr key={u.id} className="border-t border-[#EEF2F6] align-top">
+                <tr key={u.id} className="border-t border-[#F0EADB] align-top">
                   <td className="px-3 py-2">
                     {u.name}
                     <div className="text-xs text-slate-500">{u.phone}{u.email ? ` · ${u.email}` : ''}</div>
@@ -490,14 +490,14 @@ export const AuditPanel: React.FC = () => {
 
   return (
     <section aria-label="Audit log" className="space-y-3">
-      <div role="group" aria-label="Audit filter" className="inline-flex gap-1 rounded-[12px] border border-[#EEF2F6] bg-white p-1">
+      <div role="group" aria-label="Audit filter" className="inline-flex gap-1 rounded-[12px] border border-[#F0EADB] bg-white p-1">
         {[['', 'All'], ['job', 'Jobs'], ['user', 'Owners'], ['partner', 'Partners']].map(([id, label]) => (
           <button
             key={id}
             type="button"
             aria-pressed={type === id}
             onClick={() => { setType(id); setOffset(0); }}
-            className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${type === id ? 'bg-[#111111] text-white' : 'text-[#475569] hover:bg-[#F6F8FA]'}`}
+            className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${type === id ? 'bg-[#111111] text-white' : 'text-[#5B5346] hover:bg-[#FAF7F0]'}`}
           >
             {label}
           </button>
@@ -510,11 +510,11 @@ export const AuditPanel: React.FC = () => {
       ) : !audit.data?.items.length ? (
         <EmptyState icon={ClipboardList} title="No staff actions yet" description="Every cancel, suspension and verification appears here." />
       ) : (
-        <ol className="divide-y divide-[#EEF2F6] rounded-[12px] border border-[#EEF2F6] bg-white">
+        <ol className="divide-y divide-[#F0EADB] rounded-[12px] border border-[#F0EADB] bg-white">
           {audit.data.items.map((a) => (
             <li key={a.id} className="px-3 py-2 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-semibold text-[#0F172A]">{ACTION_LABELS[a.action] ?? a.action}</span>
+                <span className="font-semibold text-[#1B1712]">{ACTION_LABELS[a.action] ?? a.action}</span>
                 <time className="text-xs text-slate-500" dateTime={a.created_at}>{when(a.created_at)}</time>
               </div>
               <div className="text-xs text-slate-500 font-mono">{a.target_type} {a.target_id ? a.target_id.slice(0, 8) : String(a.details?.service_code ?? '')}</div>
@@ -562,7 +562,7 @@ const PriceDialog: React.FC<{
         inputMode="decimal"
         value={price}
         onChange={(e) => setPrice(e.target.value.trim())}
-        className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#EEF2F6] px-3 text-sm tnum"
+        className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#F0EADB] px-3 text-sm tnum"
       />
       {price !== '' && !priceOk && (
         <p className="mt-1 text-xs text-red-700">Enter an amount from 1 to {PRICE_MAX}, with at most two decimals.</p>
@@ -576,7 +576,7 @@ const PriceDialog: React.FC<{
         onChange={(e) => setReason(e.target.value)}
         rows={3}
         maxLength={500}
-        className="mt-1 w-full rounded-[10px] border border-[#EEF2F6] p-2 text-sm"
+        className="mt-1 w-full rounded-[10px] border border-[#F0EADB] p-2 text-sm"
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
@@ -613,17 +613,17 @@ export const CataloguePanel: React.FC = () => {
 
   return (
     <section aria-label="Service catalogue" className="space-y-3">
-      <ul className="divide-y divide-[#EEF2F6] rounded-[14px] border border-[#EEF2F6] bg-white">
+      <ul className="divide-y divide-[#F0EADB] rounded-[14px] border border-[#F0EADB] bg-white">
         {items.map((item) => (
           <li key={item.code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <div className="font-semibold text-[#0F172A]">{item.name}</div>
+              <div className="font-semibold text-[#1B1712]">{item.name}</div>
               <div className="text-xs text-slate-500 font-mono break-all">
                 {item.code}{item.category_name ? ` · ${item.category_name}` : ''}
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-sm font-bold tnum text-[#0F172A]">
+              <span className="text-sm font-bold tnum text-[#1B1712]">
                 {item.base_price != null ? `₹${Number(item.base_price)}` : 'No price set'}
               </span>
               <Button size="sm" variant="outline" onClick={() => { save.reset(); setEditing(item); }} aria-label={`Change price of ${item.name}`}>
@@ -633,7 +633,7 @@ export const CataloguePanel: React.FC = () => {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-[#475569]">
+      <p className="text-xs text-[#5B5346]">
         Service names and codes are fixed: the apps and partner coverage refer to them. Only the base price can be changed here.
       </p>
       {editing && (
@@ -702,11 +702,11 @@ export const StaffPanel: React.FC = () => {
 
   return (
     <section aria-label="Staff accounts" className="space-y-5">
-      <ul className="divide-y divide-[#EEF2F6] rounded-[14px] border border-[#EEF2F6] bg-white">
+      <ul className="divide-y divide-[#F0EADB] rounded-[14px] border border-[#F0EADB] bg-white">
         {staff.data.staff.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <div className="font-semibold text-[#0F172A]">
+              <div className="font-semibold text-[#1B1712]">
                 {m.name || 'Unnamed'} {m.is_you && <span className="text-xs font-normal text-slate-500">(you)</span>}
               </div>
               <div className="text-xs text-slate-500">
@@ -727,7 +727,7 @@ export const StaffPanel: React.FC = () => {
                     update.reset();
                     setChanging({ member: m, body: { role }, title: `Make ${m.name || 'this member'} ${ROLE_LABEL[role]}?` });
                   }}
-                  className="min-h-[40px] rounded-[10px] border border-[#EEF2F6] bg-white px-2 text-xs"
+                  className="min-h-[40px] rounded-[10px] border border-[#F0EADB] bg-white px-2 text-xs"
                 >
                   {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>
@@ -754,7 +754,7 @@ export const StaffPanel: React.FC = () => {
       {staff.data.invites.length > 0 && (
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Open invites</h3>
-          <ul className="divide-y divide-[#EEF2F6] rounded-[14px] border border-[#EEF2F6] bg-white">
+          <ul className="divide-y divide-[#F0EADB] rounded-[14px] border border-[#F0EADB] bg-white">
             {staff.data.invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span>
@@ -774,36 +774,36 @@ export const StaffPanel: React.FC = () => {
 
       {canManage ? (
         <form
-          className="rounded-[14px] border border-[#EEF2F6] bg-white p-4 space-y-3"
+          className="rounded-[14px] border border-[#F0EADB] bg-white p-4 space-y-3"
           onSubmit={(e) => { e.preventDefault(); if (formOk) invite.mutate(); }}
         >
-          <h3 className="font-bold text-[#0F172A]">Invite a staff member</h3>
+          <h3 className="font-bold text-[#1B1712]">Invite a staff member</h3>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="staff-name" className="text-xs font-semibold text-slate-600">Name</label>
               <input id="staff-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#EEF2F6] px-3 text-sm" />
+                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#F0EADB] px-3 text-sm" />
             </div>
             <div>
               <label htmlFor="staff-phone" className="text-xs font-semibold text-slate-600">Mobile number (+91)</label>
               <input id="staff-phone" inputMode="numeric" value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#EEF2F6] px-3 text-sm tnum" />
+                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#F0EADB] px-3 text-sm tnum" />
             </div>
             <div>
               <label htmlFor="staff-role" className="text-xs font-semibold text-slate-600">Role</label>
               <select id="staff-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })}
-                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#EEF2F6] bg-white px-2 text-sm">
+                className="mt-1 w-full min-h-[44px] rounded-[10px] border border-[#F0EADB] bg-white px-2 text-sm">
                 {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               </select>
             </div>
           </div>
-          <p className="text-xs text-[#475569]">{ROLE_LABEL[form.role]}: {ROLE_CAN[form.role]}</p>
+          <p className="text-xs text-[#5B5346]">{ROLE_LABEL[form.role]}: {ROLE_CAN[form.role]}</p>
           {invite.isError && <p role="alert" className="text-sm text-red-700">{errText(invite.error)}</p>}
           <Button type="submit" disabled={!formOk || invite.isPending} isLoading={invite.isPending}>Create invite</Button>
         </form>
       ) : (
-        <p className="text-xs text-[#475569]">Only a super admin can invite staff or change roles.</p>
+        <p className="text-xs text-[#5B5346]">Only a super admin can invite staff or change roles.</p>
       )}
 
       {issued && (
@@ -814,10 +814,10 @@ export const StaffPanel: React.FC = () => {
           description="This code is shown once. Send it to them over a channel you trust; it only works for their number."
           maxWidth="md"
         >
-          <p className="rounded-[10px] border border-[#EEF2F6] bg-[#F6F8FA] p-3 font-mono text-sm break-all" data-testid="invite-token">
+          <p className="rounded-[10px] border border-[#F0EADB] bg-[#FAF7F0] p-3 font-mono text-sm break-all" data-testid="invite-token">
             {issued.token}
           </p>
-          <p className="mt-3 text-sm text-[#475569]">
+          <p className="mt-3 text-sm text-[#5B5346]">
             They sign in at <span className="font-mono">/staff/join</span> with {issued.phone} and enter the code. It expires in 72 hours.
           </p>
           <div className="mt-4 flex justify-end gap-2">
