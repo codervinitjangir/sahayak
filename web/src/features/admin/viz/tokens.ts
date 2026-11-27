@@ -3,28 +3,32 @@
  *
  * ## These values were computed, not chosen
  *
- * Every colour below was run through the data-viz validator against **Sahayak's
- * own surface** (`#FFFFFF`, not a generic off-white), and the first attempt
- * failed:
+ * Every colour below was run through the data-viz validator against the chart
+ * surface (`#FFFFFF`). The palette is warm so the admin console matches the
+ * site's warm-paper theme (home page, owner and partner screens). The old teal /
+ * orange / indigo set was replaced on 2026-11-27 for that reason.
  *
- *   #0F766E (brand-700, the primary token)  →  FAIL, chroma 0.086 < 0.1 floor
+ * The first warm attempt failed, and it is worth recording why:
  *
- * The primary brand teal is too desaturated to serve as a chart fill — it reads
- * gray next to another series. Snapping to the next step up its own ramp fixes it:
+ *   #C0562F + #A57A16 + #8A3E78  →  FAIL, terracotta↔ochre ΔE 2.7 (deutan),
+ *                                   10.3 normal-vision: same lightness, two hues
+ *                                   that collapse for red-green colour blindness.
  *
- *   #0D9488 (brand-600) + #eb6834 + #4a3aa7
+ * Separating the two in lightness (darker terracotta, lighter ochre) and giving
+ * the plum enough chroma fixes it:
+ *
+ *   #B04A24 (terracotta) + #BA8C1A (ochre) + #6E3F94 (plum)
  *     Lightness band      PASS   all inside L 0.43–0.77
  *     Chroma floor        PASS   all >= 0.1
- *     CVD separation      PASS   worst all-pairs ΔE 10.7 (protan), 19.9 (tritan)
- *     Normal-vision floor PASS   worst all-pairs ΔE 26.8
+ *     CVD separation      PASS   worst all-pairs ΔE 13.0 (deutan), 15.3 (tritan)
+ *     Normal-vision floor PASS   worst all-pairs ΔE 16.6
  *     Contrast vs surface PASS   all >= 3:1
  *
  * Validated under `--pairs all`, not merely adjacent, because a three-segment
  * stacked bar puts every pair next to some other pair. Re-run before changing any
  * hex here:
  *
- *   node scripts/validate_palette.js "#0D9488,#eb6834,#4a3aa7" \
- *        --mode light --surface "#FFFFFF" --pairs all
+ *   node scripts/validate_palette.js "#B04A24,#BA8C1A,#6E3F94"  *        --mode light --surface "#FFFFFF" --pairs all
  *
  * ## Why only three categorical slots
  *
@@ -44,64 +48,59 @@
 
 /** Categorical identity — fixed order, never cycled, never assigned by rank. */
 export const SERIES = {
-  /** Slot 1. Sahayak brand-600. The weighted engine, the primary subject. */
-  one: '#0D9488',
-  /** Slot 2. The thing slot 1 is compared against. */
-  two: '#eb6834',
-  /** Slot 3. Third state in a part-to-whole stack. */
-  three: '#4a3aa7',
+  /** Slot 1. Terracotta. The weighted engine, the primary subject. */
+  one: '#B04A24',
+  /** Slot 2. Ochre. The thing slot 1 is compared against. */
+  two: '#BA8C1A',
+  /** Slot 3. Plum. Third state in a part-to-whole stack. */
+  three: '#6E3F94',
   /**
    * Slot 4. A neutral "nothing happened" state (an offer that timed out,
    * ADR-032). Slate, so it reads as absence rather than as a fourth outcome
    * competing with the three hues above.
    */
-  four: '#94A3B8',
+  four: '#9A917F',
 } as const;
 
 /**
  * Diverging poles for signed values (component deltas), with a neutral gray
- * midpoint. Teal↔red: warm against cool, so they read as opposite, and the
- * midpoint reads as "nothing" rather than as a third category. Validated
- * all-pairs on #FFFFFF: CVD ΔE 11.9, normal-vision 29.1, both >= 3:1.
+ * midpoint. Plum↔red: the plum is the palette's one cool-leaning hue, so the two
+ * poles still read as opposite, and the midpoint reads as "nothing" rather than
+ * as a third category. Validated all-pairs on #FFFFFF: CVD ΔE 18.8 (protan),
+ * normal-vision 22.2, both >= 3:1.
  */
 export const DIVERGING = {
-  positive: '#0D9488',
-  negative: '#e34948',
+  positive: '#6E3F94',
+  negative: '#C0392B',
   /** Must be gray. A hue here would turn "no difference" into a category. */
-  midpoint: '#E2E8F0',
+  midpoint: '#E4DBC8',
 } as const;
 
 /**
  * An ordered ramp for ordinal bins (offer rank 1 / 2 / 3+). One hue, light→dark,
  * so position in the ramp carries position in the order.
  *
- * The first attempt here — brand-200/500/700 — **failed**, and it is worth
- * recording why rather than just fixing it:
+ * The light end must stay visible: an **ordinal** bin is a real category, unlike
+ * the near-zero end of a sequential ramp, so it may not fade into the surface.
+ * Terracotta, the same hue as series slot 1:
  *
- *   #5EEAD4 at 1.48:1 vs #FFFFFF  →  FAIL, below the 2:1 ordinal floor
- *
- * A *sequential* ramp may recede toward the surface at "near zero"; an **ordinal**
- * one may not, because every bin is a real category someone has to see. Rank-1
- * acceptances are the most common bin in a healthy system, so the invisible bar
- * would have been the important one. Re-stepped to brand-500/600/800:
- *
- *   #14B8A6,#0D9488,#115E59 --ordinal
- *     Lightness monotone PASS · adjacent ΔL PASS · light end 2.49:1 PASS · single hue PASS (6°)
+ *   #D98A5E,#B04A24,#6E2A10 --ordinal
+ *     Lightness monotone PASS · adjacent ΔL PASS · light end 2.71:1 PASS · single hue PASS (10°)
  */
-export const ORDINAL = ['#14B8A6', '#0D9488', '#115E59'] as const;
+export const ORDINAL = ['#D98A5E', '#B04A24', '#6E2A10'] as const;
 
 /** Chart chrome. Recessive by construction: the data is the only loud thing. */
 export const CHROME = {
   surface: '#FFFFFF',
-  plane: '#F8FAFC',
-  textPrimary: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#64748B',
+  plane: '#FAF7F0',
+  textPrimary: '#1B1712',
+  textSecondary: '#5B5346',
+  textMuted: '#6F6757',
   /** Hairline, solid — never dashed. Dashes read as "threshold". */
-  grid: '#E2E8F0',
-  axis: '#CBD5E1',
+  grid: '#E4DBC8',
+  axis: '#D3C8B2',
   /** The track behind a meter: a lighter step of the fill's own ramp. */
-  track: '#F1F5F9',
+  track: '#F3EEE3',
 } as const;
 
 /**

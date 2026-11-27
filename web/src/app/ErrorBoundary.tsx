@@ -55,7 +55,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     return (
       <main role="alert" className="min-h-screen flex items-center justify-center px-4 bg-white">
         <div className="max-w-md text-center space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Something went wrong on this page</h1>
+          <h1 className="text-2xl font-medium text-ink">Something went wrong on this page</h1>
           <p className="text-ink-soft">
             Your request, if you made one, is not affected. Reload to continue. In an emergency, call 112.
           </p>

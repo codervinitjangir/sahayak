@@ -88,7 +88,7 @@ export const OwnerSafeguards: React.FC<{ jobId: string; onChanged?: () => void }
 
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
 
-      <p className="flex items-start gap-2 rounded-control bg-[#F1F2F4] px-3 py-2 text-sm text-ink-soft">
+      <p className="flex items-start gap-2 rounded-control bg-[#F3EEE3] px-3 py-2 text-sm text-ink-soft">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />
         Only the partner shown here is from Sahayak. Say your start code face to face, never on a call. Pay only the price in the
         app, and report anyone who asks you to cancel and pay them directly.

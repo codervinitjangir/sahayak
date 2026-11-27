@@ -21,7 +21,7 @@ const STEPS = ['Phone', 'About you', 'Services'];
 const CATEGORY_CHOICES = CATEGORIES;
 
 const inputClass =
-  'w-full min-h-[52px] px-4 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
+  'w-full min-h-[48px] px-4 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
 
 /**
  * Partner registration.
@@ -262,13 +262,13 @@ export const PartnerSignup: React.FC = () => {
         <main className="max-w-md mx-auto px-4 py-16 text-center">
           <div className="bg-white border border-line rounded-sheet p-8">
             <CheckCircle2 className="w-14 h-14 text-status-success mx-auto" aria-hidden="true" />
-            <h1 className="mt-4 text-2xl font-bold">You are registered</h1>
+            <h1 className="mt-4 text-2xl font-medium">You are registered</h1>
             <p className="mt-2 text-ink-soft leading-relaxed">
               The Sahayak team verifies every partner before they can receive jobs. You can check your status any time.
             </p>
             <Link
               to="/partner/verification"
-              className="mt-6 inline-flex items-center justify-center min-h-[52px] px-6 rounded-control bg-brand-700 hover:bg-brand-800 text-white font-semibold"
+              className="mt-6 inline-flex items-center justify-center min-h-[48px] px-6 rounded-control bg-brand-700 hover:bg-brand-800 text-white font-semibold"
             >
               Check verification status
             </Link>
@@ -290,7 +290,7 @@ export const PartnerSignup: React.FC = () => {
           {/* ───── Step 0: phone and code ───── */}
           {step === 0 && (
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">
+              <h1 className="text-2xl font-medium tracking-tight">
                 {otpSent ? 'Verify your number' : 'Register as a partner'}
               </h1>
               <p className="mt-1 text-ink-soft">
@@ -318,7 +318,7 @@ export const PartnerSignup: React.FC = () => {
                           setOtpError(null);
                         }}
                         placeholder="98765 43210"
-                        className="flex-1 min-h-[52px] px-4 text-base outline-none tnum"
+                        className="flex-1 min-h-[48px] px-4 text-base outline-none tnum"
                         autoFocus
                       />
                     </div>
@@ -375,7 +375,7 @@ export const PartnerSignup: React.FC = () => {
           {/* ───── Step 1: name and category ───── */}
           {step === 1 && (
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">About you</h1>
+              <h1 className="text-2xl font-medium tracking-tight">About you</h1>
               <p className="mt-1 text-ink-soft">This is what owners see when you are matched to their request.</p>
 
               <div className="mt-6">
@@ -422,7 +422,7 @@ export const PartnerSignup: React.FC = () => {
           {/* ───── Step 2: services ───── */}
           {step === 2 && (
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Services you provide</h1>
+              <h1 className="text-2xl font-medium tracking-tight">Services you provide</h1>
               <p className="mt-1 text-ink-soft">Choose everything you can do. You can change this later.</p>
 
               <div className="mt-6">

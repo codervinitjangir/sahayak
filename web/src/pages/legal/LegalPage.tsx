@@ -56,7 +56,7 @@ const Shell: React.FC<{ title: string; intro: string; sections: Section[] }> = (
       </div>
     </header>
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-medium tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-ink-muted">Last updated {UPDATED}</p>
       <p className="mt-5 text-lg text-ink-soft leading-relaxed">{intro}</p>
       {sections.map((s) => (

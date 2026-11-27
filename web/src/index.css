@@ -9,9 +9,9 @@
   --color-success: #15803D;
   --color-warning: #B45309;
   --color-surface: #FFFFFF;
-  --color-canvas: #EEF0F3;
-  --color-ink: #0F172A;
-  --color-line: #E2E8F0;
+  --color-canvas: #F6F1E6;
+  --color-ink: #1B1712;
+  --color-line: #E4DBC8;
 
   /* Warm Paper Stationery design system tokens */
   --paper: #F6F1E6;
@@ -43,10 +43,10 @@
   --coral-grad: linear-gradient(135deg, #F8A585 0%, #EE916E 100%);
   --coral-heading: #2E0F07;
 
-  --mint-cta: #9BD8A9;
+  --mint-cta: #F7C38B;
 
   --font-display: 'Fraunces', Georgia, serif;
-  --font-body: 'Urbanist', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --shadow-warm: 0 18px 40px -12px rgba(27, 23, 18, 0.16);
   --shadow-warm-sm: 0 8px 20px -6px rgba(27, 23, 18, 0.12);
@@ -59,11 +59,20 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
   background-color: var(--color-canvas);
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'cv11', 'ss01';
+}
+
+/* One type system for every screen (home, owner, partner, admin):
+   Inter for all text, Fraunces for page titles only — the same pairing the
+   home page uses. Page titles are h1; card and section titles stay Inter. */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
 /* Tabular numerals wherever a figure is read at a glance. */

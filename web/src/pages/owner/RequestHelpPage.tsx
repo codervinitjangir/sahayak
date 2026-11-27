@@ -33,10 +33,10 @@ const StepHeading: React.FC<{ n: number; id: string; children: React.ReactNode; 
   required = true,
 }) => (
   <div className="flex items-center justify-between gap-3">
-    <h2 id={id} className="text-lg font-bold flex items-center gap-3">
+    <h2 id={id} className="text-lg font-semibold flex items-center gap-3">
       <span
-        className={`w-7 h-7 rounded-full text-sm font-bold inline-flex items-center justify-center tnum ${
-          required ? 'bg-brand-700 text-white' : 'bg-slate-200 text-ink-soft'
+        className={`w-7 h-7 rounded-full text-sm font-semibold inline-flex items-center justify-center tnum ${
+          required ? 'bg-[#111111] text-white' : 'bg-[#F3EEE3] text-ink-soft'
         }`}
         aria-hidden="true"
       >
@@ -215,12 +215,17 @@ export const RequestHelpPage: React.FC = () => {
     }
   });
 
+  const summaryService = services.find((s) => s.id === selectedServiceId) as
+    | { name: string; base_price?: string | number | null }
+    | undefined;
+  const summaryVehicle = vehicles.find((v) => v.id === selectedVehicleId);
+
   const inputClass =
-    'w-full min-h-[52px] px-3.5 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
+    'w-full min-h-[48px] px-3.5 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none';
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-8">
-      <div className="flex items-center gap-3">
+    <div className="w-full max-w-6xl px-4 sm:px-8 py-6">
+      <div className="flex items-center gap-3 pb-6 mb-8 border-b border-line">
         <button
           type="button"
           onClick={() => navigate('/owner')}
@@ -230,17 +235,15 @@ export const RequestHelpPage: React.FC = () => {
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Request Roadside Help</h1>
-          <p className="text-sm text-ink-soft">Four quick steps. Only the first three are required.</p>
+          <h1 className="text-2xl sm:text-3xl tracking-tight">Request roadside help</h1>
+          <p className="mt-1 text-sm text-ink-soft">A few quick steps. Only the first three are required.</p>
         </div>
       </div>
-
-      <SafetyStrip />
 
       {formError && (
         <div
           role="alert"
-          className="p-4 bg-emergency-50 border border-emergency-100 rounded-control flex items-start gap-3 text-emergency-700 text-sm"
+          className="mb-8 p-4 bg-emergency-50 border border-emergency-100 rounded-control flex items-start gap-3 text-emergency-700 text-sm"
         >
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex-1">
@@ -250,7 +253,13 @@ export const RequestHelpPage: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-10" noValidate>
+      <form
+        onSubmit={handleSubmit}
+        className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+        noValidate
+      >
+        {/* Left: the steps, one after another, split by hairlines (no boxes). */}
+        <div className="min-w-0 divide-y divide-line [&>section]:py-8 [&>section:first-child]:pt-0">
         {/* 1. Location first: it is the one thing dispatch cannot work without. */}
         <section aria-labelledby="location-section-heading" className="space-y-4">
           <StepHeading n={1} id="location-section-heading">
@@ -271,7 +280,7 @@ export const RequestHelpPage: React.FC = () => {
           </StepHeading>
 
           <div
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-control overflow-x-auto"
+            className="inline-flex items-center gap-1 p-1 bg-[#F3EEE3] rounded-control overflow-x-auto max-w-full"
             role="tablist"
             aria-label="Filter services"
           >
@@ -292,7 +301,7 @@ export const RequestHelpPage: React.FC = () => {
           </div>
 
           {isLoadingServices ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {[1, 2, 3, 4].map((i) => (
                 <Skeleton key={i} variant="rectangular" height={96} className="w-full" />
               ))}
@@ -314,7 +323,7 @@ export const RequestHelpPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Available services">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" role="radiogroup" aria-label="Available services">
               {visibleServices.map((service) => (
                 <ServiceCard
                   key={service.id}
@@ -399,27 +408,56 @@ export const RequestHelpPage: React.FC = () => {
           </div>
         </section>
 
-        <div className="space-y-3">
-          <p className="p-3 bg-slate-50 border border-line rounded-control text-sm text-ink-soft text-center">
-            Final price is confirmed when the job is completed.
-          </p>
-
-          <Button
-            type="submit"
-            size="lg"
-            variant="primary"
-            isLoading={createJobMutation.isPending}
-            className="w-full text-lg font-semibold min-h-[56px]"
-          >
-            <LifeBuoy className="w-5 h-5" aria-hidden="true" />
-            <span>{bookLater ? (slot ? t('booking.bookSlot', { slot: slot.label }) : t('booking.bookThisTime')) : t('booking.requestNow')}</span>
-          </Button>
-
-          <p className="text-xs text-center text-ink-muted">
-            By requesting help you agree to share your vehicle details and pickup location with eligible
-            verified partners. Your phone number is shared only with the partner who takes the job.
-          </p>
         </div>
+
+        {/* Right: what you picked + the one action. Sticky on desktop. */}
+        <aside aria-label="Request summary" className="lg:sticky lg:top-8 space-y-4">
+          <div className="rounded-card border border-line bg-white p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Your request</h2>
+            <dl className="mt-3 divide-y divide-line-subtle text-sm">
+              {[
+                { k: 'Location', v: pickupLocation ? pickupLocation.address || landmark || 'Pinned on map' : null },
+                { k: 'Service', v: summaryService?.name ?? null },
+                { k: 'Vehicle', v: summaryVehicle ? `${summaryVehicle.make} ${summaryVehicle.model}` : null },
+                { k: 'When', v: bookLater ? (slot ? slot.label : 'Pick a time') : 'Now' },
+              ].map((row) => (
+                <div key={row.k} className="flex items-start justify-between gap-4 py-2.5">
+                  <dt className="text-ink-muted shrink-0">{row.k}</dt>
+                  <dd className={`text-right min-w-0 break-words ${row.v ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                    {row.v ?? 'Not set'}
+                  </dd>
+                </div>
+              ))}
+              {summaryService?.base_price && (
+                <div className="flex items-center justify-between gap-4 pt-3">
+                  <dt className="text-ink-muted">Starts from</dt>
+                  <dd className="text-lg font-semibold tnum">
+                    ₹{Number(summaryService.base_price).toLocaleString('en-IN')}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <p className="mt-3 text-xs text-ink-muted">Final price is confirmed when the job is completed.</p>
+
+            <Button
+              type="submit"
+              size="lg"
+              variant="primary"
+              isLoading={createJobMutation.isPending}
+              className="mt-4 w-full text-base font-semibold min-h-[48px]"
+            >
+              <LifeBuoy className="w-5 h-5" aria-hidden="true" />
+              <span>{bookLater ? (slot ? t('booking.bookSlot', { slot: slot.label }) : t('booking.bookThisTime')) : t('booking.requestNow')}</span>
+            </Button>
+
+            <p className="mt-3 text-xs text-ink-muted leading-relaxed">
+              By requesting help you agree to share your vehicle details and pickup location with eligible
+              verified partners. Your phone number is shared only with the partner who takes the job.
+            </p>
+          </div>
+
+          <SafetyStrip />
+        </aside>
       </form>
 
       <AddVehicleModal
@@ -488,7 +526,7 @@ export const RequestHelpPage: React.FC = () => {
                     placeholder="98765 43210"
                     value={authPhone}
                     onChange={(e) => setAuthPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    className="flex-1 min-h-[52px] px-3 bg-white text-base outline-none tnum"
+                    className="flex-1 min-h-[48px] px-3 bg-white text-base outline-none tnum"
                     required
                   />
                 </div>

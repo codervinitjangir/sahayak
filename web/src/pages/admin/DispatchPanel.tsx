@@ -44,7 +44,7 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[16px] border border-[#EEF2F6] bg-white p-6 shadow-2xs">
+      <section className="rounded-[16px] border border-[#F0EADB] bg-white p-6 shadow-2xs">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <HeroFigure
             label="Acceptance rate (of answered offers)"
@@ -55,14 +55,14 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
           />
           <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-right">
             <div>
-              <dt className="text-xs text-[#475569] font-medium">Of all offers sent</dt>
+              <dt className="text-xs text-[#5B5346] font-medium">Of all offers sent</dt>
               <dd
-                className="text-lg font-bold text-[#0F172A]"
+                className="text-lg font-bold text-[#1B1712]"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {pct(offers.acceptance_rate_of_all)}
               </dd>
-              <dd className="text-xs text-[#64748B]">
+              <dd className="text-xs text-[#6F6757]">
                 {compact((offers.timed_out ?? 0) + offers.unanswered)} never answered
                 {(offers.timed_out ?? 0) > 0 ? ` (${compact(offers.timed_out)} timed out)` : ''}
               </dd>

@@ -28,7 +28,7 @@
 .step-indicator__dot--active {
   background: #111111;
   color: #fff;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.15);
+  box-shadow: 0 0 0 4px rgba(27, 23, 18, 0.15);
 }
 
 .step-indicator__dot--done {
@@ -37,15 +37,15 @@
 }
 
 .step-indicator__dot--upcoming {
-  background: #F1F5F9;
-  color: #94A3B8;
-  border: 2px solid #E2E8F0;
+  background: #F3EEE3;
+  color: #9A917F;
+  border: 2px solid #E4DBC8;
 }
 
 .step-indicator__line {
   width: 40px;
   height: 2px;
-  background: #E2E8F0;
+  background: #E4DBC8;
   flex-shrink: 0;
   transition: background 0.25s ease;
 }
@@ -73,10 +73,10 @@
   font-size: 22px;
   font-weight: 600;
   font-family: 'Inter', system-ui, sans-serif;
-  border: 2px solid #E2E8F0;
+  border: 2px solid #E4DBC8;
   border-radius: 12px;
   background: #fff;
-  color: #1E293B;
+  color: #1B1712;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
   caret-color: #111111;
@@ -84,7 +84,7 @@
 
 .otp-input-group__digit:focus {
   border-color: #111111;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 0 0 3px rgba(27, 23, 18, 0.12);
 }
 
 .otp-input-group__digit:disabled {
@@ -117,8 +117,8 @@
     display: inline-block;
     font-size: 11px;
     font-weight: 500;
-    color: #64748B;
-    background: #F1F5F9;
+    color: #6F6757;
+    background: #F3EEE3;
     padding: 1px 6px;
     border-radius: 8px;
     margin-left: 2px;
@@ -142,7 +142,7 @@
   position: relative;
   width: 44px;
   height: 24px;
-  background: #CBD5E1;
+  background: #D3C8B2;
   border-radius: 12px;
   border: none;
   cursor: pointer;
@@ -217,7 +217,7 @@
 .bento-card {
   border-radius: 18px;
   background-color: #FFFFFF;
-  border: 1px solid #EEF2F6;
+  border: 1px solid #F0EADB;
   box-shadow: 0 4px 20px -4px rgba(27, 23, 18, 0.06);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -227,6 +227,29 @@
   box-shadow: 0 8px 24px -4px rgba(27, 23, 18, 0.1);
 }
 
+/* A dashboard column whose stacked cards read as ONE card: the group draws the
+   frame, the inner cards drop theirs and are split by a hairline. Cuts the
+   dashboard from five floating boxes to three. */
+.bento-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background-color: #FFFFFF;
+  border: 1px solid #F0EADB;
+  box-shadow: 0 4px 20px -4px rgba(27, 23, 18, 0.06);
+  overflow: hidden;
+}
+.bento-group > .bento-card,
+.bento-group > .bento-card:hover {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.bento-group > .bento-card + .bento-card {
+  border-top: 1px solid #F0EADB;
+}
+
 /* ── Warm Paper Stationery Left Sidebar & Shell ───────────────────────────── */
 
 /* The shell is exactly one viewport tall and never scrolls itself. That is
@@ -234,7 +257,7 @@
    and the window scrolled, taking the sidebar along with it. */
 .partner-shell {
   height: 100vh;
-  background-color: #F6F8FA;
+  background-color: #FAF7F0;
   display: flex;
   overflow: hidden;
 }
@@ -242,8 +265,8 @@
 .partner-sidebar {
   width: 256px;
   background-color: #FFFFFF;
-  color: #0F172A;
-  border-right: 1px solid #EEF2F6;
+  color: #1B1712;
+  border-right: 1px solid #F0EADB;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -265,7 +288,7 @@
 /* The one scroll region on the page. */
 .partner-main-canvas {
   flex: 1;
-  background-color: #F6F8FA;
+  background-color: #FAF7F0;
   padding: 24px 32px;
   height: 100%;
   min-height: 0;
@@ -286,7 +309,7 @@
     width: 100%;
     padding: 16px 20px;
     border-right: none;
-    border-bottom: 1px solid #EEF2F6;
+    border-bottom: 1px solid #F0EADB;
     height: auto;
     overflow-y: visible;
   }
@@ -298,7 +321,7 @@
 }
 
 .nav-active-pill {
-  background-color: #F1F2F4;
+  background-color: #F3EEE3;
   color: #000000;
   font-weight: 600;
   border-radius: 12px;

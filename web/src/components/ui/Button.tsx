@@ -15,7 +15,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const sizeStyles = {
       sm: 'text-sm px-3 py-1.5 gap-1.5',
       md: 'text-base px-4 py-2.5 gap-2 min-h-[44px]',
-      lg: 'text-lg px-6 py-3.5 gap-2.5 min-h-[50px]',
+      lg: 'text-base px-6 py-3 gap-2 min-h-[48px]',
     };
 
     const variantStyles = {

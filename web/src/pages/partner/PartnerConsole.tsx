@@ -21,8 +21,9 @@ function viewForPath(pathname: string): ConsoleView | undefined {
  * The Partner Console.
  *
  * All four sidebar destinations live here. Clicking one swaps the view in
- * place — the shell, the sidebar and the scroll container stay mounted and the
- * URL does not change.
+ * place — the shell, the sidebar and the scroll container stay mounted. The
+ * address bar is kept in step with history.replaceState (no router navigation,
+ * so nothing remounts), so a refresh reopens the view the partner was on.
  */
 export const PartnerConsole: React.FC = () => {
   const { pathname } = useLocation();
@@ -35,6 +36,14 @@ export const PartnerConsole: React.FC = () => {
     const next = viewForPath(pathname);
     if (next) setView(next);
   }, [pathname]);
+
+  const showView = (next: ConsoleView) => {
+    setView(next);
+    const path = CONSOLE_NAV.find((item) => item.view === next)?.path;
+    if (path && window.location.pathname !== path) {
+      window.history.replaceState(window.history.state, '', path);
+    }
+  };
 
   const profile = usePartnerProfile();
   const { isAvailable, setAvailable } = usePartnerAvailability();
@@ -60,8 +69,8 @@ export const PartnerConsole: React.FC = () => {
 
   if (stats.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F8FA]">
-        <p className="text-sm text-[#475569]" role="status">Loading partner console…</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F0]">
+        <p className="text-sm text-[#5B5346]" role="status">Loading partner console…</p>
       </div>
     );
   }
@@ -70,12 +79,12 @@ export const PartnerConsole: React.FC = () => {
     const err = stats.error;
     const notPartner = err instanceof ApiError && [401, 403, 404].includes(err.status);
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F8FA] px-4">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-[#EEF2F6] p-6 text-center" role="alert">
-          <h1 className="text-lg font-bold text-[#0F172A]">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F0] px-4">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-[#F0EADB] p-6 text-center" role="alert">
+          <h1 className="text-lg font-medium text-[#1B1712]">
             {notPartner ? 'This account is not a service partner' : 'Could not load the partner console'}
           </h1>
-          <p className="mt-2 text-sm text-[#475569]">
+          <p className="mt-2 text-sm text-[#5B5346]">
             {notPartner
               ? 'Sign in with the mobile number you registered as a partner, or register your workshop first.'
               : 'Check your connection and try again.'}
@@ -86,7 +95,7 @@ export const PartnerConsole: React.FC = () => {
                 <Link to="/partner/signup" className="min-h-[44px] inline-flex items-center justify-center rounded-xl bg-[#111111] text-white font-bold">
                   Register as a partner
                 </Link>
-                <Link to="/login" className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#EEF2F6] font-bold text-[#0F172A]">
+                <Link to="/login" className="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#F0EADB] font-bold text-[#1B1712]">
                   Sign in
                 </Link>
               </>
@@ -107,7 +116,7 @@ export const PartnerConsole: React.FC = () => {
         profile={profile}
         isAvailable={isAvailable}
         activeNav={view}
-        onNavigate={setView}
+        onNavigate={showView}
       />
 
       {/* One canvas, one scroll region. Each view renders `embedded`, so it
@@ -116,8 +125,8 @@ export const PartnerConsole: React.FC = () => {
         <PartnerTopBar profile={profile} />
         {view === 'dispatches' && <PartnerDashboard embedded />}
         {view === 'preferences' && <Preferences embedded />}
-        {view === 'verification' && <VerificationStatus embedded onNavigate={setView} />}
-        {view === 'settings' && <ConsoleSettingsView embedded onNavigate={setView} />}
+        {view === 'verification' && <VerificationStatus embedded onNavigate={showView} />}
+        {view === 'settings' && <ConsoleSettingsView embedded onNavigate={showView} />}
       </main>
     </div>
   );

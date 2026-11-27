@@ -45,14 +45,14 @@ export const DisputesPanel: React.FC = () => {
 
   return (
     <section aria-label="Problem reports" className="space-y-3">
-      <div role="group" aria-label="Report status" className="inline-flex flex-wrap gap-1 rounded-[12px] border border-[#EEF2F6] bg-white p-1">
+      <div role="group" aria-label="Report status" className="inline-flex flex-wrap gap-1 rounded-[12px] border border-[#F0EADB] bg-white p-1">
         {STATUSES.map((s) => (
           <button
             key={s.id}
             type="button"
             aria-pressed={status === s.id}
             onClick={() => { setStatus(s.id); setOffset(0); }}
-            className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${status === s.id ? 'bg-[#111111] text-white' : 'text-[#475569] hover:bg-[#F6F8FA]'}`}
+            className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold ${status === s.id ? 'bg-[#111111] text-white' : 'text-[#5B5346] hover:bg-[#FAF7F0]'}`}
           >
             {s.label}
           </button>
@@ -66,16 +66,16 @@ export const DisputesPanel: React.FC = () => {
       ) : !list.data?.items.length ? (
         <EmptyState icon={Flag} title={status === 'open' ? 'No open reports' : 'Nothing here'} description="Owners report problems from a finished or cancelled job." />
       ) : (
-        <ul className="divide-y divide-[#EEF2F6] rounded-[12px] border border-[#EEF2F6] bg-white">
+        <ul className="divide-y divide-[#F0EADB] rounded-[12px] border border-[#F0EADB] bg-white">
           {list.data.items.map((d) => (
             <li key={d.id}>
               <button
                 type="button"
                 onClick={() => setSelected(d)}
-                className="w-full px-3 py-2.5 text-left hover:bg-[#F6F8FA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+                className="w-full px-3 py-2.5 text-left hover:bg-[#FAF7F0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className={`text-sm font-semibold ${d.reason === 'off_app_payment' ? 'text-[#991B1B]' : 'text-[#0F172A]'}`}>
+                  <span className={`text-sm font-semibold ${d.reason === 'off_app_payment' ? 'text-[#991B1B]' : 'text-[#1B1712]'}`}>
                     {REASON_LABELS[d.reason] ?? d.reason}
                   </span>
                   <time className="text-xs text-slate-500" dateTime={d.created_at}>{when(d.created_at)}</time>
@@ -128,7 +128,7 @@ const DisputeDialog: React.FC<{ dispute: AdminDispute; onClose: () => void }> = 
       <div className="space-y-4 text-sm">
         {dispute.description ? <p className="whitespace-pre-wrap text-slate-800">{dispute.description}</p> : <p className="text-slate-500">No description given.</p>}
 
-        <div className="rounded-[12px] border border-[#EEF2F6] p-3 space-y-1.5">
+        <div className="rounded-[12px] border border-[#F0EADB] p-3 space-y-1.5">
           <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Evidence</h3>
           {evidence.isError ? (
             <p className="text-slate-500">Could not load the job's price history and photos.</p>
@@ -172,7 +172,7 @@ const DisputeDialog: React.FC<{ dispute: AdminDispute; onClose: () => void }> = 
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
                 maxLength={1000}
-                className="mt-1 w-full rounded-[10px] border border-[#E2E8F0] p-2 text-sm"
+                className="mt-1 w-full rounded-[10px] border border-[#E4DBC8] p-2 text-sm"
               />
             </label>
             {resolve.isError && <p role="alert" className="text-sm text-red-700">{errText(resolve.error)}</p>}

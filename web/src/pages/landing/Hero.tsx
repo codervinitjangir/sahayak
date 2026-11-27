@@ -28,7 +28,7 @@ export const Hero: React.FC = () => {
           transparent pricing, no hidden charges.
         </p>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px', marginTop: '16px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '12px', marginTop: '16px' }}>
           <Link to="/owner/request" className="hero__cta">
             Request help
           </Link>

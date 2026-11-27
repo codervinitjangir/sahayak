@@ -1,209 +1,97 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MapPin, Navigation, Wrench, Battery, Truck,
-  ShieldCheck, ArrowDown, FileText, CheckCircle, FolderOpen, Users
+  MapPin, Navigation, ShieldCheck, BadgeCheck, Truck, Wallet, ArrowRight,
 } from 'lucide-react';
+
+interface Row {
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+}
+
+const ownerSteps: Row[] = [
+  { icon: <MapPin size={18} />, title: 'Location pinpointed', sub: 'Share your GPS spot and describe the issue' },
+  { icon: <Navigation size={18} />, title: 'Partner dispatched & en route', sub: 'Watch them move on the map with a live ETA' },
+  { icon: <ShieldCheck size={18} />, title: 'Fixed on-site', sub: 'Status updates from dispatch to completion' },
+];
+
+const partnerChecks: Row[] = [
+  { icon: <BadgeCheck size={18} />, title: 'KYC-verified identity', sub: 'Aadhaar, PAN & driving licence checks' },
+  { icon: <Truck size={18} />, title: 'Vehicle & equipment verified', sub: 'Tow trucks, repair vans & tools' },
+  { icon: <Wallet size={18} />, title: 'Transparent settlement', sub: 'Final price confirmed when the job is completed' },
+];
+
+const RowList: React.FC<{ title: string; rows: Row[]; children?: React.ReactNode }> = ({ title, rows, children }) => (
+  <div className="feature-block__visual">
+    <div className="feature-list__title">{title}</div>
+    <div className="feature-list">
+      {rows.map((r) => (
+        <div key={r.title} className="feature-list__row">
+          <span className="feature-list__icon">{r.icon}</span>
+          <div>
+            <div className="feature-list__name">{r.title}</div>
+            <div className="feature-list__sub">{r.sub}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+    {children}
+  </div>
+);
 
 export const FeatureBlocks: React.FC = () => {
   return (
-    <section id="for-partners" style={{ padding: '32px 24px' }}>
-      {/* ── Feature 1: DISPATCH (Blue) ── */}
-      <div className="feature-block" style={{ background: 'var(--blue-grad)' }}>
+    <section id="for-partners" className="feature-blocks">
+      {/* ── For vehicle owners: request + live tracking ── */}
+      <div className="feature-block">
         <div>
-          <p className="feature-block__eyebrow" style={{ color: '#0F3B63' }}>
-            ON-DEMAND DISPATCH
-          </p>
-          <h3 className="feature-block__heading" style={{ color: 'var(--blue-heading)' }}>
-            Request help. Mechanic dispatched. That simple.
+          <p className="feature-block__eyebrow">FOR VEHICLE OWNERS</p>
+          <h3 className="feature-block__heading">
+            Request help. Track your mechanic live.
           </h3>
-          <p className="feature-block__body" style={{ color: 'var(--blue-deep)' }}>
-            Share your location and describe the issue.
-            We assign the nearest certified mechanic or tow truck
-            and dispatch them to your doorstep — no waiting on hold.
+          <p className="feature-block__body">
+            Share your location and describe the issue. We match the best certified
+            mechanic or tow truck near you, and you follow them on the map until the
+            job is done. No waiting on hold.
           </p>
-          <Link to="/owner/request" className="feature-block__cta">
-            Request help →
-          </Link>
-        </div>
-
-        <div className="feature-block__visual">
-          <div className="bento-icon-grid">
-            {[
-              { bg: '#E8F4FD', icon: <MapPin size={20} color="#28486B" /> },
-              { bg: '#DCF2E5', icon: <Navigation size={20} color="#33502A" /> },
-              { bg: '#FEF3E2', icon: <Wrench size={20} color="#6B4F0E" /> },
-              { bg: '#FDEAE4', icon: <Battery size={20} color="#7A3421" /> },
-              { bg: '#FEF3E2', icon: <Truck size={20} color="#6B4F0E" /> },
-              { bg: '#FDEAE4', icon: <ShieldCheck size={20} color="#7A3421" /> },
-              { bg: '#DCF2E5', icon: <Users size={20} color="#33502A" /> },
-            ].map((cell, i) => (
-              <div key={i} className="bento-icon-cell" style={{ background: cell.bg }}>
-                {cell.icon}
-              </div>
-            ))}
-          </div>
-          <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#5B5346', fontWeight: 600 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#111111', display: 'inline-block' }} />
-            <span>Active roadside dispatch network across Bengaluru</span>
+          <div className="feature-block__actions">
+            <Link to="/owner/request" className="feature-block__cta">
+              Request help <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <a href="#how-it-works" className="feature-block__cta feature-block__cta--ghost">
+              See how it works
+            </a>
           </div>
         </div>
+        <RowList title="Live dispatch" rows={ownerSteps} />
       </div>
 
-      {/* ── Feature 2: LIVE TRACKING (Sage) ── */}
-      <div className="feature-block feature-block--reverse" style={{ background: 'var(--sage-grad)' }}>
+      {/* ── For partners: join + trust & verification ── */}
+      <div className="feature-block feature-block--reverse">
         <div>
-          <p className="feature-block__eyebrow" style={{ color: '#124220' }}>
-            LIVE TRACKING
-          </p>
-          <h3 className="feature-block__heading" style={{ color: 'var(--sage-heading)' }}>
-            Track your mechanic in real time
+          <p className="feature-block__eyebrow">FOR PARTNERS</p>
+          <h3 className="feature-block__heading">
+            Join a verified network. Get matched to nearby jobs.
           </h3>
-          <p className="feature-block__body" style={{ color: 'var(--sage-deep)' }}>
-            Once dispatched, see your service partner's live location
-            on the map. Get accurate status updates from dispatch to completion.
+          <p className="feature-block__body">
+            Mechanics and tow operators get jobs in their area and accept with one tap.
+            Every partner is KYC-verified, so customers trust who shows up.
           </p>
-          <a href="#how-it-works" className="feature-block__cta">
-            See how it works →
-          </a>
-        </div>
-
-        <div className="feature-block__visual">
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#1B1712', marginBottom: 16 }}>
-            Live Dispatch Telemetry
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.7)', padding: '12px 16px', borderRadius: 12 }}>
-              <MapPin size={18} color="#111111" />
-              <div style={{ fontSize: 12 }}>
-                <div style={{ fontWeight: 600, color: '#1B1712' }}>Breakdown Location Pinpointed</div>
-                <div style={{ color: '#5B5346' }}>Precise GPS breakdown coordinates</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.7)', padding: '12px 16px', borderRadius: 12 }}>
-              <Navigation size={18} color="#15803D" />
-              <div style={{ fontSize: 12 }}>
-                <div style={{ fontWeight: 600, color: '#1B1712' }}>Partner Dispatched &amp; En Route</div>
-                <div style={{ color: '#5B5346' }}>Live turn-by-turn route tracking</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,0.7)', padding: '12px 16px', borderRadius: 12 }}>
-              <ShieldCheck size={18} color="#111111" />
-              <div style={{ fontSize: 12 }}>
-                <div style={{ fontWeight: 600, color: '#1B1712' }}>On-Site Assistance &amp; Completion</div>
-                <div style={{ color: '#5B5346' }}>Verified service delivery confirmation</div>
-              </div>
-            </div>
+          <div className="feature-block__actions">
+            <Link to="/partner/signup" className="feature-block__cta">
+              Become a partner <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </div>
-      </div>
-
-      {/* ── Feature 3: FOR PARTNERS (Butter) ── */}
-      <div className="feature-block" style={{ background: 'var(--butter-grad)' }}>
-        <div>
-          <p className="feature-block__eyebrow" style={{ color: '#573B06' }}>
-            PARTNER WITH US
-          </p>
-          <h3 className="feature-block__heading" style={{ color: 'var(--butter-heading)' }}>
-            Join our network. Get matched to nearby jobs.
-          </h3>
-          <p className="feature-block__body" style={{ color: 'var(--butter-deep)' }}>
-            If you're a mechanic or tow operator —
-            join our network. Get matched to jobs in your area,
-            accept with one tap, and build your customer base.
-          </p>
-          <Link to="/partner/signup" className="feature-block__cta">
-            Become a partner →
-          </Link>
-        </div>
-
-        <div className="feature-block__visual">
-          <div className="upload-card">
-            <div className="upload-card__icon">
-              <FileText size={20} />
-            </div>
-            <div>
-              <div className="upload-card__text">Partner Operations Console</div>
-              <div className="upload-card__sub">Job dispatch alerts &amp; real-time job accept</div>
-            </div>
-          </div>
-
-          <div className="gen-arrow">
-            <ArrowDown size={24} />
-          </div>
-
-          <div className="quiz-preview">
-            <div className="quiz-preview__title">Partner Capabilities</div>
-            <div className="quiz-preview__item">
-              <CheckCircle size={14} color="#15803D" />
-              <span>Mechanical breakdown and tyre support</span>
-            </div>
-            <div className="quiz-preview__item">
-              <CheckCircle size={14} color="#15803D" />
-              <span>Flatbed and towing transport</span>
-            </div>
-            <div className="quiz-preview__item">
-              <CheckCircle size={14} color="#111111" />
-              <span>Emergency jumpstart and tyre help</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Feature 4: TRUST (Coral) ── */}
-      <div className="feature-block feature-block--reverse" style={{ background: 'var(--coral-grad)' }}>
-        <div>
-          <p className="feature-block__eyebrow" style={{ color: '#591F11' }}>
-            SAFETY &amp; TRUST
-          </p>
-          <h3 className="feature-block__heading" style={{ color: 'var(--coral-heading)' }}>
-            Transparent pricing. Verified partners. Direct support.
-          </h3>
-          <p className="feature-block__body" style={{ color: 'var(--coral-deep)' }}>
-            Every service partner is KYC-verified.
-            Final price is confirmed when the job is completed.
-          </p>
-          <Link to="/owner/request" className="feature-block__cta">
-            Request help →
-          </Link>
-        </div>
-
-        <div className="feature-block__visual">
-          <div className="folder-item">
-            <div className="folder-item__icon" style={{ background: '#E8F4FD' }}>
-              <FolderOpen size={18} color="#28486B" />
-            </div>
-            <div>
-              <div className="folder-item__name">Tier 1 Identity Verification</div>
-              <div className="folder-item__sub">Aadhaar, PAN &amp; Driving Licence checks</div>
-            </div>
-          </div>
-          <div className="folder-item">
-            <div className="folder-item__icon" style={{ background: '#DCF2E5' }}>
-              <FolderOpen size={18} color="#33502A" />
-            </div>
-            <div>
-              <div className="folder-item__name">Vehicle &amp; Equipment Verification</div>
-              <div className="folder-item__sub">Tow trucks, mobile repair vans &amp; tools</div>
-            </div>
-          </div>
-          <div className="folder-item">
-            <div className="folder-item__icon" style={{ background: '#FDEAE4' }}>
-              <FolderOpen size={18} color="#7A3421" />
-            </div>
-            <div>
-              <div className="folder-item__name">Transparent Settlement</div>
-              <div className="folder-item__sub">Final price is confirmed when the job is completed</div>
-            </div>
-          </div>
-
+        <RowList title="Verification & trust" rows={partnerChecks}>
           <div className="cohort-badges">
-            <span className="cohort-badge">🔧 Certified Mechanics</span>
-            <span className="cohort-badge">🚛 Verified Tow Operators</span>
-            <span className="cohort-badge">🛞 Tyre &amp; Puncture Specialists</span>
-            <span className="cohort-badge">🔋 Battery Specialists</span>
+            <span className="cohort-badge">Certified mechanics</span>
+            <span className="cohort-badge">Tow operators</span>
+            <span className="cohort-badge">Tyre specialists</span>
+            <span className="cohort-badge">Battery specialists</span>
           </div>
-        </div>
+        </RowList>
       </div>
     </section>
   );

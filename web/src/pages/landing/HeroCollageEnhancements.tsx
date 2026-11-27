@@ -5,7 +5,7 @@ import React from 'react';
    - Natural, believable vehicle & human proportions
    - Cream bodywork (#FBF8F1)
    - Consistent charcoal outlines (#3A3630)
-   - Restrained Sahayak teal accents (#111111 / #14B8A6) on uniform vest, cap, vehicle rocker sill, and tool kit
+   - Restrained Sahayak teal accents (#111111 / #F2A35E) on uniform vest, cap, vehicle rocker sill, and tool kit
    - Grounded naturally right above the bottom road
    ══════════════════════════════════════════════════════════════ */
 export const RoadsideScene: React.FC = () => (
@@ -66,7 +66,7 @@ export const RoadsideScene: React.FC = () => (
       {/* Cream inner collar */}
       <polygon points="53,71.5 57,77 61,71.5" fill="#FBF8F1" stroke="#3A3630" strokeWidth="1.2" />
       {/* Restrained teal/mint reflective safety trim */}
-      <line x1="53" y1="84.5" x2="68" y2="84.5" stroke="#14B8A6" strokeWidth="1.6" />
+      <line x1="53" y1="84.5" x2="68" y2="84.5" stroke="#F2A35E" strokeWidth="1.6" />
 
       {/* Arms & Lug Tool */}
       {/* Right arm extending to wheel hub */}

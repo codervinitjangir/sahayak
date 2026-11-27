@@ -238,7 +238,7 @@ export const JobTrackingPage: React.FC = () => {
             <span className="text-xs font-semibold text-ink-muted uppercase tracking-wide">
               Request {job.id.slice(0, 8)}
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">
+            <h1 className="text-2xl font-medium tracking-tight text-ink mt-0.5">
               {job.service?.name || 'Roadside Assistance'}
             </h1>
             <p className="text-sm font-mono px-2 py-0.5 mt-1 inline-block rounded bg-slate-100 text-ink-soft font-semibold border border-line">

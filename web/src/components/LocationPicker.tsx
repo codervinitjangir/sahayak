@@ -94,7 +94,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
         type="button"
         disabled={disabled || isDetecting}
         onClick={handleGetCurrentLocation}
-        className="w-full inline-flex items-center justify-center gap-2 min-h-[56px] px-4 bg-brand-700 hover:bg-brand-800 text-white text-base font-semibold rounded-control transition-colors disabled:opacity-60"
+        className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-4 bg-brand-700 hover:bg-brand-800 text-white text-base font-semibold rounded-control transition-colors disabled:opacity-60"
       >
         <Navigation className={`w-5 h-5 ${isDetecting ? 'animate-spin' : ''}`} aria-hidden="true" />
         <span>{isDetecting ? 'Finding your location…' : 'Use my current location'}</span>
@@ -137,7 +137,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
             placeholder="e.g. Near Sony World Signal, 100ft Road"
             value={addressValue}
             onChange={(e) => handleAddressChange(e.target.value)}
-            className="w-full min-h-[52px] pl-11 pr-3 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none"
+            className="w-full min-h-[48px] pl-11 pr-3 bg-white border border-line rounded-control text-base text-ink placeholder:text-ink-muted focus:border-brand-700 focus:ring-2 focus:ring-brand-700 outline-none"
           />
         </div>
       </div>

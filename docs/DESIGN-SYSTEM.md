@@ -154,3 +154,26 @@ copy rules are unchanged; only the look moved:
   corners, centred title, greeting, optional frosted `HeroPill`. Every tab shell uses it.
   `TabBar` is a floating frosted pill of round icon buttons, active = black circle;
   pad scroll content by `TAB_BAR_SPACE`.
+
+## 2026-11-27 web: one warm-paper theme (supersedes the web colour values above)
+
+Mentor feedback: the home page and the app screens behind it did not look like one
+product. The web app now uses the landing page's warm-paper palette everywhere
+(home, login, owner, partner, admin). Mobile is unchanged for now.
+
+* **Tokens (`web/tailwind.config.js`, `web/src/index.css`):** canvas `#F6F1E6`, paper
+  `#FAF7F0` / card `#FBF8F1`, ink `#1B1712`, ink-soft `#5B5346`, ink-muted `#6F6757`,
+  line `#E4DBC8`, line-subtle `#F0EADB`. `brand-*` steps are warm; Tailwind's
+  `gray-*` and `slate-*` scales are remapped to the same warm ramp, so existing
+  `text-gray-*` / `bg-slate-*` classes follow the theme without per-page edits.
+* **Accent:** the landing hero's peach (`#F2A35E → #F7C38B → #FADDB0`). Used for the
+  login brand panel, the owner home hero and the landing closing CTA (was mint).
+* **Unchanged on purpose:** status colours (red danger, green done, amber warning,
+  sky "booked") carry meaning, not theme.
+* **Admin charts (`web/src/features/admin/viz/tokens.ts`):** categorical terracotta
+  `#B04A24` / ochre `#BA8C1A` / plum `#6E3F94`; diverging plum↔red `#6E3F94`/`#C0392B`;
+  ordinal `#D98A5E / #B04A24 / #6E2A10`. All validated with the data-viz palette
+  validator (`--pairs all`, CVD and contrast); the numbers are in the file's header.
+* **Type (web):** Inter for all text, buttons and numbers; Fraunces (weight 500) for
+  page titles only — every `h1` gets it from `web/src/index.css`, and card/section
+  titles stay Inter. Urbanist is no longer loaded on web (mobile still uses it).

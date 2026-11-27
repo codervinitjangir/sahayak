@@ -34,15 +34,7 @@ export const PricingSection: React.FC = () => {
         </p>
 
         {/* 3-Column How Pricing Works Bento */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '24px',
-            marginBottom: '40px',
-            textAlign: 'left',
-          }}
-        >
+        <div className="pricing-explain-grid">
           <div
             style={{
               background: '#FFFFFF',
@@ -57,8 +49,8 @@ export const PricingSection: React.FC = () => {
                 width: '44px',
                 height: '44px',
                 borderRadius: '12px',
-                backgroundColor: 'rgba(15, 118, 110, 0.1)',
-                color: '#111111',
+                backgroundColor: '#F3EEE3',
+                color: '#1B1712',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -96,8 +88,8 @@ export const PricingSection: React.FC = () => {
                 width: '44px',
                 height: '44px',
                 borderRadius: '12px',
-                backgroundColor: 'rgba(180, 83, 9, 0.1)',
-                color: '#B45309',
+                backgroundColor: '#F3EEE3',
+                color: '#1B1712',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -135,8 +127,8 @@ export const PricingSection: React.FC = () => {
                 width: '44px',
                 height: '44px',
                 borderRadius: '12px',
-                backgroundColor: 'rgba(21, 128, 61, 0.1)',
-                color: '#15803D',
+                backgroundColor: '#F3EEE3',
+                color: '#1B1712',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -184,7 +176,7 @@ export const PricingSection: React.FC = () => {
               fontWeight: 600,
               fontSize: '15px',
               textDecoration: 'none',
-              boxShadow: '0 4px 14px rgba(15,118,110,0.3)',
+              boxShadow: '0 4px 14px rgba(27,23,18,0.2)',
               transition: 'background-color 0.15s ease',
             }}
           >

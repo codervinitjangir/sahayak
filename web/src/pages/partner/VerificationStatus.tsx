@@ -90,7 +90,7 @@ export const VerificationStatus: React.FC<{
   const body = (
     <>
       <header className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight">Verification Status</h1>
+        <h1 className="text-2xl font-medium tracking-tight">Verification Status</h1>
         <p className="text-ink-soft mt-1">Only verified partners are offered jobs.</p>
       </header>
 

@@ -58,22 +58,22 @@ export const SafetyStrip: React.FC<{ className?: string }> = ({ className = '' }
       <div className="grid grid-cols-2 gap-3">
         <a
           href={`tel:${EMERGENCY_NUMBER}`}
-          className="inline-flex items-center justify-center gap-2 min-h-[52px] rounded-control border border-emergency-600 text-emergency-700 font-semibold hover:bg-emergency-50 transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-control border border-emergency-600 text-emergency-700 text-sm font-semibold whitespace-nowrap hover:bg-emergency-50 transition-colors"
         >
-          <Phone className="w-5 h-5" aria-hidden="true" />
+          <Phone className="w-4 h-4" aria-hidden="true" />
           <span>Call {EMERGENCY_NUMBER}</span>
         </a>
         <button
           type="button"
           onClick={shareLocation}
           disabled={state === 'locating'}
-          className="inline-flex items-center justify-center gap-2 min-h-[52px] rounded-control border border-line bg-white text-ink font-semibold hover:bg-slate-50 transition-colors disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-control border border-line bg-white text-ink text-sm font-semibold whitespace-nowrap hover:bg-slate-50 transition-colors disabled:opacity-60"
         >
-          <Share2 className="w-5 h-5 text-brand-700" aria-hidden="true" />
+          <Share2 className="w-4 h-4 text-ink" aria-hidden="true" />
           <span>Share location</span>
         </button>
       </div>
-      <p role="status" aria-live="polite" className="mt-2 min-h-[1.25rem] text-sm text-ink-soft">
+      <p role="status" aria-live="polite" className="mt-2 min-h-[1.25rem] text-xs text-ink-soft">
         {message[state]}
       </p>
     </div>
