@@ -10,7 +10,6 @@ import {
   Truck,
   RefreshCw,
   Search,
-  Filter,
 } from 'lucide-react';
 
 import {
@@ -176,100 +175,52 @@ export const PartnersPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* ── Section Title & Filter Controls ── */}
-      <div className="bg-white rounded-[16px] border border-[#F0EADB] p-5 shadow-2xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#111111]" />
-              <h2 className="text-lg font-bold text-[#1B1712]">
-                Mechanic & Workshop Verification
-              </h2>
-            </div>
-            <p className="text-xs text-[#5B5346] mt-1">
-              Review incoming partner registrations, inspect workshop credentials, and grant dispatch eligibility.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+      {/* ── Toolbar: status filter, search, refresh (one row) ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div role="group" aria-label="Status filter" className="inline-flex gap-1 rounded-[12px] border border-[#F0EADB] bg-white p-1">
+          {([
+            { id: 'all', label: 'All', count: partners.length },
+            { id: 'pending', label: 'Pending', count: pendingCount },
+            { id: 'verified', label: 'Verified', count: verifiedCount },
+            { id: 'rejected', label: 'Rejected', count: rejectedCount },
+          ] as const).map((f) => (
             <button
+              key={f.id}
               type="button"
-              onClick={() => fetchPartners(statusFilter)}
-              disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] border border-[#F0EADB] bg-white hover:bg-[#FAF7F0] text-[#1B1712] transition-colors"
+              aria-pressed={statusFilter === f.id}
+              onClick={() => setStatusFilter(f.id)}
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                statusFilter === f.id
+                  ? 'bg-[#111111] text-white'
+                  : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'
+              }`}
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#111111] ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
+              {f.label} <span className="tnum opacity-70">{f.count}</span>
             </button>
-          </div>
+          ))}
         </div>
 
-        {/* Filters and Search Bar */}
-        <div className="mt-4 pt-4 border-t border-[#F0EADB] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-[#6F6757] uppercase tracking-wider mr-1 flex items-center gap-1">
-              <Filter className="w-3 h-3" /> Status:
-            </span>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 text-xs font-semibold rounded-[6px] transition-all ${
-                statusFilter === 'all'
-                  ? 'bg-[#1B1712] text-white shadow-2xs'
-                  : 'text-[#5B5346] hover:bg-[#FAF7F0]'
-              }`}
-            >
-              All ({partners.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('pending')}
-              className={`px-3 py-1 text-xs font-semibold rounded-[6px] transition-all flex items-center gap-1.5 ${
-                statusFilter === 'pending'
-                  ? 'bg-[#D97706] text-white shadow-2xs'
-                  : 'text-[#92400E] bg-[#FEF3C7] hover:bg-[#FDE68A]'
-              }`}
-            >
-              <Clock className="w-3 h-3" />
-              Pending ({pendingCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('verified')}
-              className={`px-3 py-1 text-xs font-semibold rounded-[6px] transition-all flex items-center gap-1.5 ${
-                statusFilter === 'verified'
-                  ? 'bg-[#111111] text-white shadow-2xs'
-                  : 'text-[#065F46] bg-[#D1FAE5] hover:bg-[#A7F3D0]'
-              }`}
-            >
-              <CheckCircle2 className="w-3 h-3" />
-              Verified ({verifiedCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('rejected')}
-              className={`px-3 py-1 text-xs font-semibold rounded-[6px] transition-all flex items-center gap-1.5 ${
-                statusFilter === 'rejected'
-                  ? 'bg-[#B91C1C] text-white shadow-2xs'
-                  : 'text-[#991B1B] bg-[#FEE2E2] hover:bg-[#FECACA]'
-              }`}
-            >
-              <XCircle className="w-3 h-3" />
-              Rejected ({rejectedCount})
-            </button>
-          </div>
-
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6F6757] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search partner or phone..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-64 pl-8 pr-3 py-1.5 text-xs rounded-[8px] border border-[#F0EADB] bg-white text-[#1B1712] focus:outline-none focus:border-[#111111]"
-            />
-          </div>
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#6F6757] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Search partners"
+            placeholder="Search partner or phone"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-[38px] pl-9 pr-3 text-sm rounded-[12px] border border-[#F0EADB] bg-white text-[#1B1712] placeholder:text-[#6F6757] focus:outline-none focus:border-[#1B1712]"
+          />
         </div>
+
+        <button
+          type="button"
+          onClick={() => fetchPartners(statusFilter)}
+          disabled={loading}
+          className="flex items-center justify-center gap-1.5 h-[38px] px-3.5 text-xs font-semibold rounded-[12px] border border-[#F0EADB] bg-white hover:bg-[#FAF7F0] text-[#1B1712] transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {/* ── Partner List ── */}

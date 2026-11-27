@@ -153,7 +153,10 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
                 type="button"
                 disabled={disabled}
                 aria-pressed={selected}
-                onClick={() => onChange({ lat: area.lat, lng: area.lng, address: area.address })}
+                onClick={() => {
+                  setGeoError(null);
+                  onChange({ lat: area.lat, lng: area.lng, address: area.address });
+                }}
                 className={`min-h-[44px] px-3.5 text-sm font-medium rounded-full border transition-colors ${
                   selected
                     ? 'bg-brand-700 text-white border-brand-700'

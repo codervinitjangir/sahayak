@@ -10,7 +10,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ children, variant = 'primary', size = 'md', isLoading = false, disabled, className = '', ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed touch-target';
+      'inline-flex items-center justify-center font-semibold rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed touch-target';
 
     const sizeStyles = {
       sm: 'text-sm px-3 py-1.5 gap-1.5',
@@ -21,9 +21,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const variantStyles = {
       primary: 'bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 focus-visible:ring-brand-700',
       danger: 'bg-emergency-700 text-white hover:bg-emergency-800 active:bg-red-900 focus-visible:ring-emergency-700',
-      secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300 focus-visible:ring-slate-400',
+      secondary: 'bg-[#F3EEE3] text-ink hover:bg-[#E9E1D1] active:bg-[#D9CEB8] focus-visible:ring-slate-400',
       outline:
-        'border-2 border-brand-700 text-brand-700 bg-transparent hover:bg-brand-50 active:bg-brand-100 focus-visible:ring-brand-700',
+        'border border-line bg-white text-ink hover:bg-paper active:bg-[#F3EEE3] focus-visible:ring-brand-700',
       ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200 focus-visible:ring-slate-400',
     };
 

@@ -1139,6 +1139,14 @@ The second bug was blunter: `partner_supply` filtered on `p.is_verified`, a bool
 
 **All three endpoints returned 500 on every call while the 47 unit tests were green**, and that is the part worth keeping. The unit fixture monkeypatches every function in `analytics_repository`, which is the right design for testing the service's arithmetic and its refusal to invent numbers, and it makes those tests *structurally incapable* of noticing that no query in the module could execute. Same class of lesson as the escaped-exception-before-cleanup bug in `check_dispatch_capacity.py`: a suite that passes while telling you nothing about the thing you care about. The repair was not more unit tests — it was a 50-line throwaway that ran all twelve queries against the live schema, which surfaced all ten failures in one pass and was deleted once both causes were fixed.
 
+## Amendment (2026-11-28): the admin screen no longer lists the notes
+
+**Decision.** The web admin console stops rendering the `notes` array (the "How to read these figures" panel with codes such as `ETA_ACCURACY_NOT_COMPUTABLE`). Product owner's call after mentor review: the panel read as debug output to operations staff, who are its only audience.
+
+**What still holds.** The backend contract is unchanged: every analytics response still carries `notes`, and the "defensible or absent" rule still applies to the numbers themselves. A figure that cannot be computed is still shown as "—" with a plain-language hint (e.g. "Arrival-time accuracy — Not tracked yet"), never as 0. Chart captions were rewritten in plain language but keep the facts that matter (outages counted apart from real shortages; a 0% skip rate means "always the closest partner").
+
+**What is lost.** The long-form reasoning per figure is no longer on screen. Anyone who needs it reads the API response or this ADR. If a future audience (analysts rather than ops staff) needs it back, `NotesList` still exists in `web/src/features/admin/viz/primitives.tsx` and can be rendered behind a "Details" toggle.
+
 
 # ADR-022: A payment is marked paid by the side that received the money, never by the payer
 

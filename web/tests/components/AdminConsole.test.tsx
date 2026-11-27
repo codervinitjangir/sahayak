@@ -216,18 +216,18 @@ describe('AdminConsole', () => {
     expect(labels.indexOf('Requested')).toBeLessThan(labels.indexOf('Completed'));
   });
 
-  it('renders the backend notes verbatim, code and detail', async () => {
+  it('does not show raw backend note codes (ADR-021 amendment, 2026-11-28)', async () => {
     renderConsole('overview');
-    expect(await screen.findByText('ETA_ACCURACY_NOT_COMPUTABLE')).toBeInTheDocument();
-    expect(screen.getByText(/No arrival estimate is ever recorded\./)).toBeInTheDocument();
-    expect(screen.getByText(/How to read these figures \(2\)/)).toBeInTheDocument();
+    await screen.findByText('Jobs by status');
+    expect(screen.queryByText('ETA_ACCURACY_NOT_COMPUTABLE')).not.toBeInTheDocument();
+    expect(screen.queryByText(/How to read these figures/)).not.toBeInTheDocument();
   });
 
   it('shows an em dash for eta_accuracy rather than a zero', async () => {
     // Plotting "not computable" as 0 would be the chart telling a lie.
     renderConsole('overview');
-    await screen.findByText('ETA accuracy');
-    expect(screen.getByText(/Not computable: no arrival estimate/)).toBeInTheDocument();
+    await screen.findByText('Arrival-time accuracy');
+    expect(screen.getByText(/Not tracked yet/)).toBeInTheDocument();
   });
 
   it('offers a table twin for every chart', async () => {
@@ -253,7 +253,7 @@ describe('AdminConsole', () => {
 
   it('publishes the no-match rate both with and without outages', async () => {
     renderConsole('dispatch');
-    await screen.findByText('Jobs that found nobody');
+    await screen.findByText('Jobs with no partner');
     expect(screen.getByText('4.9%')).toBeInTheDocument();   // outages excluded
     expect(screen.getByText('7.1%')).toBeInTheDocument();   // outages included
   });
@@ -263,12 +263,12 @@ describe('AdminConsole', () => {
     expect(await screen.findByText('70.0%')).toBeInTheDocument();
     // 'Load' appears as a chart category and as a delta row; the driver
     // readout is the one with the heading above it.
-    expect(screen.getByText('Driver of the divergence')).toBeInTheDocument();
+    expect(screen.getByText('Main reason')).toBeInTheDocument();
     expect(screen.getAllByText('Load').length).toBeGreaterThan(0);
     // Constants are labelled, not recoloured — a third hue would make
     // "not applicable" look like a category.
-    expect(screen.getAllByTitle(/Constant across this window/).length).toBe(2);
-    expect(screen.getByText(/were constant across this window/)).toBeInTheDocument();
+    expect(screen.getAllByTitle(/Same for every partner in this period/).length).toBe(2);
+    expect(screen.getByText(/the same for every\s+partner in this period/)).toBeInTheDocument();
   });
 
   it('calls out a 0% divergence as a finding rather than leaving it blank', async () => {
@@ -278,7 +278,7 @@ describe('AdminConsole', () => {
     });
     renderConsole('matching');
     expect(
-      await screen.findByText(/A rate of exactly 0% is the finding, not a blank/)
+      await screen.findByText(/0% means every job in this period was offered to the closest partner first/)
     ).toBeInTheDocument();
   });
 

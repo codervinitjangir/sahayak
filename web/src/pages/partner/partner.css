@@ -357,3 +357,38 @@
     white-space: nowrap;
   }
 }
+
+/* ── Collapsible sidebar (partner + admin; desktop only) ─────────────────── */
+@media (min-width: 1024px) {
+  .partner-sidebar {
+    transition: width 0.2s ease, padding 0.2s ease;
+  }
+  .partner-sidebar--collapsed {
+    width: 76px;
+    padding: 24px 12px;
+  }
+  .partner-sidebar--collapsed .sb-text,
+  .partner-sidebar--collapsed .sb-hide,
+  .partner-sidebar--collapsed .partner-sidebar__label {
+    display: none !important;
+  }
+  .partner-sidebar--collapsed .sb-brand {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .partner-sidebar--collapsed .partner-sidebar__nav > * {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .partner-sidebar--collapsed .partner-sidebar__nav + div,
+  .partner-sidebar--collapsed .sb-section {
+    margin-top: 12px;
+  }
+  .partner-sidebar--collapsed .sb-card {
+    flex-direction: column;
+    padding: 8px 4px;
+    gap: 6px;
+  }
+}

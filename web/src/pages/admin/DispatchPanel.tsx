@@ -6,10 +6,10 @@ import {
   DataTable,
   HBars,
   HeroFigure,
-  NotesList,
   RangeStrip,
   StackedBar,
   StatTile,
+  STAT_GROUP,
 } from '../../features/admin/viz/primitives';
 import { ORDINAL, SERIES, compact, dur, pct } from '../../features/admin/viz/tokens';
 
@@ -47,11 +47,11 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
       <section className="rounded-[16px] border border-[#F0EADB] bg-white p-6 shadow-2xs">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <HeroFigure
-            label="Acceptance rate (of answered offers)"
+            label="Offers accepted"
             value={pct(offers.acceptance_rate_of_answered)}
-            caption={`${compact(offers.accepted)} accepted of ${compact(
+            caption={`${compact(offers.accepted)} of ${compact(
               offers.accepted + offers.declined
-            )} answered`}
+            )} answered offers were accepted`}
           />
           <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-right">
             <div>
@@ -83,12 +83,11 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
         </div>
       </section>
 
-      <NotesList notes={data.notes} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ChartCard
           title="Offer outcomes"
-          subtitle="Classified by accepted_at / responded_at, never by assignment status — that column is overwritten when a job ends."
+          subtitle="What partners did with each job offer they received."
           empty={offers.total === 0}
           table={
             <DataTable
@@ -108,8 +107,8 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
         </ChartCard>
 
         <ChartCard
-          title="How far down the ranking acceptances came from"
-          subtitle="First-choice acceptances mean the ranking is picking well."
+          title="Which choice took the job"
+          subtitle="When most jobs go to the first choice, matching is working well."
           empty={ranks.accepted_offers === 0}
           emptyLabel="No offer was accepted in this window."
           table={
@@ -147,33 +146,33 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
         </ChartCard>
 
         <ChartCard
-          title="Jobs that found nobody"
-          subtitle="An outage is not a supply problem — it leaves both sides of the rate, with the inclusive figure published beside it."
+          title="Jobs with no partner"
+          subtitle="Why some requests could not be matched. System outages are counted apart from a real shortage of partners."
           empty={noMatch.jobs_in_window === 0}
           table={
             <DataTable
               columns={['Measure', 'Value']}
               rows={[
-                ['Genuinely no partner', noMatch.genuine.toLocaleString('en-IN')],
-                ['Dispatch unavailable (outage)', noMatch.dispatch_unavailable.toLocaleString('en-IN')],
-                ['No-match total', noMatch.total.toLocaleString('en-IN')],
-                ['Jobs in window', noMatch.jobs_in_window.toLocaleString('en-IN')],
-                ['Rate (outages excluded)', pct(noMatch.rate)],
-                ['Rate (outages included)', pct(noMatch.rate_including_outages)],
+                ['No partner available', noMatch.genuine.toLocaleString('en-IN')],
+                ['System outage', noMatch.dispatch_unavailable.toLocaleString('en-IN')],
+                ['Total with no partner', noMatch.total.toLocaleString('en-IN')],
+                ['Jobs in this period', noMatch.jobs_in_window.toLocaleString('en-IN')],
+                ['Rate (without outages)', pct(noMatch.rate)],
+                ['Rate (with outages)', pct(noMatch.rate_including_outages)],
               ]}
             />
           }
         >
           <StackedBar
             segments={[
-              { label: 'Genuinely no partner', value: noMatch.genuine, color: SERIES.two },
+              { label: 'No partner available', value: noMatch.genuine, color: SERIES.two },
               {
-                label: 'Dispatch unavailable',
+                label: 'System outage',
                 value: noMatch.dispatch_unavailable,
                 color: SERIES.three,
               },
               {
-                label: 'Matched or still matching',
+                label: 'Matched or in progress',
                 value: Math.max(noMatch.jobs_in_window - noMatch.total, 0),
                 color: SERIES.one,
               },
@@ -182,17 +181,17 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
           />
           <div className="mt-4 grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
             <div>
-              <p className="text-xs text-slate-500">No-match rate</p>
+              <p className="text-xs text-slate-500">No-partner rate</p>
               <p
                 className="text-sm font-semibold text-slate-900"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {pct(noMatch.rate)}
               </p>
-              <p className="text-xs text-slate-400">outage jobs excluded</p>
+              <p className="text-xs text-slate-400">without outages</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Including outages</p>
+              <p className="text-xs text-slate-500">With outages</p>
               <p
                 className="text-sm font-semibold text-slate-900"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
@@ -207,8 +206,8 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
         </ChartCard>
 
         <ChartCard
-          title="Dispatch latency"
-          subtitle={`Request to first offer, across ${compact(latency.count)} dispatches.`}
+          title="Time to first offer"
+          subtitle={`How long it took to send the first offer, across ${compact(latency.count)} requests.`}
           empty={latency.count === 0}
           table={
             <DataTable
@@ -216,8 +215,8 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
               rows={[
                 ['Dispatches measured', compact(latency.count)],
                 ['Minimum', dur(num(latency.min), latency.unit)],
-                ['Median (p50)', dur(num(latency.p50), latency.unit)],
-                ['p95', dur(num(latency.p95), latency.unit)],
+                ['Typical (median)', dur(num(latency.p50), latency.unit)],
+                ['Slowest 5% start at', dur(num(latency.p95), latency.unit)],
                 ['Maximum', dur(num(latency.max), latency.unit)],
                 ['Mean', dur(num(latency.mean), latency.unit)],
               ]}
@@ -235,8 +234,8 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
           />
           <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-slate-100 pt-3">
             {[
-              ['Median', dur(num(latency.p50), latency.unit)],
-              ['p95', dur(num(latency.p95), latency.unit)],
+              ['Typical', dur(num(latency.p50), latency.unit)],
+              ['Slowest 5% start at', dur(num(latency.p95), latency.unit)],
               ['Mean', dur(num(latency.mean), latency.unit)],
             ].map(([label, value]) => (
               <div key={label}>
@@ -253,15 +252,15 @@ export const DispatchPanel: React.FC<{ data: AnalyticsDispatch }> = ({ data }) =
         </ChartCard>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatTile label="Jobs that produced offers" value={compact(offers.jobs_offered)} />
-        <StatTile label="Distinct partners offered to" value={compact(offers.partners_offered)} />
+      <div className={`${STAT_GROUP} sm:grid-cols-3`}>
+        <StatTile label="Jobs that got offers" value={compact(offers.jobs_offered)} />
+        <StatTile label="Partners who got offers" value={compact(offers.partners_offered)} />
         <StatTile
-          label="Offers per offered job"
+          label="Offers per job"
           value={
             offers.jobs_offered > 0 ? (offers.total / offers.jobs_offered).toFixed(2) : '—'
           }
-          hint="Higher means more partners tried per job"
+          hint="Higher means more partners were asked per job"
         />
       </div>
     </div>

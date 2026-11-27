@@ -19,6 +19,7 @@ import {
 
 import { ApiError } from '../../services/api';
 import { useAuth } from '../../app/AuthProvider';
+import { SidebarToggle, useSidebarCollapsed } from '../../components/SidebarCollapse';
 import {
   WINDOW_PRESETS,
   WindowPreset,
@@ -38,6 +39,13 @@ import '../partner/partner.css';
 
 type TabId = 'overview' | 'dispatch' | 'matching' | 'jobs' | 'disputes' | 'partners' | 'owners' | 'catalogue' | 'staff' | 'audit';
 
+/** Sidebar groups — the same "label, then items" rhythm as the partner console. */
+const NAV_SECTIONS: { label: string; ids: TabId[] }[] = [
+  { label: 'Reports', ids: ['overview', 'dispatch', 'matching'] },
+  { label: 'Operations', ids: ['jobs', 'disputes', 'partners', 'owners'] },
+  { label: 'Settings', ids: ['catalogue', 'staff', 'audit'] },
+];
+
 const TABS: { id: TabId; label: string; blurb: string; Icon: React.ElementType }[] = [
   { id: 'overview', label: 'Overview', blurb: 'Jobs, completion and partner supply', Icon: BarChart3 },
   { id: 'dispatch', label: 'Dispatch', blurb: 'Offers, acceptance and latency', Icon: Zap },
@@ -51,16 +59,22 @@ const TABS: { id: TabId; label: string; blurb: string; Icon: React.ElementType }
   { id: 'audit', label: 'Audit', blurb: 'Every staff action', Icon: ScrollText },
 ];
 
+const REPORT_COPY: Partial<Record<TabId, { title: string; blurb: string }>> = {
+  overview: { title: 'Overview', blurb: 'Jobs, completion and partner supply for the selected period.' },
+  dispatch: { title: 'Dispatch', blurb: 'How offers were answered, how far down the ranking acceptances came from, and how fast dispatch was.' },
+  matching: { title: 'Matching', blurb: 'How often the closest partner was skipped for a better match, and why.' },
+};
+
 // Tabs that are operations, not time-windowed reports.
 const OPS_TABS: TabId[] = ['jobs', 'disputes', 'partners', 'owners', 'catalogue', 'staff', 'audit'];
 const OPS_COPY: Record<string, { tag: string; title: string; blurb: string }> = {
   jobs: { tag: 'Live Ops', title: 'Live jobs board', blurb: 'Every job still in motion, with who to call. Cancelling here notifies both sides and is recorded in the audit log.' },
   disputes: { tag: 'Support', title: 'Problem reports', blurb: 'What owners reported after a job, with the price history and tow photos. Resolving, rejecting or recording a refund is audited.' },
-  partners: { tag: 'Ops Verification Queue', title: 'Partner Verification & KYC', blurb: 'Review mechanic profiles, inspect workshop credentials and tools, and approve or reject partners on phone or desktop.' },
+  partners: { tag: 'Verification', title: 'Partner verification', blurb: 'Review new partners, check their documents and tools, and approve or reject them.' },
   owners: { tag: 'Accounts', title: 'Vehicle owners', blurb: 'Search owners and suspend or reinstate an account. Suspension is audited and blocks every request the owner makes.' },
   catalogue: { tag: 'Catalogue', title: 'Service pricing', blurb: 'The base price each new request is estimated at. Every change needs a reason and is recorded in the audit log.' },
   staff: { tag: 'Access', title: 'Staff accounts', blurb: 'Who can use this console and what each role may change. Invites are single-use and tied to one mobile number.' },
-  audit: { tag: 'Compliance', title: 'Audit log', blurb: 'Append-only record of every staff action: who did what, to what, why and when.' },
+  audit: { tag: 'Compliance', title: 'Audit log', blurb: 'A permanent record of every staff action: who did what, when and why.' },
 };
 
 /**
@@ -78,6 +92,7 @@ export const AdminConsole: React.FC = () => {
   const isOps = OPS_TABS.includes(active);
   const [preset, setPreset] = useState<WindowPreset>('7d');
   const { logout } = useAuth();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
 
   const overview = useOverview(preset, { enabled: active === 'overview' });
   const dispatch = useDispatch(preset, { enabled: active === 'dispatch' });
@@ -89,14 +104,17 @@ export const AdminConsole: React.FC = () => {
   return (
     <div className="partner-shell">
       {/* ── Admin Operations Sidebar (Matching Partner Console UI/UX) ── */}
-      <aside aria-label="Admin Navigation Sidebar" className="partner-sidebar">
+      <aside
+        aria-label="Admin Navigation Sidebar"
+        className={`partner-sidebar ${collapsed ? 'partner-sidebar--collapsed' : ''}`}
+      >
         <div>
           {/* Brand Header */}
-          <div className="mb-6 pb-4 border-b border-[#F0EADB]">
+          <div className="sb-brand mb-6 pb-4 border-b border-[#F0EADB] flex items-center justify-between gap-2">
             <Link to="/admin" className="block group focus:outline-none">
               <span className="flex items-center gap-2.5">
               <LogoMark className="w-9 h-9 shrink-0" />
-              <span className="min-w-0">
+              <span className="sb-text min-w-0">
                 <span className="font-display font-medium text-xl tracking-tight text-[#1B1712] block leading-tight">
                   Sahayak
                 </span>
@@ -106,64 +124,76 @@ export const AdminConsole: React.FC = () => {
               </span>
             </span>
             </Link>
+            <SidebarToggle collapsed={collapsed} onToggle={toggleCollapsed} />
           </div>
 
-          {/* Section: Analytics Panels */}
-          <div className="partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mt-4 mb-2">
-            ANALYTICS REPORT
-          </div>
-          <nav className="partner-sidebar__nav space-y-1 w-full">
-            {TABS.map(({ id, label, Icon }) => {
-              const isActive = active === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => navigate(`/admin/${id}`)}
-                  className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold cursor-pointer transition-all ${
-                    isActive
-                      ? 'nav-active-pill'
-                      : 'text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1B1712]' : 'text-[#6F6757]'}`} />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {NAV_SECTIONS.map((section, si) => (
+            <div key={section.label}>
+              <div
+                className={`partner-sidebar__label text-xs font-bold tracking-wider text-[#6F6757] uppercase px-3 mb-2 ${
+                  si === 0 ? 'mt-4' : 'mt-6'
+                }`}
+              >
+                {section.label}
+              </div>
+              <nav aria-label={section.label} className="partner-sidebar__nav space-y-1 w-full">
+                {section.ids.map((id) => {
+                  const { label, Icon } = TABS.find((t) => t.id === id)!;
+                  const isActive = active === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => navigate(`/admin/${id}`)}
+                      title={label}
+                      className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold cursor-pointer transition-all ${
+                        isActive
+                          ? 'nav-active-pill'
+                          : 'text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#1B1712]' : 'text-[#6F6757]'}`} />
+                      <span className="sb-text">{label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
 
           {/* Owner and partner screens are not reachable from an admin login
               (the backend answers them with 403), so no shortcuts to them. */}
           <nav className="partner-sidebar__nav space-y-1 w-full mt-6">
             <Link
               to="/"
+              title="Public website"
               className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 text-sm font-semibold text-[#5B5346] hover:text-[#1B1712] rounded-[10px] hover:bg-[#FAF7F0]/70 transition-all"
             >
               <Globe className="w-4 h-4 text-[#5B5346] shrink-0" />
-              <span>Public website</span>
+              <span className="sb-text">Public website</span>
             </Link>
           </nav>
         </div>
 
-        {/* Bottom Profile Badge & Sign out */}
-        <div className="pt-4 border-t border-[#F0EADB] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-[#111111] text-white flex items-center justify-center text-xs font-bold shrink-0">
-              A
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-[#1B1712] truncate">Operations</div>
-              <div className="text-xs font-medium text-[#5B5346]">Admin access</div>
-            </div>
+        {/* Bottom profile card + sign out (same card as partner and owner) */}
+        <div className="sb-card max-lg:hidden p-3 rounded-card bg-white border border-line flex items-center gap-3 mt-6">
+          <span
+            aria-hidden="true"
+            className="w-10 h-10 rounded-full bg-[#111111] text-white flex items-center justify-center text-sm font-semibold shrink-0"
+          >
+            A
+          </span>
+          <div className="sb-text min-w-0 flex-1 leading-tight">
+            <div className="text-sm font-semibold text-[#1B1712] truncate">Operations</div>
+            <div className="text-xs text-[#6F6757] truncate">Admin access</div>
           </div>
           <button
             type="button"
             onClick={logout}
             title="Sign out"
             aria-label="Sign out"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#6F6757] hover:text-[#B91C1C] transition-colors"
+            className="shrink-0 min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[10px] text-[#6F6757] hover:text-[#B91C1C] hover:bg-[#FAF7F0] transition-colors"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -175,28 +205,26 @@ export const AdminConsole: React.FC = () => {
         {/* Executive Header & Filter Bar */}
         <div className="w-full flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#F0EADB]">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2 py-0.5 rounded-[6px] text-xs font-bold bg-[#F3EEE3] text-[#1B1712] uppercase tracking-wider">
-                {isOps ? OPS_COPY[active].tag : 'Live Ops Console'}
-              </span>
-            </div>
-            <h1 className="font-display text-3xl font-medium tracking-tight text-[#1B1712]">
-              {isOps ? OPS_COPY[active].title : 'Analytics'}
+            <p className="text-xs font-bold uppercase tracking-wider text-[#6F6757] mb-1.5">
+              {isOps ? OPS_COPY[active].tag : 'Reports'}
+            </p>
+            <h1 className="text-2xl sm:text-3xl tracking-tight text-[#1B1712]">
+              {isOps ? OPS_COPY[active].title : REPORT_COPY[active]?.title}
             </h1>
-            <p className="mt-0.5 text-xs text-[#5B5346] max-w-2xl leading-relaxed">
+            <p className="mt-1 text-sm text-[#5B5346] max-w-2xl leading-relaxed">
               {isOps
                 ? OPS_COPY[active].blurb
-                : 'Read-only. Every figure carries its own caveats — the amber panel on each tab is part of the report, not a warning about it.'}
+                : REPORT_COPY[active]?.blurb}
             </p>
           </div>
 
-          {/* Time Window Selector & Refresh (analytics tabs only) */}
+          {/* Time window + refresh, one row (report tabs only) */}
           {!isOps && (
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex items-center gap-2 shrink-0">
               <div
                 role="group"
                 aria-label="Time window"
-                className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-[12px] border border-[#F0EADB] shadow-2xs"
+                className="flex items-center gap-1 bg-white p-1 rounded-[12px] border border-[#F0EADB]"
               >
                 {WINDOW_PRESETS.map((p) => (
                   <button
@@ -204,7 +232,7 @@ export const AdminConsole: React.FC = () => {
                     type="button"
                     onClick={() => setPreset(p.id)}
                     aria-pressed={preset === p.id}
-                    className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                    className={`whitespace-nowrap rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-all ${
                       preset === p.id
                         ? 'bg-[#111111] text-white shadow-2xs'
                         : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'
@@ -219,7 +247,7 @@ export const AdminConsole: React.FC = () => {
                 type="button"
                 onClick={() => query.refetch()}
                 disabled={query.isFetching}
-                className="flex items-center gap-1.5 rounded-[12px] border border-[#F0EADB] bg-white hover:bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#1B1712] transition-colors shadow-2xs disabled:opacity-50"
+                className="flex items-center gap-1.5 rounded-[12px] border border-[#F0EADB] bg-white hover:bg-[#FAF7F0] px-3.5 h-[38px] text-xs font-semibold text-[#1B1712] transition-colors disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 text-[#111111] ${query.isFetching ? 'animate-spin' : ''}`}
@@ -231,35 +259,15 @@ export const AdminConsole: React.FC = () => {
           )}
         </div>
 
-        {/* Subnav Tabs & Scope Status */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-[#F0EADB] pb-3">
-          <nav aria-label="Reports" className="flex items-center gap-2 min-w-0 max-w-full overflow-x-auto">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => navigate(`/admin/${t.id}`)}
-                aria-current={active === t.id ? 'page' : undefined}
-                title={t.blurb}
-                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-[8px] transition-all ${
-                  active === t.id
-                    ? 'bg-[#1B1712] text-white shadow-2xs'
-                    : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-
-          {!isOps && (
+        {!isOps && (
+          <div className="mb-5">
             <WindowCaption
               from={query.data?.window.requested_from ?? null}
               firstJob={query.data?.window.first_job_at ?? null}
               lastJob={query.data?.window.last_job_at ?? null}
             />
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Panel Rendering */}
         {active === 'partners' ? (

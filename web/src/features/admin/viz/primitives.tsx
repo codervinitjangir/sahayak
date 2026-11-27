@@ -149,12 +149,16 @@ export const StatTile: React.FC<{
   value: string;
   hint?: string;
 }> = ({ label, value, hint }) => (
-  <div className="rounded-xl border border-slate-200 bg-white p-4">
+  <div className="bg-white p-4">
     <p className="text-xs text-slate-500">{label}</p>
     <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
     {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
   </div>
 );
+
+/** Several stat tiles read as ONE card split by hairlines, not a wall of boxes. */
+export const STAT_GROUP =
+  'grid gap-px overflow-hidden rounded-xl border border-[#F0EADB] bg-[#F0EADB]';
 
 // ─── Legend ───────────────────────────────────────────────────────────────────
 
@@ -413,7 +417,7 @@ export const DivergingBars: React.FC<{
               {r.muted && (
                 <span
                   className="rounded bg-slate-100 px-1 py-0.5 text-xs font-medium text-slate-500"
-                  title="Constant across this window — cannot have driven the choice, so the backend excludes it from the driver."
+                  title="Same for every partner in this period, so it could not have changed a decision."
                 >
                   constant
                 </span>
@@ -497,7 +501,7 @@ export const RangeStrip: React.FC<{
       <div
         className="relative h-10"
         role="img"
-        aria-label={`min ${fmt(min)}, median ${fmt(p50)}, p95 ${fmt(p95)}, max ${fmt(
+        aria-label={`min ${fmt(min)}, median ${fmt(p50)}, slowest 5% from ${fmt(p95)}, max ${fmt(
           max
         )} ${unit}; mean ${fmt(mean)}`}
       >
@@ -523,8 +527,8 @@ export const RangeStrip: React.FC<{
         )}
         {/* p50 and p95 ticks */}
         {[
-          { v: p50, label: 'p50' },
-          { v: p95, label: 'p95' },
+          { v: p50, label: 'Typical' },
+          { v: p95, label: 'Slowest 5%' },
         ].map(({ v, label }) =>
           v === null ? null : (
             <span
@@ -573,21 +577,21 @@ export const NotesList: React.FC<{ notes: AnalyticsNote[] }> = ({ notes }) => {
   return (
     <section
       aria-label="Caveats on these figures"
-      className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+      className="rounded-xl border border-[#F0EADB] bg-white px-4 py-3"
     >
-      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-amber-900">
-        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#6F6757]">
+        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
         How to read these figures ({notes.length})
       </h3>
-      <ul className="space-y-2">
+      <ul className="divide-y divide-[#F0EADB]">
         {notes.map((note) => (
-          <li key={note.code} className="flex gap-2 text-xs leading-relaxed text-amber-900">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-            <span>
-              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-xs font-semibold">
+          <li key={note.code} className="flex gap-2 py-2 text-xs leading-relaxed text-[#5B5346]">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
+            <span className="min-w-0">
+              {note.detail}{' '}
+              <code className="ml-1 whitespace-nowrap rounded bg-[#FAF7F0] px-1 py-0.5 font-mono text-xs text-[#6F6757]">
                 {note.code}
-              </code>{' '}
-              {note.detail}
+              </code>
             </span>
           </li>
         ))}
