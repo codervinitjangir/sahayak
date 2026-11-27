@@ -11,8 +11,7 @@ import {
   Pressable,
   StyleSheet,
   RefreshControl,
-  useWindowDimensions,
-} from "react-native";
+  useWindowDimensions} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +27,7 @@ import { useAuthStore } from "../../store/authStore";
 import { notificationMeta, routeForNotification, type NotificationTone } from "../../services/notificationMeta";
 import { openNotificationRoute } from "../../navigation/navigationRef";
 import { AUTO_READ_DELAY_MS, allRead, cleared, unreadIds, withoutNotification } from "./notificationPanel";
+import { useDarkStatusBar } from "../../hooks/useDarkStatusBar";
 
 const TONE: Record<NotificationTone, { fg: string; bg: string }> = {
   brand: { fg: Colors.brand700, bg: Colors.brand700Light },
@@ -115,6 +115,7 @@ const Row = React.memo(function Row({
 });
 
 export default function NotificationsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useDarkStatusBar(visible);
   // ADR-054. The panel slides in from the right like a screen: one native-driver
   // timing on translateX. The old version grew out of the bell with a spring on
   // scale + x + y + opacity over a full list, which dropped frames on low-end

@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Colors, Spacing } from "../../constants/theme";
+import { Colors, Spacing, Typography } from "../../constants/theme";
 import ScreenHero from "../../components/ui/ScreenHero";
 import Button from "../../components/ui/Button";
 import { Chip } from "../../components/ui/kit";
@@ -123,8 +123,8 @@ export default function BecomePartnerScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
   pad: { padding: Spacing.screenHorizontal, paddingBottom: 48 },
-  sub: { fontSize: 15, color: Colors.textSecondary, lineHeight: 21 },
-  label: { fontSize: 15, fontWeight: "600", color: Colors.textPrimary, marginTop: Spacing.lg, marginBottom: 8 },
+  sub: { fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, lineHeight: 21 },
+  label: { fontSize: 15, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary, marginTop: Spacing.lg, marginBottom: 8 },
   input: {
     backgroundColor: Colors.surfaceWhite,
     borderWidth: 1,
@@ -132,10 +132,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     minHeight: 52,
-    fontSize: 16,
+    fontSize: 16, fontFamily: Typography.fontFamily.regular,
     color: Colors.textPrimary,
   },
   wrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  note: { fontSize: 13, color: Colors.textSecondary, marginTop: 10 },
-  error: { color: Colors.error, fontSize: 15, marginTop: Spacing.md },
+  note: { fontSize: 13, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 10 },
+  error: { color: Colors.error, fontSize: 15, fontFamily: Typography.fontFamily.regular, marginTop: Spacing.md },
 });

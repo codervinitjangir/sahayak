@@ -123,16 +123,16 @@ export default function DocumentsCard({ docs, onChange }: { docs: PartnerDocumen
 
 const styles = StyleSheet.create({
   h2: { fontSize: Typography.fontSize.lg, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, marginBottom: 4 },
-  note: { fontSize: 13, color: Colors.textSecondary, marginBottom: Spacing.md },
+  note: { fontSize: 13, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginBottom: Spacing.md },
   row: { paddingVertical: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.borderLight },
   rowHead: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   title: { fontSize: 15, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },
   status: { fontSize: 13, fontFamily: Typography.fontFamily.medium },
-  reason: { fontSize: 14, color: Colors.error, marginTop: 8 },
-  hint: { fontSize: 13, color: Colors.textSecondary, marginTop: 8 },
-  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 48, marginTop: 8, fontSize: 15, color: Colors.textPrimary },
+  reason: { fontSize: 14, fontFamily: Typography.fontFamily.regular, color: Colors.error, marginTop: 8 },
+  hint: { fontSize: 13, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 8 },
+  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 48, marginTop: 8, fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textPrimary },
   actions: { flexDirection: "row", gap: Spacing.sm, marginTop: 10 },
   btn: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.full },
   btnText: { fontSize: 14, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },
-  error: { fontSize: 14, color: Colors.error, marginTop: Spacing.sm },
+  error: { fontSize: 14, fontFamily: Typography.fontFamily.regular, color: Colors.error, marginTop: Spacing.sm },
 });

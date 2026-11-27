@@ -239,8 +239,18 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
       <Card noPad>
         <ListRow icon="create-outline" title="Edit profile" subtitle="Name and email" onPress={() => setEditOpen(true)} />
         <ProfileSwitchRow />
-        <ListRow icon="settings-outline" title="Settings" subtitle="Become a partner, notifications, help, your data, sign out" onPress={() => nav.navigate("OwnerSettings")} last />
+        <ListRow icon="settings-outline" title="Settings" subtitle="Notifications, help, your data" onPress={() => nav.navigate("OwnerSettings")} last />
       </Card>
+
+      <Pressable
+        onPress={confirmSignOut}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}
+      >
+        <Ionicons name="log-out-outline" size={20} color={Colors.emergency} />
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
       <EditVehicleModal vehicle={editing} onClose={() => setEditing(null)} />
       <VehicleHistoryModal vehicle={historyOf} onClose={() => setHistoryOf(null)} />
       <EditProfileModal
@@ -254,6 +264,8 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
 }
 
 const styles = StyleSheet.create({
+  signOut: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceWhite },
+  signOutText: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.semiBold, color: Colors.emergency },
   historyLink: { fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.semiBold, color: Colors.brand700 },
   shortRow: { flexDirection: "row", gap: Spacing.sm },
   shortTile: { flex: 1, alignItems: "center", gap: 8, paddingVertical: Spacing.base, paddingHorizontal: 6, borderRadius: Radius.xl, backgroundColor: Colors.surfaceWhite, borderWidth: 1, borderColor: Colors.border },

@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   pad: { padding: Spacing.screenHorizontal, paddingBottom: 48 },
   status: { flexDirection: "row", gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.lg },
   statusTitle: { fontSize: Typography.fontSize.xl, fontFamily: Typography.fontFamily.bold },
-  body: { flexShrink: 1, fontSize: 15, color: Colors.textSecondary, lineHeight: 21, marginTop: 2 },
+  body: { flexShrink: 1, fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, lineHeight: 21, marginTop: 2 },
   h2: { fontSize: Typography.fontSize.lg, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, marginBottom: Spacing.md },
   step: { flexDirection: "row", alignItems: "center", gap: Spacing.md, minHeight: 40 },
   stepDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: Colors.borderLight, alignItems: "center", justifyContent: "center" },
@@ -133,5 +133,5 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tag: { borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full },
   tagText: { fontSize: 14, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },
-  note: { fontSize: 13, color: Colors.textSecondary, marginTop: 12 },
+  note: { fontSize: 13, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 12 },
 });

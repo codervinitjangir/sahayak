@@ -4,7 +4,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Colors, Spacing } from "../../constants/theme";
+import { Colors, Spacing, Typography } from "../../constants/theme";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import { ListRow } from "../../components/ui/kit";
@@ -105,6 +105,6 @@ export default function ProfileSwitchCard() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 17, fontWeight: "700", color: Colors.textPrimary },
-  sub: { fontSize: 15, color: Colors.textSecondary, marginTop: 4, lineHeight: 21 },
+  title: { fontSize: 17, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
+  sub: { fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 4, lineHeight: 21 },
 });

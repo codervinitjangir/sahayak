@@ -103,9 +103,6 @@ export default function ScreenHero({
   return (
     <View style={[styles.hero, { paddingTop: insets.top + 6 }, style]}>
       <StatusBar barStyle="light-content" />
-      {/* Soft light blooms stand in for the photo backdrop of the reference. */}
-      <View pointerEvents="none" style={styles.bloomA} />
-      <View pointerEvents="none" style={styles.bloomB} />
 
       <View style={styles.bar}>
         {slot(left)}
@@ -134,8 +131,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
     overflow: "hidden",
   },
-  bloomA: { position: "absolute", top: -120, right: -90, width: 280, height: 280, borderRadius: 140, backgroundColor: "#FFFFFF", opacity: 0.07 },
-  bloomB: { position: "absolute", bottom: -110, left: -70, width: 220, height: 220, borderRadius: 110, backgroundColor: "#FFFFFF", opacity: 0.04 },
   bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
   barTitle: { flex: 1, textAlign: "center", color: "#fff", fontSize: Typography.fontSize["2xl"], fontFamily: Typography.fontFamily.semiBold },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

@@ -28,8 +28,12 @@ import { directionsUrl, getNavApp } from "../../../services/navigationPreference
 import { useAuthStore } from "../../../store/authStore";
 import { startJobTracking, stopJobTracking, TRACKED_STATUSES, type TrackingMode } from "../jobLocationTracking";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 type Nav = NativeStackNavigationProp<PartnerStackParamList, "ActiveJob">;
 type Route = RouteProp<PartnerStackParamList, "ActiveJob">;
+
+/** Per-job "I have arrived" flag. Arrival is a local step (no backend status). */
+const ARRIVED_KEY = (jobId: string) => `sahayak_arrived_${jobId}`;
 
 type Step = "en_route" | "arrived" | "in_progress";
 
@@ -40,6 +44,7 @@ export default function ActiveJobScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
   const jobId = route.params?.jobId;
+  const preview = route.params?.preview;
   const partnerId = useAuthStore((s) => s.user?.id);
   const [tracking, setTracking] = useState<TrackingMode>("off");
 
@@ -51,8 +56,12 @@ export default function ActiveJobScreen() {
   // The backend status is the source of truth; `arrived` is a purely local
   // waypoint between en_route and submitting the code.
   const [step, setStep] = useState<Step>("en_route");
-  const [otp, setOtp] = useState(["", "", "", ""]);
-  const otpRefs = useRef<(React.ElementRef<typeof TextInput> | null)[]>([]);
+  // One real input holds the whole code; the four boxes only display it.
+  // Typing, fast typing, pasting and SMS autofill all land in one place.
+  const [code, setCode] = useState("");
+  const [codeFocused, setCodeFocused] = useState(false);
+  const codeInput = useRef<React.ElementRef<typeof TextInput>>(null);
+  const otp = [0, 1, 2, 3].map((i) => code[i] ?? "");
   const [verifying, setVerifying] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [finalAmount, setFinalAmount] = useState("");
@@ -84,7 +93,10 @@ export default function ActiveJobScreen() {
         if (data.status === "in_progress") {
           setStep("in_progress");
         } else if (data.status === "assigned" || data.status === "partner_en_route") {
-          setStep((current) => (current === "arrived" ? current : "en_route"));
+          // Arrival is remembered on this phone, so leaving the screen and
+          // coming back does not send the partner back to "on the way".
+          const arrived = await AsyncStorage.getItem(ARRIVED_KEY(jobId)).catch(() => null);
+          setStep((current) => (current === "arrived" || arrived === "1" ? "arrived" : "en_route"));
         }
       } catch {
         if (showSpinner) {
@@ -226,23 +238,6 @@ export default function ActiveJobScreen() {
     );
   };
 
-  const handleOtpChange = (text: string, idx: number) => {
-    const digit = text.replace(/\D/g, "").slice(-1);
-    const next = [...otp];
-    next[idx] = digit;
-    setOtp(next);
-    if (digit && idx < 3) otpRefs.current[idx + 1]?.focus();
-  };
-
-  const handleOtpBackspace = (idx: number) => {
-    if (!otp[idx] && idx > 0) {
-      const next = [...otp];
-      next[idx - 1] = "";
-      setOtp(next);
-      otpRefs.current[idx - 1]?.focus();
-    }
-  };
-
   const handleVerifyStartCode = async () => {
     if (!job) return;
     const code = otp.join("");
@@ -268,8 +263,8 @@ export default function ActiveJobScreen() {
           "Sahayak sees you more than 1 km from the pickup. Start the job when you reach the customer. If the pin is wrong, call the customer."
         );
       } else if (codeName === "INVALID_START_CODE") {
-        setOtp(["", "", "", ""]);
-        otpRefs.current[0]?.focus();
+        setCode("");
+        codeInput.current?.focus();
         showDialog(
           "Incorrect start code",
           "That code does not match this job. Ask the customer to read the 4 digits on their screen again."
@@ -382,6 +377,22 @@ export default function ActiveJobScreen() {
   };
 
   const renderBody = () => {
+    if (loading && preview) {
+      // Just accepted: show what the partner already saw on the offer while
+      // contact details and directions load, instead of an empty sheet.
+      return (
+        <View style={styles.previewCard} accessibilityLiveRegion="polite">
+          <Text style={styles.previewKicker}>Job accepted</Text>
+          <Text style={styles.previewTitle} numberOfLines={1}>{preview.service ?? "Roadside job"}</Text>
+          {preview.address ? <Text style={styles.previewLine} numberOfLines={2}>{preview.address}</Text> : null}
+          {preview.plate ? <Text style={styles.previewLine}>{preview.plate}</Text> : null}
+          <View style={styles.previewLoading}>
+            <ActivityIndicator size="small" color={Colors.brand700} />
+            <Text style={styles.stateText}>Getting customer contact and directions…</Text>
+          </View>
+        </View>
+      );
+    }
     if (loading) {
       return (
         <View style={styles.stateCard}>
@@ -586,7 +597,10 @@ export default function ActiveJobScreen() {
             />
             <Button
               label="Arrived at location"
-              onPress={() => setStep("arrived")}
+              onPress={() => {
+                setStep("arrived");
+                if (jobId) void AsyncStorage.setItem(ARRIVED_KEY(jobId), "1").catch(() => undefined);
+              }}
               variant="primary"
               size="md"
               fullWidth={false}
@@ -607,27 +621,40 @@ export default function ActiveJobScreen() {
               Their code is checked by Sahayak, not stored on this phone.
             </Text>
 
-            <View style={styles.otpBoxesRow}>
+            <Pressable
+              onPress={() => codeInput.current?.focus()}
+              accessibilityRole="button"
+              accessibilityLabel={`Start code, ${code.length} of 4 digits entered`}
+              style={styles.otpBoxesRow}
+            >
               {otp.map((digit, i) => (
-                <TextInput
+                <View
                   key={i}
-                  ref={(r) => {
-                    otpRefs.current[i] = r;
-                  }}
-                  style={[styles.otpBox, digit ? styles.otpBoxFilled : {}]}
-                  value={digit}
-                  onChangeText={(t) => handleOtpChange(t, i)}
-                  onKeyPress={({ nativeEvent }) => {
-                    if (nativeEvent.key === "Backspace") handleOtpBackspace(i);
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={1}
-                  textAlign="center"
-                  selectTextOnFocus
-                  editable={!verifying}
-                />
+                  style={[
+                    styles.otpBox,
+                    digit ? styles.otpBoxFilled : null,
+                    codeFocused && i === Math.min(code.length, 3) ? styles.otpBoxActive : null,
+                  ]}
+                >
+                  <Text style={styles.otpDigit}>{digit}</Text>
+                </View>
               ))}
-            </View>
+              <TextInput
+                ref={codeInput}
+                value={code}
+                onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 4))}
+                onFocus={() => setCodeFocused(true)}
+                onBlur={() => setCodeFocused(false)}
+                keyboardType="number-pad"
+                maxLength={4}
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                caretHidden
+                editable={!verifying}
+                style={styles.otpHidden}
+                accessibilityLabel="Start code"
+              />
+            </Pressable>
 
             <Button
               label={verifying ? "Checking…" : "Verify & start service"}
@@ -792,6 +819,11 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xs,
   },
 
+  previewCard: { padding: Spacing.base, gap: 4 },
+  previewKicker: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.semiBold, color: Colors.success, textTransform: "uppercase", letterSpacing: 0.6 },
+  previewTitle: { fontSize: Typography.fontSize["2xl"], fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
+  previewLine: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary },
+  previewLoading: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: Spacing.md },
   stateCard: {
     alignItems: "center",
     paddingVertical: Spacing.lg,
@@ -965,11 +997,13 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Colors.border,
     backgroundColor: Colors.surfaceWhite,
-    fontSize: 26,
-    fontFamily: Typography.fontFamily.bold,
-    color: Colors.textPrimary,
-    textAlign: "center",
+    alignItems: "center",
+    justifyContent: "center",
   },
+  otpDigit: { fontSize: 26, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
+  otpBoxActive: { borderColor: Colors.textPrimary },
+  // Present for the keyboard and autofill, invisible on screen.
+  otpHidden: { position: "absolute", width: 1, height: 1, opacity: 0 },
   otpBoxFilled: {
     borderColor: Colors.brand700,
     backgroundColor: Colors.surfaceWhite,

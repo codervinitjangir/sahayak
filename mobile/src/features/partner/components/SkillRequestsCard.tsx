@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, Spacing } from "../../../constants/theme";
+import { Colors, Spacing, Typography } from "../../../constants/theme";
 import Button from "../../../components/ui/Button";
 import { REQUEST_STATUS, requestProblem, serviceRequestsApi, type ServiceRequestItem } from "../../../services/api/serviceRequests";
 
@@ -123,18 +123,18 @@ export default function SkillRequestsCard() {
 
 const styles = StyleSheet.create({
   card: { marginTop: Spacing.lg, backgroundColor: Colors.surfaceWhite, borderRadius: 20, borderWidth: 1, borderColor: Colors.border, padding: 16 },
-  h2: { fontSize: 18, fontWeight: "700", color: Colors.textPrimary, marginBottom: 6 },
-  sub: { fontSize: 15, color: Colors.textSecondary, lineHeight: 21, marginBottom: Spacing.md },
-  sent: { fontSize: 14, color: Colors.success, fontWeight: "600", marginBottom: Spacing.sm },
-  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, fontSize: 15, color: Colors.textPrimary },
-  error: { fontSize: 14, color: Colors.error, fontWeight: "600" },
+  h2: { fontSize: 18, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, marginBottom: 6 },
+  sub: { fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, lineHeight: 21, marginBottom: Spacing.md },
+  sent: { fontSize: 14, fontFamily: Typography.fontFamily.semiBold, color: Colors.success, marginBottom: Spacing.sm },
+  input: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textPrimary },
+  error: { fontSize: 14, fontFamily: Typography.fontFamily.semiBold, color: Colors.error, },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  linkText: { fontSize: 15, fontWeight: "600", color: Colors.textSecondary },
+  linkText: { fontSize: 15, fontFamily: Typography.fontFamily.semiBold, color: Colors.textSecondary },
   addBtn: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: Colors.border, alignSelf: "flex-start" },
-  addText: { fontSize: 15, fontWeight: "700", color: Colors.textPrimary },
+  addText: { fontSize: 15, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
   row: { paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, gap: 6 },
-  rowName: { fontSize: 16, fontWeight: "700", color: Colors.textPrimary },
+  rowName: { fontSize: 16, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
   pill: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  pillText: { fontSize: 12, fontWeight: "600" },
-  reason: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20 },
+  pillText: { fontSize: 12, fontFamily: Typography.fontFamily.semiBold, },
+  reason: { fontSize: 14, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, lineHeight: 20 },
 });

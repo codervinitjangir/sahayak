@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Colors, Spacing } from "../../../constants/theme";
+import { Colors, Spacing, Typography } from "../../../constants/theme";
 import ScreenHero from "../../../components/ui/ScreenHero";
 import Button from "../../../components/ui/Button";
 import { Chip, ErrorState, Skeleton } from "../../../components/ui/kit";
@@ -120,16 +120,16 @@ export default function PartnerServicesScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
   pad: { padding: Spacing.screenHorizontal, paddingBottom: 48 },
-  sub: { fontSize: 15, color: Colors.textSecondary, lineHeight: 21, marginBottom: Spacing.md },
+  sub: { fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, lineHeight: 21, marginBottom: Spacing.md },
   wrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  h2: { fontSize: 18, fontWeight: "700", color: Colors.textPrimary, marginBottom: 8 },
+  h2: { fontSize: 18, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, marginBottom: 8 },
   capCard: { backgroundColor: Colors.surfaceWhite, borderRadius: 20, borderWidth: 1, borderColor: Colors.border, padding: 16 },
   capRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 12 },
   capDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
-  capName: { fontSize: 16, fontWeight: "700", color: Colors.textPrimary },
+  capName: { fontSize: 16, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  pillText: { fontSize: 12, fontWeight: "600" },
+  pillText: { fontSize: 12, fontFamily: Typography.fontFamily.semiBold, },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Colors.success },
-  price: { fontSize: 14, fontWeight: "700", color: Colors.textPrimary },
-  note: { fontSize: 13, color: Colors.textSecondary, marginTop: 12 },
+  price: { fontSize: 14, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
+  note: { fontSize: 13, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 12 },
 });

@@ -9,12 +9,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-} from "react-native";
+  View} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Radius, Spacing, Typography } from "../../../constants/theme";
 import { REPORT_REASONS, type JobMessage, type ReportReason } from "../../../services/api/jobContact";
+import { useDarkStatusBar } from "../../../hooks/useDarkStatusBar";
 
 // ADR-058. Free in-app chat between the owner and the accepted partner.
 // Quick replies cover the messages people send most from the roadside.
@@ -49,6 +49,7 @@ export default function JobChatModal({
   /** ADR-058 amendment: report a message from the other side. */
   onReport?: (messageId: string, reason: ReportReason) => Promise<void>;
 }) {
+  useDarkStatusBar(visible);
   const [reported, setReported] = useState<Set<string>>(() => new Set());
   const askReport = (m: JobMessage) => {
     if (!onReport || m.mine || reported.has(m.id)) return;
@@ -92,7 +93,7 @@ export default function JobChatModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close chat" style={styles.iconBtn}>
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", backgroundColor: Colors.brand700, borderBottomRightRadius: 4 },
   theirs: { alignSelf: "flex-start", backgroundColor: Colors.surfaceWhite, borderWidth: 1, borderColor: Colors.border, borderBottomLeftRadius: 4 },
   body: { fontSize: Typography.fontSize.base, color: Colors.textPrimary, fontFamily: Typography.fontFamily.regular, lineHeight: 21 },
-  time: { marginTop: 4, fontSize: 11, color: Colors.textSecondary, alignSelf: "flex-end" },
+  time: { marginTop: 4, fontSize: 12, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, alignSelf: "flex-end" },
   composer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, backgroundColor: Colors.surfaceWhite, padding: Spacing.sm, gap: Spacing.sm },
   quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   quick: { minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border },

@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: Typography.fontSize.xl, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
-  line: { fontSize: 15, color: Colors.textPrimary },
-  strong: { fontSize: 15, fontWeight: "700", color: "#14532D" },
-  note: { fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 4 },
+  line: { fontSize: 15, fontFamily: Typography.fontFamily.regular, color: Colors.textPrimary },
+  strong: { fontSize: 15, fontFamily: Typography.fontFamily.bold, color: "#14532D" },
+  note: { fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, marginTop: 4 },
 });

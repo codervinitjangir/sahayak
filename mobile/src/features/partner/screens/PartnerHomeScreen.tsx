@@ -43,6 +43,7 @@ import EditProfileModal from "../../account/EditProfileModal";
 import ComingSoonServices from "../../home/ComingSoonServices";
 import { PARTNER_COMING_SOON } from "../../home/comingSoon";
 import { useUnreadCount } from "../../shared/ownerData";
+import { formatPhone } from "../../../utils/formatPhone";
 
 type Nav = NativeStackNavigationProp<PartnerStackParamList, "PartnerHome">;
 type TabKey = "home" | "earnings" | "account";
@@ -63,6 +64,9 @@ function OfferTimer({ offer }: { offer: { offered_at: string; expires_at?: strin
     </Text>
   );
 }
+
+/** How often an on-duty partner asks for new offers. */
+export const OFFER_POLL_MS = 5000;
 
 export default function PartnerHomeScreen() {
   const nav = useNavigation<Nav>();
@@ -105,8 +109,26 @@ export default function PartnerHomeScreen() {
     void saveNavApp(app);
   };
 
+  // One load at a time, and no repeat within a few seconds unless forced:
+  // mount + first focus + app-resume used to fire it two or three times at
+  // once, which queued ~15 requests on the server's small connection pool.
+  const loadInFlight = useRef<Promise<void> | null>(null);
+  const lastLoadAt = useRef(0);
+
   // Five independent reads: one failing degrades only its own card.
-  const load = useCallback(async () => {
+  const load = useCallback((force = false): Promise<void> => {
+    if (loadInFlight.current) return loadInFlight.current;
+    if (!force && Date.now() - lastLoadAt.current < 5000) return Promise.resolve();
+    const p = loadAll().finally(() => {
+      loadInFlight.current = null;
+      lastLoadAt.current = Date.now();
+    });
+    loadInFlight.current = p;
+    return p;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setOnline]);
+
+  const loadAll = async () => {
     const bad: string[] = [];
     const run = async (name: string, fn: () => Promise<void>) => {
       try {
@@ -136,14 +158,16 @@ export default function PartnerHomeScreen() {
     ]);
     setFailed(bad);
     setLoading(false);
-  }, [setOnline]);
+  };
 
   useEffect(() => {
     void load();
   }, [load]);
 
   // Returning from the services screen re-reads the server.
-  useEffect(() => nav.addListener("focus", () => void load()), [nav, load]);
+  // Coming back from another screen (offer, active job, services) re-reads the
+  // server. On first open this joins the mount's load already in flight.
+  useEffect(() => nav.addListener("focus", () => void load(true)), [nav, load]);
 
   // Coming back to the app (from Maps, a call, the launcher) re-reads the
   // server: duty may have changed on another device or from the admin panel.
@@ -183,10 +207,13 @@ export default function PartnerHomeScreen() {
   }, [isOnline]);
 
   // The poll is the only source of offers: nothing local invents one.
+  // Offers expire 60 s after they are made (ADR-032), so a 15 s poll could
+  // eat a quarter of the partner's time before they even see it. 5 s keeps
+  // that delay small; it is one light request, and only while on duty.
   useEffect(() => {
     void fetchOffers();
     if (!isOnline) return;
-    const id = setInterval(fetchOffers, 15000);
+    const id = setInterval(fetchOffers, OFFER_POLL_MS);
     return () => clearInterval(id);
   }, [isOnline, fetchOffers]);
 
@@ -320,7 +347,7 @@ export default function PartnerHomeScreen() {
         <View style={styles.heroAvatar}><Text style={styles.heroAvatarText}>{(user?.name ?? "P").trim().charAt(0).toUpperCase()}</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.dutyTitle} numberOfLines={1}>{user?.name ?? "Service partner"}</Text>
-          {user?.phone ? <Text style={styles.dutySub}>{user.phone}</Text> : null}
+          {user?.phone ? <Text style={styles.dutySub}>{formatPhone(user.phone)}</Text> : null}
           {verification ? (
             <View style={[styles.verChip, { backgroundColor: verified ? "rgba(34,197,94,0.25)" : "rgba(245,158,11,0.25)" }]}>
               <Ionicons name={verified ? "shield-checkmark" : "time-outline"} size={14} color="#fff" />
@@ -345,13 +372,13 @@ export default function PartnerHomeScreen() {
         onSaved={(p) => { if (user && token) setUser({ ...user, name: p.name }, token); }}
       />
 
-      <HeroShell hero={hero} title="Sahayak Partner" left={<LogoMark size={28} />} right={bell} resetKey={tab}>
+      <HeroShell hero={hero} title="Sahayak Partner" left={<LogoMark size={36} />} right={bell} resetKey={tab}>
       <View style={styles.body}>
         {tab === "home" && (
           <HeroScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={false} onRefresh={() => { void load(); void fetchOffers(); }} tintColor={Colors.brand700} />}
+            refreshControl={<RefreshControl refreshing={false} onRefresh={() => { void load(true); void fetchOffers(); }} tintColor={Colors.brand700} />}
           >
             {!verified && verification ? (
               <View style={styles.verifyBanner} accessibilityRole="alert">
@@ -376,7 +403,7 @@ export default function PartnerHomeScreen() {
               </Pressable>
             ) : null}
             {failed.length > 0 ? (
-              <Pressable onPress={() => void load()} accessibilityRole="button" style={styles.errBanner}>
+              <Pressable onPress={() => void load(true)} accessibilityRole="button" style={styles.errBanner}>
                 <Ionicons name="cloud-offline-outline" size={18} color={Colors.error} />
                 <Text style={styles.errText}>Could not load {failed.join(", ")}. Tap to retry.</Text>
               </Pressable>
@@ -471,7 +498,7 @@ export default function PartnerHomeScreen() {
                 </Card>
               </>
             ) : (
-              <ErrorState message="Earnings could not be loaded." onRetry={() => void load()} />
+              <ErrorState message="Earnings could not be loaded." onRetry={() => void load(true)} />
             )}
 
             {/* Performance */}
@@ -518,7 +545,7 @@ export default function PartnerHomeScreen() {
             <View style={styles.grid}>
               {[
                 { icon: "construct-outline", label: "Services", sub: `${services.length - pausedServices.length} of ${services.length} live`, bg: "#DBEAFE", fg: "#1D4ED8", go: () => nav.navigate("PartnerServices") },
-                { icon: "shield-checkmark-outline", label: "Verification", sub: verification ? verification.replace(/_/g, " ") : "Status", bg: "#EDE9FE", fg: "#6D28D9", go: () => nav.navigate("PartnerVerification") },
+                { icon: "shield-checkmark-outline", label: "Verification", sub: verification ? verification.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Status", bg: "#EDE9FE", fg: "#6D28D9", go: () => nav.navigate("PartnerVerification") },
               ].map((a) => (
                 <Pressable key={a.label} onPress={a.go} accessibilityRole="button" accessibilityLabel={`${a.label}, ${a.sub}`} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }]}>
                   <View style={[styles.tileIcon, { backgroundColor: a.bg }]}><Ionicons name={a.icon as any} size={22} color={a.fg} /></View>
@@ -532,8 +559,18 @@ export default function PartnerHomeScreen() {
               <ListRow icon="create-outline" title="Edit name" subtitle={user?.name ?? "Your display name"} onPress={() => setEditNameOpen(true)} />
               <ListRow icon="construct-outline" title="Services & capabilities" subtitle="What you offer, base rates, what is live" onPress={() => nav.navigate("PartnerServices")} />
               <ProfileSwitchRow />
-              <ListRow icon="settings-outline" title="Settings" subtitle="Profile mode, job alerts, navigation app, sign out" onPress={() => nav.navigate("PartnerSettings")} last />
+              <ListRow icon="settings-outline" title="Settings" subtitle="Job alerts, navigation app, help" onPress={() => nav.navigate("PartnerSettings")} last />
             </Card>
+
+            <Pressable
+              onPress={confirmSignOut}
+              accessibilityRole="button"
+              accessibilityLabel="Sign out"
+              style={({ pressed }) => [styles.signOut, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="log-out-outline" size={20} color={Colors.emergency} />
+              <Text style={styles.signOutText}>Sign out</Text>
+            </Pressable>
           </HeroScrollView>
         )}
       </View>
@@ -564,6 +601,8 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 }
 
 const styles = StyleSheet.create({
+  signOut: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceWhite },
+  signOutText: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.semiBold, color: Colors.emergency },
   slotText: { marginTop: 2, fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.semiBold, color: Colors.info },
   root: { flex: 1, backgroundColor: Colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.screenHorizontal, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
@@ -627,7 +666,7 @@ const styles = StyleSheet.create({
   tile: { width: "31.5%", flexGrow: 1, minHeight: 104, backgroundColor: Colors.surfaceWhite, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, padding: Spacing.md, gap: 4 },
   tileIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.brand700Light, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   tileLabel: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },
-  tileSub: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary, textTransform: "capitalize" },
+  tileSub: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.regular, color: Colors.textSecondary },
   stat: { flex: 1, minWidth: 0, backgroundColor: Colors.surfaceWhite, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, paddingVertical: Spacing.base, paddingHorizontal: Spacing.md },
   pausedChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: Colors.warningLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full },
   pausedChipText: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.semiBold, color: Colors.warning },

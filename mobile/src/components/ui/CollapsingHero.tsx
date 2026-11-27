@@ -9,6 +9,7 @@ import {
   View,
   Text,
   StyleSheet,
+  useWindowDimensions,
   type FlatListProps,
   type ScrollViewProps,
   type NativeSyntheticEvent,
@@ -22,8 +23,8 @@ type Ctx = { scrollY: Animated.Value; hero: React.ReactNode };
 const HeroCtx = createContext<Ctx | null>(null);
 
 /** Scroll distance after which the slim bar is fully shown. */
-const SHOW_FROM = 70;
-const SHOW_AT = 130;
+const SHOW_FROM = 2;
+const SHOW_AT = 14;
 
 export function HeroShell({
   hero,
@@ -46,7 +47,7 @@ export function HeroShell({
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const id = scrollY.addListener(({ value }) => setShown(value > SHOW_FROM + 20));
+    const id = scrollY.addListener(({ value }) => setShown(value > SHOW_FROM + 4));
     return () => scrollY.removeListener(id);
   }, [scrollY]);
 
@@ -60,18 +61,19 @@ export function HeroShell({
     <HeroCtx.Provider value={{ scrollY, hero }}>
       <View style={{ flex: 1 }}>
         {children}
+        {/* Solid band behind the clock: page content never scrolls under it. */}
+        <View pointerEvents="none" style={[styles.statusBand, { height: insets.top }]} />
         <Animated.View
           pointerEvents={shown ? "auto" : "none"}
-          style={[styles.mini, { paddingTop: insets.top, opacity }]}
+          style={[styles.mini, { paddingTop: insets.top + 6, opacity }]}
           accessibilityElementsHidden={!shown}
           importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
         >
+          {/* Same layout as the big hero's top row, so the hand-over is seamless. */}
           <View style={styles.miniRow}>
-            <View style={styles.miniBrand}>
-              {left}
-              <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
-            </View>
-            {right ? <HeroIconButton {...right} /> : null}
+            <View style={styles.miniSlot}>{left}</View>
+            <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
+            {right ? <HeroIconButton {...right} /> : <View style={styles.miniSlot} />}
           </View>
         </Animated.View>
       </View>
@@ -92,8 +94,15 @@ function useScrollHandler(onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>
 /** Drop-in ScrollView whose first child is the shell's hero. */
 export function HeroScrollView({ children, contentContainerStyle, onScroll, ...rest }: ScrollViewProps) {
   const { ctx, handler } = useScrollHandler(onScroll ?? undefined);
+  const { height } = useWindowDimensions();
   return (
-    <Animated.ScrollView {...rest} onScroll={handler as any} scrollEventThrottle={16}>
+    <Animated.ScrollView
+      {...rest}
+      onScroll={handler as any}
+      scrollEventThrottle={16}
+      // Short pages still get room to scroll the hero fully away.
+      contentContainerStyle={ctx ? { minHeight: height + SHOW_AT } : undefined}
+    >
       {ctx?.hero}
       <View style={contentContainerStyle}>{children}</View>
     </Animated.ScrollView>
@@ -120,6 +129,7 @@ export function HeroFlatList<T>({ ListHeaderComponent, onScroll, ...rest }: Flat
 }
 
 const styles = StyleSheet.create({
+  statusBand: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: Hero.bg },
   mini: {
     position: "absolute",
     top: 0,
@@ -135,8 +145,8 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
-  miniRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52 },
-  miniBrand: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  miniTitle: { color: "#fff", fontSize: Typography.fontSize.lg, fontFamily: Typography.fontFamily.semiBold },
+  miniRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, paddingBottom: 6 },
+  miniSlot: { width: 44, height: 44, alignItems: "flex-start", justifyContent: "center" },
+  miniTitle: { flex: 1, textAlign: "center", color: "#fff", fontSize: Typography.fontSize["2xl"], fontFamily: Typography.fontFamily.semiBold },
 });
 

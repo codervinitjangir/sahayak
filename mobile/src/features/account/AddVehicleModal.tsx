@@ -1,7 +1,7 @@
 // Add a vehicle in four short steps: bike or car → brand → model → number.
 // Brands and models are suggestions; "Other" lets the owner type anything.
 import React, { useMemo, useState } from "react";
-import { Modal, View, Text, TextInput, Pressable, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { Modal, View, Text, TextInput, Pressable, StyleSheet, ScrollView, KeyboardAvoidingView, Platform} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { vehiclesApi, type MobileVehicle } from "../../services/api/vehicles";
 import { QK } from "../shared/ownerData";
 import { BRANDS, type VehicleKind } from "./vehicleCatalog";
 import BrandLogo from "../../components/brand/BrandLogo";
+import { useDarkStatusBar } from "../../hooks/useDarkStatusBar";
 
 type Step = "type" | "brand" | "model" | "plate";
 const TITLES: Record<Step, string> = { type: "Add a vehicle", brand: "Select brand", model: "Select model", plate: "Add to my garage" };
@@ -26,6 +27,7 @@ export default function AddVehicleModal({
   onClose: () => void;
   onAdded?: (v: MobileVehicle) => void;
 }) {
+  useDarkStatusBar(visible);
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>("type");
@@ -99,7 +101,7 @@ export default function AddVehicleModal({
   );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={back}>
+    <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={back}>
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.backBtn}>
@@ -279,7 +281,7 @@ const styles = StyleSheet.create({
   modelTile: { width: "46%", flexGrow: 1, maxWidth: "48.5%", padding: Spacing.sm, borderRadius: Radius.xl, backgroundColor: Colors.surfaceWhite, borderWidth: 1, borderColor: Colors.border, alignItems: "center", gap: 8 },
   modelArt: { width: "100%", height: 76, borderRadius: Radius.lg, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   modelName: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary, textAlign: "center", paddingBottom: 4 },
-  input: { minHeight: 52, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: Spacing.base, fontSize: 16, backgroundColor: Colors.surfaceWhite, color: Colors.textPrimary },
+  input: { minHeight: 52, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: Spacing.base, fontSize: 16, fontFamily: Typography.fontFamily.regular, backgroundColor: Colors.surfaceWhite, color: Colors.textPrimary },
   selected: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.xl, backgroundColor: Colors.surfaceWhite, borderWidth: 1, borderColor: Colors.border },
   selChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   selChipText: { color: "#15803D", fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.semiBold },

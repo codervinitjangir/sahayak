@@ -57,64 +57,81 @@ export function VehicleCard({ vehicle, count, onPress }: { vehicle?: BackendVehi
 type Slide = { art: ArtName; kicker: string; title: string; body: string; tags?: string[]; onPress?: () => void };
 
 export function HeroCarousel({ slides }: { slides: Slide[] }) {
-  const { width } = useWindowDimensions();
-  const w = width - Spacing.screenHorizontal * 2;
+  // Page width is measured from the real container (not computed), and rounded
+  // to whole pixels, so every page snaps flush: no neighbour peeking in.
+  const [w, setW] = useState(0);
   const ref = useRef<any>(null);
   const [i, setI] = useState(0);
   const [still, setStill] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setStill);
   }, []);
 
+  // Auto-advance, but never while the owner is touching the carousel.
   useEffect(() => {
-    if (still || slides.length < 2) return;
-    const id = setInterval(() => {
-      setI((cur) => {
-        const next = (cur + 1) % slides.length;
-        ref.current?.scrollTo({ x: next * w, animated: true });
-        return next;
-      });
-    }, 4500);
-    return () => clearInterval(id);
-  }, [still, slides.length, w]);
+    if (still || paused || !w || slides.length < 2) return;
+    const id = setTimeout(() => {
+      const next = (i + 1) % slides.length;
+      ref.current?.scrollTo({ x: next * w, animated: true });
+      setI(next);
+    }, 5000);
+    return () => clearTimeout(id);
+  }, [still, paused, w, i, slides.length]);
+
+  const settle = (x: number) => {
+    if (!w) return;
+    const k = Math.max(0, Math.min(slides.length - 1, Math.round(x / w)));
+    setI(k);
+    setPaused(false);
+  };
 
   return (
-    <View>
-      <ScrollView
-        ref={ref}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))}
-        style={{ width: w }}
-      >
-        {slides.map((s) => (
-          <Pressable
-            key={s.title}
-            onPress={s.onPress}
-            disabled={!s.onPress}
-            accessibilityRole={s.onPress ? "button" : "text"}
-            accessibilityLabel={`${s.kicker}. ${s.title}. ${s.body}`}
-            style={[styles.slide, { width: w }]}
-          >
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.kicker}>{s.kicker}</Text>
-              <Text style={styles.title}>{s.title}</Text>
-              <Text style={styles.body} numberOfLines={2}>{s.body}</Text>
-              {s.tags ? (
-                <View style={styles.tags}>
-                  {s.tags.map((t) => (
-                    <Text key={t} style={styles.tag}>{t}</Text>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-            <ServiceArt name={s.art} width={118} height={104} radius={18} />
-          </Pressable>
-        ))}
-      </ScrollView>
-      <View style={styles.dots}>
+    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+      {w > 0 ? (
+        <ScrollView
+          ref={ref}
+          horizontal
+          pagingEnabled
+          snapToInterval={w}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          disableIntervalMomentum
+          showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={() => setPaused(true)}
+          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
+          style={{ width: w }}
+        >
+          {slides.map((s) => (
+            <Pressable
+              key={s.title}
+              onPress={s.onPress}
+              disabled={!s.onPress}
+              accessibilityRole={s.onPress ? "button" : "text"}
+              accessibilityLabel={`${s.kicker}. ${s.title}. ${s.body}`}
+              style={[styles.slide, { width: w }]}
+            >
+              <View style={styles.slideText}>
+                <Text style={styles.kicker} numberOfLines={1}>{s.kicker}</Text>
+                <Text style={styles.title} numberOfLines={2}>{s.title}</Text>
+                <Text style={styles.body} numberOfLines={2}>{s.body}</Text>
+                {s.tags ? (
+                  <View style={styles.tags}>
+                    {s.tags.map((t) => (
+                      <Text key={t} style={styles.tag}>{t}</Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+              <ServiceArt name={s.art} width={104} height={104} radius={18} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={styles.slide} />
+      )}
+      <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {slides.map((s, k) => (
           <View key={s.title} style={[styles.dot, k === i && styles.dotOn]} />
         ))}
@@ -145,12 +162,13 @@ const styles = StyleSheet.create({
   vcardKicker: { color: Hero.textSoft, fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.medium },
   vcardName: { color: "#fff", fontSize: Typography.fontSize.lg, fontFamily: Typography.fontFamily.bold },
   vcardPlate: { alignSelf: "flex-start", color: "#111827", backgroundColor: "#FDE68A", fontSize: 12, fontFamily: Typography.fontFamily.bold, letterSpacing: 1, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 4, overflow: "hidden" },
-  slide: { flexDirection: "row", alignItems: "center", minHeight: 128 },
+  slide: { flexDirection: "row", alignItems: "center", minHeight: 136, overflow: "hidden" },
+  slideText: { flex: 1, paddingRight: 14 },
   kicker: { color: "#86EFAC", fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.semiBold, letterSpacing: 0.6, textTransform: "uppercase" },
-  title: { marginTop: 4, color: "#fff", fontSize: Typography.fontSize["2xl"], fontFamily: Typography.fontFamily.bold, lineHeight: 28 },
+  title: { marginTop: 4, color: "#fff", fontSize: Typography.fontSize.xl, fontFamily: Typography.fontFamily.bold, lineHeight: 26 },
   body: { marginTop: 4, color: Hero.textSoft, fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.regular, lineHeight: 19 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  tag: { color: "#fff", fontSize: 11, fontFamily: Typography.fontFamily.medium, borderWidth: 1, borderColor: Hero.glassBorder, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  tag: { color: "#fff", fontSize: 12, fontFamily: Typography.fontFamily.medium, borderWidth: 1, borderColor: Hero.glassBorder, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.35)" },
   dotOn: { width: 20, backgroundColor: "#fff" },
