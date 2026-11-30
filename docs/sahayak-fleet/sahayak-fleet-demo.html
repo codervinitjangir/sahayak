@@ -1,0 +1,514 @@
+<title>Sahayak Fleet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Urbanist:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
+<style>
+/* Layout: one shared job seen from three desks. Manager console in the centre, driver and mechanic phones either side; tabs below 1080px. */
+:root{
+  --canvas:#EEF0F3; --surface:#FFFFFF; --sunk:#F5F6F8; --ink:#0F172A; --soft:#475569; --line:#D9DEE6;
+  --primary:#111111; --on-primary:#FFFFFF;
+  --good:#15803D; --good-bg:#E9F6EE; --warn:#92400E; --warn-bg:#FEF3DC; --bad:#B91C1C; --bad-bg:#FDECEC;
+  --plate:#F4C430; --plate-ink:#111111; --plate-ev:#1B7F3B; --plate-ev-ink:#FFE45C;
+  --display:'Urbanist','Inter','Noto Sans Devanagari',system-ui,sans-serif;
+  --body:'Inter','Noto Sans Devanagari',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --canvas:#0C0E12; --surface:#161A20; --sunk:#1D222A; --ink:#EDF0F4; --soft:#A3ADBB; --line:#303742;
+  --primary:#F3F5F7; --on-primary:#111111;
+  --good:#6FD593; --good-bg:#12301F; --warn:#F2C067; --warn-bg:#33270F; --bad:#FF9B95; --bad-bg:#3A1817; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --canvas:#0C0E12; --surface:#161A20; --sunk:#1D222A; --ink:#EDF0F4; --soft:#A3ADBB; --line:#303742;
+  --primary:#F3F5F7; --on-primary:#111111;
+  --good:#6FD593; --good-bg:#12301F; --warn:#F2C067; --warn-bg:#33270F; --bad:#FF9B95; --bad-bg:#3A1817; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--canvas);color:var(--ink);font:400 15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.page{max-width:1480px;margin:0 auto;display:grid;gap:16px}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+h1{font:800 26px/1.15 var(--display);letter-spacing:-.01em}
+h2{font:700 19px/1.25 var(--display);text-wrap:balance}
+h3{font:700 16px/1.3 var(--display)}
+.small{font-size:13px}.soft{color:var(--soft)}.num{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn{min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer;text-align:center}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.stack{display:grid;gap:12px;min-width:0}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.head .title{display:grid;gap:4px;min-width:0}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:5px;font-size:13px;font-weight:600;background:var(--sunk);color:var(--soft)}
+.tag.good{background:var(--good-bg);color:var(--good)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.plate{display:inline-block;background:var(--plate);color:var(--plate-ink);font:700 14px/1 var(--body);letter-spacing:.05em;padding:6px 8px;border-radius:4px;border:1.5px solid var(--plate-ink);white-space:nowrap;justify-self:start}
+.plate.ev{background:var(--plate-ev);color:var(--plate-ev-ink);border-color:var(--plate-ev-ink)}
+.guide{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--primary);color:var(--on-primary);padding:12px 16px;border-radius:10px}
+.guide b{font-weight:700}
+.guide .btn{background:transparent;color:inherit;border-color:currentColor}
+.tabs{display:none;gap:6px}
+.tabs button{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-weight:600;cursor:pointer;padding:6px}
+.tabs button[aria-selected="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.turn{display:block;font-size:12px;font-weight:500}
+.desks{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.desk{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.desk.active{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.desk>header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--sunk);flex-wrap:wrap}
+.desk>.in{padding:16px;display:grid;gap:16px}
+.views{display:flex;flex-wrap:wrap;gap:4px 18px;border-bottom:1px solid var(--line)}
+.views button{border:0;background:none;padding:10px 0;min-height:44px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:3px solid transparent}
+.views button[aria-selected="true"]{color:var(--ink);border-color:var(--ink)}
+.ask{border:2px solid var(--ink);border-radius:10px;padding:16px;display:grid;gap:14px}
+.block{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px;min-width:0}
+.note{padding:10px 12px;border-radius:8px;background:var(--sunk)}
+.note.warn{background:var(--warn-bg);color:var(--warn)}.note.bad{background:var(--bad-bg);color:var(--bad)}.note.good{background:var(--good-bg);color:var(--good)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.r,th.r{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.total td{font-weight:700;border-bottom:0}
+.scroll{overflow-x:auto}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.steps li{font-size:12px;color:var(--soft);border-top:4px solid var(--line);padding-top:6px;overflow-wrap:anywhere}
+.steps li.done{border-color:var(--good);color:var(--ink)}.steps li.now{border-color:var(--ink);color:var(--ink);font-weight:700}
+.log li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log li:last-child{border-bottom:0}
+.log time{color:var(--soft);font-variant-numeric:tabular-nums}
+.log li.refused{color:var(--bad)}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px;font-weight:400}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice .btn{min-height:56px}
+.choice .btn[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.code{font:800 40px/1 var(--display);letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.shots figure{display:grid;gap:5px;min-width:0}
+.shots img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block;border:1px solid var(--line)}
+.shot{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.shot .row{flex-wrap:nowrap}
+.shot img{width:64px;height:48px;object-fit:cover;border-radius:5px}
+.file{position:relative;overflow:hidden;display:inline-grid;place-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.linegrid{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:132px minmax(0,1fr) 84px;gap:10px;align-items:center}
+.bar i{display:block;height:18px;background:var(--ink);border-radius:2px;min-width:2px}
+.hash{font:500 13px/1.5 var(--mono);overflow-wrap:anywhere;background:var(--sunk);padding:10px 12px;border-radius:8px}
+.foot{border-top:1px solid var(--line);padding-top:14px;max-width:85ch}
+.mech{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:var(--ink);min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+@media (max-width:1079px){
+  .tabs{display:flex}
+  .desks{grid-template-columns:minmax(0,1fr)}
+  .desk{display:none}.desk.shown{display:block}
+}
+@media (min-width:1080px){.goto{display:none}}
+@media (max-width:520px){.bar{grid-template-columns:118px minmax(0,1fr) 70px}.steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}h1{font-size:23px}}
+@media (prefers-reduced-motion:no-preference){.btn,.desk{transition:border-color .15s,box-shadow .15s}}
+</style>
+
+<div class="page">
+  <header class="head">
+    <div class="title">
+      <h1>Sahayak Fleet</h1>
+      <p class="soft">Your own mechanics. No approval, no work. No proof, no closed bill.</p>
+    </div>
+    <div class="row">
+      <span class="tag warn">Mock-up with sample data</span>
+      <button class="btn" id="b-break" data-act="scene" data-v="breakdown">Start a breakdown</button>
+      <button class="btn" id="b-acc" data-act="scene" data-v="accident">Start an accident</button>
+      <button class="btn" id="b-lang" data-act="lang" aria-label="Change language of the driver and mechanic phones"></button>
+    </div>
+  </header>
+  <div class="guide" id="guide" role="status" aria-live="polite"></div>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Choose whose screen to see"></div>
+  <main class="desks">
+    <section class="desk" id="d-driver" aria-label="Driver's phone"></section>
+    <section class="desk" id="d-manager" aria-label="Fleet manager"></section>
+    <section class="desk" id="d-mechanic" aria-label="Mechanic's link"></section>
+  </main>
+  <footer class="foot small soft">
+    <p>This is a mock-up. Demo Cabs, the people, the plates and every amount are made up. Messages, location and distance are simulated and nothing is sent. Photos you add stay in this browser tab. The approval rules and the file seal (SHA-256) really run here.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const sum=a=>a.reduce((t,x)=>t+(Number(x.amt)||0),0);
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const dm=t=>new Date(t).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+function sha256(str){
+  const K=[],H0=[];let p=2;const fr=x=>((x-Math.floor(x))*4294967296)|0;
+  const prime=n=>{for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+  while(K.length<64){if(prime(p)){if(H0.length<8)H0.push(fr(Math.pow(p,.5)));K.push(fr(Math.pow(p,1/3)))}p++}
+  const by=new TextEncoder().encode(str),l=by.length,N=((l+8>>6)+1)*64,b=new Uint8Array(N);b.set(by);b[l]=128;
+  const dv=new DataView(b.buffer);dv.setUint32(N-8,Math.floor(l/536870912));dv.setUint32(N-4,(l<<3)>>>0);
+  const H=H0.slice(),w=new Int32Array(64),R=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<N;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getInt32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}
+    let[a,c,d,e,f,g,h,k]=H;
+    for(let i=0;i<64;i++){const t1=(k+(R(f,6)^R(f,11)^R(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&c)^(a&d)^(c&d)))|0;k=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=a;a=(t1+t2)|0}
+    [a,c,d,e,f,g,h,k].forEach((x,i)=>H[i]=(H[i]+x)|0);
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+
+/* ---------- sample fleet ---------- */
+const VEH={
+ v1:{plate:"KA 00 AB 1042",model:"Maruti Dzire Tour",driver:"Imran",parts:[{part:"battery",name:"Battery 35Ah",date:"2026-07-11",amt:3250,months:12}]},
+ v2:{plate:"KA 00 CD 2277",model:"Toyota Etios",driver:"Lakshmi",parts:[{part:"tyre",name:"New tyre",date:"2026-03-02",amt:3700,months:6}]},
+ v3:{plate:"KA 00 EF 3310",model:"Maruti Ertiga",driver:"Joseph",parts:[{part:"hose",name:"Radiator hose",date:"2026-09-20",amt:450,months:6}]},
+ v4:{plate:"KA 00 EV 4408",model:"Tata Xpres-T EV",driver:"Anita",ev:true,parts:[]}
+};
+const PROB={
+ start:{en:"Won't start",hi:"गाड़ी स्टार्ट नहीं हो रही",lines:[{name:"Battery 35Ah",amt:3400,part:"battery"},{name:"Fitting",amt:150}],extra:[{name:"Alternator belt",amt:650,part:"belt"},{name:"Labour",amt:200}],why:"Belt is cracked, the new battery will not charge"},
+ tyre:{en:"Flat tyre",hi:"टायर पंक्चर",lines:[{name:"Tubeless puncture repair",amt:200},{name:"Visit",amt:150}],extra:[{name:"New tyre",amt:3900,part:"tyre"}],why:"Side wall is cut, a repair will not hold"},
+ heat:{en:"Overheating",hi:"इंजन गरम हो रहा है",lines:[{name:"Radiator hose",amt:480,part:"hose"},{name:"Coolant 2 litres",amt:620},{name:"Labour",amt:350}],extra:[{name:"Thermostat",amt:900,part:"thermostat"}],why:"Thermostat is stuck closed"},
+ tow:{en:"Needs a tow",hi:"टो चाहिए",lines:[{name:"Flatbed tow, up to 10 km",amt:1800}],extra:[{name:"4 km extra distance",amt:320}],why:"Garage gate closed, went to the second garage"}
+};
+const VISIT=199;
+const SAMPLE=[
+ ["SF-1028","2026-11-02","v3","heat",1250,1250,1250],["SF-1029","2026-11-04","v1","tyre",350,350,350],["SF-1030","2026-11-06","v2","tyre",350,4250,350],
+ ["SF-1031","2026-11-09","v1","start",900,900,900],["SF-1032","2026-11-11","v4","tyre",350,350,350],["SF-1033","2026-11-13","v3","heat",1450,2350,2350],
+ ["SF-1034","2026-11-16","v2","start",1100,1100,1100],["SF-1035","2026-11-18","v2","tyre",350,350,350],["SF-1036","2026-11-20","v4","tow",1800,2120,1800],
+ ["SF-1037","2026-11-23","v3","heat",980,980,980],["SF-1038","2026-11-25","v1","tyre",350,350,350]
+].map(a=>({id:a[0],date:a[1],v:a[2],problem:a[3],est:a[4],asked:a[5],paid:a[6],sample:true}));
+const SHOTS=[["scene","Whole scene","पूरी जगह"],["ours","Damage on our vehicle","हमारी गाड़ी का नुकसान"],["plate","Number plates","नंबर प्लेट"],["road","Road and skid marks","सड़क और टायर के निशान"],["other","Other vehicle or property","दूसरी गाड़ी या संपत्ति"],["licence","Driver's licence","ड्राइविंग लाइसेंस"]];
+
+/* ---------- state ---------- */
+const T0=new Date(2026,10,30,21,40).getTime();
+let S;
+function fresh(){return{lang:S?S.lang:"en",tab:"manager",view:"now",now:T0,seq:1039,acseq:7,job:null,acc:null,closed:SAMPLE.slice(),
+ rules:{limit:500,backup:true},mechs:[{id:"m1",name:"Raju Auto Electric"},{id:"m2",name:"Shafi Motors and Tow",tow:true}],names:{m1:"Raju Auto Electric",m2:"Shafi Motors and Tow"},
+ d:{screen:"home",v:"v1",problem:"start"},m:{far:false,code:"",err:"",lines:null,extra:null,why:"",bill:null},caseFile:null,tamper:false,copied:""}}
+const t=(en,hi)=>S.lang==="hi"?hi:en;
+const tick=n=>{S.now+=n*60000};
+const log=(o,who,text,bad)=>o.log.push({at:S.now,who,text,bad:!!bad});
+const mechName=id=>id==="net"?"Sahayak network partner":(S.names[id]||"");
+const plate=v=>`<span class="plate ${VEH[v].ev?"ev":""}">${esc(VEH[v].plate)}</span>`;
+
+const own=p=>S.mechs.filter(m=>p!=="tow"||m.tow).map(m=>m.id);
+function newJob(v,problem,accId){
+  const q=own(problem);
+  if(S.rules.backup)q.push("net");
+  S.job={id:"SF-"+S.seq++,v,problem,accId:accId||null,stage:"offered",queue:q,at:0,mech:null,code:"4827",log:[],lines:[],asked:0,approved:0,pending:null,rejected:"",photos:{},bill:0};
+  log(S.job,"Driver",`${VEH[v].driver} reported: ${PROB[problem].en}. Location shared.`);
+  S.m={far:false,code:"",err:"",lines:null,extra:null,why:"",bill:null};
+  if(!q.length){S.job.stage="nomech";log(S.job,"System","No mechanic is available.");}
+  else log(S.job,"System",`Sent to ${mechName(q[0])} first.`);
+}
+function approveTotal(j,by){j.approved=sum(j.lines);log(j,by,`Approved ${rs(j.approved)}.`)}
+function checks(j,lines){
+  const out=[];
+  lines.forEach(l=>{if(!l.part)return;
+    VEH[j.v].parts.filter(p=>p.part===l.part).forEach(p=>{
+      const d=new Date(p.date+"T00:00"),end=new Date(d);end.setMonth(end.getMonth()+p.months);
+      const mon=Math.max(0,Math.floor((S.now-d)/2629800000));
+      if(end>S.now)out.push({bad:true,x:`${p.name} was replaced over ${mon} months ago (${d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}) with a ${p.months}-month warranty. Ask about the warranty before you pay again.`});
+      const diff=(Number(l.amt)||0)-p.amt;
+      if(diff>0)out.push({bad:false,x:`${l.name}: ${rs(diff)} more than you paid last time (${rs(p.amt)}).`});
+    })});
+  return out;
+}
+function sealOf(o){return sha256(JSON.stringify(o))}
+function closeJob(j,paid,how){
+  j.stage="closed";j.bill=paid;log(j,"System",how);
+  S.closed=S.closed.concat([{id:j.id,date:new Date(S.now).toLocaleDateString("en-CA"),v:j.v,problem:j.problem,est:j.firstEst||paid,asked:Math.max(j.asked,paid),paid}]);
+  const data={kind:"Job file",id:j.id,vehicle:VEH[j.v].plate,driver:VEH[j.v].driver,problem:PROB[j.problem].en,mechanic:mechName(j.mech),approved:j.approved,lines:j.lines.map(l=>[l.name,Number(l.amt)]),paid,
+    photos:Object.keys(j.photos).map(k=>[k,sha256(j.photos[k])]),timeline:j.log.map(l=>[hm(l.at),l.who,l.text])};
+  j.file={data,seal:sealOf(data),photos:Object.assign({},j.photos)};
+}
+const TASK={care:"medical care",police:"police report",insurer:"insurer notice",hold:"repairs on hold"};
+function accTasks(a){return[].concat(a.hurt?["care"]:[],a.hurt||a.third?["police"]:[],["insurer","hold"])}
+function sealAcc(){
+  const a=S.acc,todo=accTasks(a).filter(k=>!a.tasks[k]).map(k=>TASK[k]);log(a,"Manager",todo.length?`Accident file sealed. Not done yet: ${todo.join(", ")}.`:"Accident file sealed. Every step marked done.");
+  const data={kind:"Accident file",id:a.id,vehicle:VEH[a.v].plate,driver:VEH[a.v].driver,when:dm(a.at)+" "+hm(a.at),place:a.place,injury:a.hurt?"Yes":"No",thirdParty:a.third?"Yes":"No",account:a.what,
+    photos:Object.keys(a.photos).map(k=>[k,sha256(a.photos[k])]),timeline:a.log.map(l=>[hm(l.at),l.who,l.text])};
+  a.file={data,seal:sealOf(data),photos:Object.assign({},a.photos)};S.caseFile="acc";S.view="file";S.tamper=false;
+}
+
+/* ---------- whose turn ---------- */
+function turn(){
+  const a=S.acc,j=S.job;
+  if(a&&!a.sent)return["driver","Driver: finish the accident steps."];
+  if(j&&j.stage!=="closed"){
+    const m=mechName(j.queue[j.at]);
+    return{offered:["mechanic",`${m}: accept or decline the job.`],enroute:["mechanic","Mechanic: enter the driver's start code. Try it from 4 km away first."],
+      inspect:["mechanic",j.photos.before?"Mechanic: send the estimate.":"Mechanic: take the before photo."],approval:["manager",`Manager: decide on ${rs(sum(j.lines))}. No work can start until then.`],
+      work:["mechanic","Mechanic: finish the work, ask for extra work, or try to bill too much."],extra:["manager",`Manager: decide on ${rs(sum(j.pending?j.pending.lines:[]))} of extra work.`],
+      confirm:["driver","Driver: confirm the vehicle is OK."],nomech:["manager","Manager: nobody accepted. Choose what to do."]}[j.stage];
+  }
+  if(a&&!a.file)return["manager","Manager: work through the accident file and seal it."];
+  if(a&&a.file)return["manager","Manager: the accident file is sealed. Test the seal."];
+  if(j&&j.stage==="closed")return["manager","Manager: open the job file and test the seal."];
+  return["driver","Driver: report a breakdown or an accident."];
+}
+
+/* ---------- photos ---------- */
+function sample(label){
+  const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" fill="#59616d"/><rect y="150" width="320" height="90" fill="#3b4048"/><path d="M60 160l22-44q6-12 20-12h104q14 0 20 12l22 44z" fill="#d7dbe1"/><rect x="44" y="150" width="232" height="42" rx="10" fill="#eef0f3"/><circle cx="92" cy="194" r="22" fill="#15181d"/><circle cx="228" cy="194" r="22" fill="#15181d"/><rect x="132" y="168" width="56" height="16" fill="#f4c430"/><text x="12" y="28" font-family="sans-serif" font-size="17" font-weight="700" fill="#fff">SAMPLE: ${esc(label)}</text><text x="12" y="50" font-family="sans-serif" font-size="14" fill="#fff">30 Nov 2026 ${hm(S.now)}</text></svg>`;
+  return"data:image/svg+xml,"+encodeURIComponent(s);
+}
+function photoPick(where,key,label,has){
+  return`<div class="shot"><div class="row between"><b>${esc(label)}</b>${has?`<img src="${has}" alt="Photo: ${esc(label)}">`:""}</div><div class="row">
+  <button class="btn" id="ph-${where}-${key}" data-act="sample" data-where="${where}" data-v="${key}" data-label="${esc(label)}">${has?t("Sample again","फिर नमूना"):t("Use sample","नमूना लें")}</button>
+  <span class="btn file">${t("My photo","मेरी फोटो")}<input type="file" accept="image/*" id="fi-${where}-${key}" data-where="${where}" data-v="${key}" aria-label="${t("Add my photo","मेरी फोटो जोड़ें")}: ${esc(label)}"></span></div></div>`;
+}
+function putPhoto(where,key,url){
+  if(where==="acc"&&S.acc&&!S.acc.sent){S.acc.photos[key]=url}
+  else if(where==="job"&&S.job&&S.job.stage!=="closed"){S.job.photos[key]=url;log(S.job,mechName(S.job.mech),`${key==="before"?"Before":"After"} photo added.`)}
+  tick(1);render();
+}
+
+/* ---------- screens ---------- */
+function driver(){
+  const d=S.d,a=S.acc,j=S.job;let h="";
+  if(a&&!a.sent)h=accWizard(a);
+  else if(j&&j.stage!=="closed"){
+    const st={offered:t("Finding your mechanic","मैकेनिक ढूंढ रहे हैं"),enroute:t("Mechanic is coming","मैकेनिक आ रहा है"),inspect:t("Mechanic is checking the vehicle","मैकेनिक गाड़ी देख रहा है"),
+      approval:t("Waiting for your manager","मैनेजर की मंज़ूरी बाकी है"),work:t("Work has started","काम शुरू हो गया"),extra:t("Waiting for your manager","मैनेजर की मंज़ूरी बाकी है"),confirm:t("Is the vehicle OK?","गाड़ी ठीक है?"),nomech:t("Your manager is finding help","मैनेजर मदद ढूंढ रहे हैं")}[j.stage];
+    h=`<div class="stack">${plate(j.v)}<h2>${st}</h2>`;
+    if(j.mech)h+=`<p>${esc(mechName(j.mech))}</p>`;
+    if(j.stage==="enroute")h+=`<div class="note stack"><span>${t("Start code. Tell it only when the mechanic is in front of you.","स्टार्ट कोड। मैकेनिक सामने आए तभी बताएं।")}</span><span class="code">${j.code}</span></div>`;
+    if(["approval","extra","work"].includes(j.stage))h+=`<p class="note">${t("Do not pay anything to the mechanic. Your company pays.","मैकेनिक को पैसे न दें। कंपनी देगी।")}</p>`;
+    if(j.stage==="confirm")h+=`<button class="btn main wide" id="d-ok" data-act="ok">${t("Yes, it is OK","हाँ, ठीक है")}</button><button class="btn wide" id="d-no" data-act="notok">${t("No, still a problem","नहीं, दिक्कत है")}</button>`;
+    h+=`</div>`;
+  }else if(d.screen==="report"){
+    h=`<div class="stack"><h2>${t("What is the problem?","क्या दिक्कत है?")}</h2>
+    <label class="f" for="d-v">${t("Vehicle","गाड़ी")}<select id="d-v" data-set="v">${Object.keys(VEH).map(k=>`<option value="${k}" ${k===d.v?"selected":""}>${VEH[k].plate} · ${VEH[k].model}</option>`).join("")}</select></label>
+    <div class="choice">${Object.keys(PROB).map(k=>`<button class="btn" id="pr-${k}" aria-pressed="${k===d.problem}" data-act="prob" data-v="${k}">${t(PROB[k].en,PROB[k].hi)}</button>`).join("")}</div>
+    <button class="btn main wide" id="d-send" data-act="send">${t("Get help","मदद बुलाएं")}</button></div>`;
+  }else{
+    h=`<div class="stack">${j&&j.stage==="closed"?`<p class="note good">${t("Last job is closed.","पिछला काम पूरा हुआ।")}</p>`:""}${a&&a.sent?`<p class="note">${t("Accident report sent to your manager.","एक्सीडेंट रिपोर्ट मैनेजर को भेज दी।")}</p>`:""}
+    <h2>${t("What happened?","क्या हुआ?")}</h2><button class="btn main wide" id="d-bd" data-act="report">${t("Breakdown","गाड़ी खराब हुई")}</button>
+    <button class="btn bad wide" id="d-ac" data-act="accident" ${a&&a.sent&&!a.file?"disabled":""}>${t("Accident","एक्सीडेंट")}</button></div>`;
+  }
+  return`<header><h3>${t("Driver's phone","ड्राइवर का फोन")}</h3><span class="small soft">${esc(VEH[(a&&!a.sent?a:j&&j.stage!=="closed"?j:d).v].driver)}</span></header><div class="in">${h}</div>`;
+}
+function accWizard(a){
+  const yn=(k,q,qh)=>`<div class="stack"><h3>${t(q,qh)}</h3><div class="choice"><button class="btn" id="a-${k}-y" aria-pressed="${a[k]===true}" data-act="acc" data-k="${k}" data-v="1">${t("Yes","हाँ")}</button><button class="btn" id="a-${k}-n" aria-pressed="${a[k]===false}" data-act="acc" data-k="${k}" data-v="0">${t("No","नहीं")}</button></div></div>`;
+  if(a.step===1)return`<div class="stack"><h2>${t("Safety first","पहले सुरक्षा")}</h2><p>${t("Switch on hazard lights. Move to a safe place.","हैज़र्ड लाइट जलाएं। सुरक्षित जगह जाएं।")}</p>${yn("hurt","Is anyone hurt?","किसी को चोट लगी?")}
+    ${a.hurt?`<div class="note bad"><b>${t("Call 112 now.","अभी 112 पर कॉल करें।")}</b> ${t("Get the injured person to medical care. The photos can wait.","घायल को इलाज दिलाएं। फोटो बाद में।")}</div>`:""}
+    ${yn("third","Is another person's vehicle or property damaged?","किसी और की गाड़ी या संपत्ति का नुकसान?")}
+    <button class="btn main wide" id="a-next" data-act="accnext" ${a.hurt===null||a.third===null?"disabled":""}>${t("Continue","आगे")}</button></div>`;
+  if(a.step===2){const list=SHOTS.filter(s=>s[0]!=="other"||a.third);const n=list.filter(s=>a.photos[s[0]]).length;
+    return`<div class="stack"><h2>${t("Photos","फोटो")} <span class="num soft">${n}/${list.length}</span></h2><p>${t("Only if it is safe. Take them before the vehicle is moved.","सुरक्षित हो तभी। गाड़ी हटाने से पहले लें।")}</p>
+    <button class="btn wide" id="a-all" data-act="accall">${t("Use samples for all","सबके लिए नमूना")}</button><div>${list.map(s=>photoPick("acc",s[0],t(s[1],s[2]),a.photos[s[0]])).join("")}</div>
+    <button class="btn main wide" id="a-next2" data-act="accnext">${n<list.length?t("Continue without the rest","बाकी के बिना आगे"):t("Continue","आगे")}</button><button class="btn wide" id="a-back2" data-act="accback">${t("Back","वापस")}</button></div>`}
+  return`<div class="stack"><h2>${t("What happened?","क्या हुआ?")}</h2><label class="f" for="a-place">${t("Place","जगह")}<input type="text" id="a-place" data-acc="place" value="${esc(a.place)}"></label>
+  <label class="f" for="a-what">${t("In your own words","अपने शब्दों में")}<textarea id="a-what" data-acc="what" rows="4">${esc(a.what)}</textarea></label>
+  <button class="btn main wide" id="a-send" data-act="accsend">${t("Send to manager","मैनेजर को भेजें")}</button><button class="btn wide" id="a-back3" data-act="accback">${t("Back","वापस")}</button></div>`;
+}
+
+function mechanic(){
+  const j=S.job,m=S.m;let h="",who="";
+  if(!j||j.stage==="closed"||j.stage==="nomech"){h=`<div class="stack"><h2>${t("No job right now","अभी कोई काम नहीं")}</h2><p class="soft">${t("The job opens from a link. There is no app to install.","काम लिंक से खुलता है। ऐप की ज़रूरत नहीं।")}</p></div>`}
+  else{
+    who=mechName(j.mech||j.queue[j.at]);const err=m.err?`<p class="note bad" role="alert">${esc(m.err)}</p>`:"";
+    const top=`<div class="row between">${plate(j.v)}<span class="small soft">${j.id}</span></div><p>${esc(VEH[j.v].model)} · <b>${t(PROB[j.problem].en,PROB[j.problem].hi)}</b></p>`;
+    if(j.stage==="offered")h=`<div class="stack">${top}<h2>${t("New job, 3.2 km away","नया काम, 3.2 किमी दूर")}</h2><p>${t("Visit charge","विज़िट चार्ज")}: <b>${rs(VISIT)}</b> ${t("if the repair is not approved.","अगर काम मंज़ूर न हो।")}</p>
+      <button class="btn main wide" id="m-acc" data-act="accept">${t("Accept","स्वीकार करें")}</button><button class="btn wide" id="m-dec" data-act="decline">${t("I am busy","मैं व्यस्त हूँ")}</button></div>`;
+    else if(j.stage==="enroute")h=`<div class="stack">${top}<h2>${t("Enter the start code","स्टार्ट कोड डालें")}</h2>
+      <fieldset class="stack" style="border:0;padding:0;margin:0"><legend class="small soft" style="padding:0 0 6px">${t("Demo: where are you?","डेमो: आप कहाँ हैं?")}</legend><div class="choice"><button class="btn" id="m-near" aria-pressed="${!m.far}" data-act="far" data-v="0">60 m</button><button class="btn" id="m-far" aria-pressed="${m.far}" data-act="far" data-v="1">4.2 km</button></div></fieldset>
+      <label class="f" for="m-code">${t("Code from the driver","ड्राइवर से कोड")} (${j.code})<input type="text" id="m-code" inputmode="numeric" maxlength="4" data-m="code" value="${esc(m.code)}" autocomplete="off"></label>${err}
+      <button class="btn main wide" id="m-start" data-act="start">${t("Start checking the vehicle","गाड़ी देखना शुरू करें")}</button></div>`;
+    else if(j.stage==="inspect"){const ls=m.lines;
+      h=`<div class="stack">${top}${j.rejected?`<p class="note warn">${esc(t("Manager did not approve. Send a lower estimate.","मैनेजर ने मंज़ूर नहीं किया। कम एस्टीमेट भेजें।"))}</p>`:""}<h2>${t("Before photo and estimate","पहले की फोटो और एस्टीमेट")}</h2>${photoPick("job","before",t("Before photo","पहले की फोटो"),j.photos.before)}
+      ${ls.map((l,i)=>`<div class="linegrid"><span>${esc(l.name)}</span><input type="number" min="0" id="l-${i}" data-line="${i}" value="${l.amt}" aria-label="${esc(l.name)} amount"></div>`).join("")}
+      <p class="row between"><b>${t("Total","कुल")}</b><b class="num" id="m-total">${rs(sum(ls))}</b></p>${err}<button class="btn main wide" id="m-est" data-act="estimate">${t("Send to manager","मैनेजर को भेजें")}</button></div>`}
+    else if(j.stage==="approval"||j.stage==="extra")h=`<div class="stack">${top}<h2>${t("Wait. Do not start this work.","रुकिए। यह काम शुरू न करें।")}</h2><p class="note warn">${t("The manager has not approved","मैनेजर ने मंज़ूर नहीं किया")}: <b>${rs(sum(j.stage==="extra"?j.pending.lines:j.lines))}</b></p></div>`;
+    else if(j.stage==="work"){
+      h=`<div class="stack">${top}<p class="note good">${t("Approved amount","मंज़ूर रकम")}: <b>${rs(j.approved)}</b></p>${j.rejected?`<p class="note warn">${t("Extra work was not approved.","अतिरिक्त काम मंज़ूर नहीं हुआ।")}</p>`:""}`;
+      if(m.extra)h+=`<h2>${t("Ask for extra work","अतिरिक्त काम")}</h2>${m.extra.map((l,i)=>`<div class="linegrid"><span>${esc(l.name)}</span><input type="number" min="0" id="x-${i}" data-xline="${i}" value="${l.amt}" aria-label="${esc(l.name)} amount"></div>`).join("")}<label class="f" for="m-why">${t("Reason","कारण")}<input type="text" id="m-why" data-m="why" value="${esc(m.why)}"></label>${err}<button class="btn main wide" id="m-xs" data-act="extrasend">${t("Send to manager","मैनेजर को भेजें")}</button><button class="btn wide" id="m-xc" data-act="extracancel">${t("Back","वापस")}</button>`;
+      else h+=`<h2>${t("Finish the job","काम पूरा करें")}</h2>${photoPick("job","after",t("After photo","बाद की फोटो"),j.photos.after)}<label class="f" for="m-bill">${t("Final bill","अंतिम बिल")}<input type="number" min="0" id="m-bill" data-m="bill" value="${m.bill==null?j.approved:m.bill}"></label>${err}<button class="btn main wide" id="m-fin" data-act="finish">${t("Finish","पूरा हुआ")}</button>
+        <button class="btn wide" id="m-ex" data-act="extra">${t("Ask for extra work","अतिरिक्त काम माँगें")}</button><button class="btn wide" id="m-over" data-act="overbill">${t("Demo: bill","डेमो: बिल")} ${rs(j.approved+800)}</button>`;
+      h+=`</div>`}
+    else if(j.stage==="confirm")h=`<div class="stack">${top}<h2>${t("Driver is checking","ड्राइवर जाँच रहा है")}</h2><p>${t("Bill","बिल")}: <b>${rs(j.bill)}</b></p></div>`;
+  }
+  return`<header><h3>${t("Mechanic's link","मैकेनिक का लिंक")}</h3><span class="small soft">${esc(who)}</span></header><div class="in">${h}</div>`;
+}
+
+function lineTable(lines){return`<div class="scroll"><table><thead><tr><th scope="col">Item</th><th scope="col" class="r">Amount</th></tr></thead><tbody>${lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="r">${rs(l.amt)}</td></tr>`).join("")}<tr class="total"><td>Total</td><td class="r">${rs(sum(lines))}</td></tr></tbody></table></div>`}
+function logList(l){return`<ol class="log">${l.slice().reverse().map(x=>`<li class="${x.bad?"refused":""}"><time>${hm(x.at)}</time><span><b>${esc(x.who)}:</b> ${esc(x.text)}</span></li>`).join("")}</ol>`}
+function manager(){
+  const v=S.view,views=[["now","Now"],["month","November"],["rules","Rules and mechanics"]];
+  if(S.caseFile)views.push(["file","File"]);
+  const body=v==="month"?month():v==="rules"?rules():v==="file"?file():nowView();
+  return`<header><h3>Fleet manager · Demo Cabs</h3><span class="small soft num">${dm(S.now)}, ${hm(S.now)}</span></header><div class="in"><div class="views" role="tablist" aria-label="Manager pages">${views.map(x=>`<button role="tab" id="vw-${x[0]}" aria-selected="${v===x[0]}" data-act="view" data-v="${x[0]}">${x[1]}</button>`).join("")}</div>${body}</div>`;
+}
+function nowView(){
+  const j=S.job,a=S.acc;let h="";
+  if(j&&(j.stage==="approval"||j.stage==="extra")){
+    const x=j.stage==="extra",lines=x?j.pending.lines:j.lines,c=checks(j,lines);
+    h+=`<section class="ask" aria-label="Needs your decision"><div class="row between"><h2>${x?"Extra work":"Estimate"}: ${rs(sum(lines))}</h2><span class="tag warn">Needs your decision</span></div>
+    <div class="row">${plate(j.v)}<span>${esc(VEH[j.v].model)}, ${esc(VEH[j.v].driver)} driving. ${esc(PROB[j.problem].en)}.</span></div>
+    ${x?`<p><b>Reason:</b> ${esc(j.pending.why)}. Already approved: ${rs(j.approved)}. New total would be ${rs(j.approved+sum(lines))}.</p>`:""}
+    ${c.map(k=>`<p class="note ${k.bad?"bad":"warn"}"><b>${k.bad?"Check warranty.":"Price check."}</b> ${esc(k.x)}</p>`).join("")}
+    ${lineTable(lines)}<div class="row small soft">From ${esc(mechName(j.mech))}${j.mech==="net"?" (backup)":" (your mechanic)"}</div>
+    <div class="row"><button class="btn main" id="mg-ap" data-act="approve">Approve ${rs(sum(lines))}</button><button class="btn" id="mg-rj" data-act="reject">${x?"Do not approve":"Ask for a lower price"}</button>${x?"":`<button class="btn" id="mg-vs" data-act="visit">Close with ${rs(VISIT)} visit charge</button>`}</div></section>`;
+  }
+  if(a&&a.sent)h+=accCard(a);
+  if(j){
+    const order=["offered","enroute","inspect","approval","work","confirm"],cur=j.stage==="extra"?4:j.stage==="nomech"?0:j.stage==="closed"?6:order.indexOf(j.stage);
+    h+=`<section class="stack" aria-label="Current job"><div class="row between"><div class="row">${plate(j.v)}<h2>${esc(PROB[j.problem].en)}</h2></div><span class="tag ${j.stage==="closed"?"good":""}">${j.stage==="closed"?"Closed":"Open"} · ${j.id}</span></div>
+    <ol class="steps">${["Reported","Accepted","Arrived","Approved","Fixed","Confirmed"].map((s,i)=>`<li class="${i<cur?"done":i===cur?"now":""}">${s}</li>`).join("")}</ol>`;
+    if(j.stage==="nomech")h+=`<div class="note bad stack"><span>Nobody accepted this job.</span><div class="row"><button class="btn" id="mg-re" data-act="retry">Ask my mechanics again</button>${j.queue.includes("net")?"":`<button class="btn main" id="mg-net" data-act="usenet">Use the Sahayak network</button>`}</div></div>`;
+    if(j.stage==="closed")h+=`<div class="row"><button class="btn main" id="mg-file" data-act="openfile" data-v="job">Open the job file</button><span class="soft">Paid ${rs(j.bill)}. Asked for ${rs(Math.max(j.asked,j.bill))}.</span></div>`;
+    h+=`<div class="block"><h3>What happened, in order</h3>${logList(j.log)}</div></section>`;
+  }
+  if(!j&&!(a&&a.sent))h+=`<p class="note">No vehicle is stopped right now. Start a breakdown or an accident from the driver's phone.</p>`;
+  return h;
+}
+function accCard(a){
+  const need=a.hurt||a.third,left=a.at+86400000-S.now,tk=a.tasks;
+  const li=(k,title,detail)=>`<div class="mech"><div style="min-width:0;flex:1 1 220px"><b>${title}</b><p class="small soft">${detail}</p></div><button class="btn" id="tk-${k}" data-act="task" data-v="${k}" aria-pressed="${!!tk[k]}" ${a.file?"disabled":""}>${tk[k]?"Done ✓":"Mark done"}</button></div>`;
+  const have=Object.keys(a.photos).length;
+  let h=`<section class="ask" aria-label="Accident"><div class="row between"><h2>Accident ${a.id}</h2><span class="tag ${a.file?"good":"bad"}">${a.file?"Sealed":"Open"}</span></div><div class="row">${plate(a.v)}<span>${esc(VEH[a.v].driver)}, ${dm(a.at)} ${hm(a.at)}, ${esc(a.place)}</span></div>
+  <div class="row"><span class="tag ${a.hurt?"bad":"good"}">${a.hurt?"Someone is hurt":"Nobody hurt"}</span><span class="tag ${a.third?"warn":"good"}">${a.third?"Third-party damage":"No third-party damage"}</span><span class="tag">${have} photos</span></div><p>${esc(a.what)}</p>
+  <div>${a.hurt?li("care","Confirm the injured person has medical care","Call the driver. Emergency number 112."):""}
+  ${need?li("police",`Report to the police <span class="tag ${left<21600000?"bad":"warn"}">${Math.max(0,Math.floor(left/3600000))} h left</span>`,"The Motor Vehicles Act (section 134) is reported to set a 24-hour limit after injury or third-party damage. Exact wording to be confirmed."):""}
+  ${li("insurer","Tell the insurer in writing","Use the notice below. Send it yourself.")}${li("hold","Hold repairs until the insurer has inspected","Tell the garage not to open or repair the vehicle yet.")}</div>
+  <label class="f" for="notice">Notice for the insurer<textarea id="notice" rows="7" readonly>${esc(notice(a))}</textarea></label>
+  <div class="row"><button class="btn" id="cp" data-act="copy">Copy notice</button><span class="small soft" role="status">${esc(S.copied)}</span></div>
+  <div class="row">`;
+  const open=S.job&&S.job.stage!=="closed";
+  if(!a.file){h+=`${a.towed?"":`<button class="btn" id="tow" data-act="tow" ${open?"disabled":""}>Send a tow truck</button>`}<button class="btn main" id="seal" data-act="seal">Seal the accident file</button>`}
+  else h+=`<button class="btn main" id="afile" data-act="openfile" data-v="acc">Open the accident file</button>`;
+  return h+`</div></section>`;
+}
+function notice(a){const x=VEH[a.v];return`Accident notice\nPolicy number and period: [add from your policy]\nVehicle: ${x.plate}\nDate and time: ${dm(a.at)} 2026, ${hm(a.at)}\nPlace: ${a.place}\nPersons injured or killed: ${a.hurt?"Yes [add details]":"None reported"}\nThird-party damage: ${a.third?"Yes [add details]":"None reported"}\nDriver: ${x.driver}, licence no. [add]\nAccount: ${a.what}`}
+function month(){
+  const c=S.closed,tot=c.reduce((x,j)=>x+j.paid,0),blocked=c.reduce((x,j)=>x+Math.max(0,j.asked-j.paid),0),by={};
+  Object.keys(VEH).forEach(k=>by[k]=c.filter(j=>j.v===k).reduce((x,j)=>x+j.paid,0));
+  const max=Math.max(...Object.values(by),1),rep=[];
+  Object.keys(VEH).forEach(v=>Object.keys(PROB).forEach(p=>{const n=c.filter(j=>j.v===v&&j.problem===p).length;if(n>=3)rep.push([v,p,n])}));
+  return`<section class="stack"><h2>${rs(tot)} on ${c.length} jobs</h2><p>Highest amounts asked: ${rs(tot+blocked)}. You paid ${rs(tot)}. <b>${rs(blocked)}</b> was asked for and never paid.</p><p class="small soft">Sample figures, plus any job you close in this demo.</p>
+  ${rep.map(r=>`<p class="note warn row">${plate(r[0])}<span><b>${esc(PROB[r[1]].en)}</b> ${r[2]} times this month. Find the cause before paying for it again.</span></p>`).join("")}</section>
+  <section class="block"><h3>Cost by vehicle</h3><div class="bars">${Object.keys(by).sort((a,b)=>by[b]-by[a]).map(k=>`<div class="bar">${plate(k)}<span><i style="width:${(by[k]/max*100).toFixed(1)}%"></i></span><span class="num" style="text-align:right">${rs(by[k])}</span></div>`).join("")}</div></section>
+  <section class="block"><h3>Every job</h3><div class="scroll"><table><thead><tr><th scope="col">Job</th><th scope="col">Date</th><th scope="col">Vehicle</th><th scope="col">Problem</th><th scope="col" class="r">Asked</th><th scope="col" class="r" style="padding-left:14px">Paid</th></tr></thead><tbody>${c.slice().reverse().map(j=>`<tr><td>${j.id}</td><td>${dm(j.date+"T00:00")}</td><td style="white-space:nowrap">${VEH[j.v].plate}</td><td>${esc(PROB[j.problem].en)}</td><td class="r">${rs(j.asked)}</td><td class="r" style="padding-left:14px">${rs(j.paid)}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+function rules(){
+  return`<section class="stack"><h2>When should we ask you?</h2><label class="f" for="lim">Estimates up to <span id="limv">${rs(S.rules.limit)}</span> are approved without asking<input type="range" id="lim" min="0" max="3000" step="100" value="${S.rules.limit}"></label>
+  <label class="check" for="bk"><input type="checkbox" id="bk" ${S.rules.backup?"checked":""}> Use the Sahayak network if none of my mechanics accept</label><p class="small soft">Changes apply to the next job. Extra work always needs your decision.</p></section>
+  <section class="block"><h3>Your mechanics, in the order they are asked</h3><div>${S.mechs.map((m,i)=>`<div class="mech"><span>${i+1}. ${esc(m.name)}${m.tow?` <span class="tag">Tow truck</span>`:""}</span><span class="row"><button class="btn" id="up-${m.id}" data-act="up" data-v="${i}" ${i===0?"disabled":""} aria-label="Move ${esc(m.name)} up">Move up</button><button class="btn" id="rm-${m.id}" data-act="rm" data-v="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></span></div>`).join("")||`<p class="soft">No mechanics yet. Add the first one below.</p>`}</div>
+  <form class="row" id="addm"><label class="f" for="newm" style="flex:1 1 180px">Add a mechanic<input type="text" id="newm" maxlength="40" placeholder="Name" required></label><label class="check" for="newt" style="align-self:end"><input type="checkbox" id="newt"> Has a tow truck</label><button class="btn main" style="align-self:end" id="addb">Add</button></form><p class="small soft">Tow jobs go only to mechanics with a tow truck. In the product, mechanics get a job link on their phone.</p></section>`;
+}
+function file(){
+  const f=S.caseFile==="acc"?(S.acc&&S.acc.file):(S.job&&S.job.file);if(!f)return`<p class="note">Nothing is sealed yet.</p>`;
+  const d=JSON.parse(JSON.stringify(f.data));
+  if(S.tamper){if(d.paid!=null)d.paid+=1;else d.account+="."}
+  const now=sealOf(d),ok=now===f.seal;
+  const pair=(k,v)=>`<tr><th scope="row">${k}</th><td>${esc(v)}</td></tr>`;
+  return`<section class="stack"><div class="row between"><h2>${d.kind} ${d.id}</h2><span class="tag ${ok?"good":"bad"}">${ok?"Seal matches":"Seal broken"}</span></div>
+  <div class="scroll"><table><tbody>${pair("Vehicle",d.vehicle)}${pair("Driver",d.driver)}${d.kind==="Job file"?pair("Problem",d.problem)+pair("Mechanic",d.mechanic)+pair("Approved",rs(d.approved))+pair("Paid",rs(d.paid)):pair("When",d.when)+pair("Place",d.place)+pair("Injury",d.injury)+pair("Third-party damage",d.thirdParty)+pair("Account",d.account)}</tbody></table></div>
+  ${Object.keys(f.photos).length?`<div class="shots">${Object.keys(f.photos).map(k=>`<figure><img src="${f.photos[k]}" alt="Photo: ${esc(k)}"><figcaption class="small soft">${esc(k)}</figcaption></figure>`).join("")}</div>`:`<p class="soft">No photos in this file.</p>`}</section>
+  <section class="block"><h3>Test the seal</h3><p>The seal is a fingerprint of this file, saved when it was closed. Change one character and it no longer matches.</p>
+  <p class="small soft">Saved seal</p><p class="hash">${f.seal}</p><p class="small soft">Seal of the file now</p><p class="hash">${now}</p>
+  <div class="row"><button class="btn ${S.tamper?"main":"bad"}" id="tam" data-act="tamper">${S.tamper?"Undo the change":d.paid!=null?"Change the bill by ₹1":"Change the account by one character"}</button></div></section>
+  <section class="block"><h3>Timeline</h3><ol class="log">${d.timeline.map(x=>`<li><time>${x[0]}</time><span><b>${esc(x[1])}:</b> ${esc(x[2])}</span></li>`).join("")}</ol></section>`;
+}
+
+/* ---------- actions ---------- */
+const num=v=>Math.max(0,Math.round(Number(v)||0));
+const A={
+ scene(e){const l=S.lang;S=fresh();S.lang=l;S.tab="driver";if(e.v==="accident")A.accident();else S.d.screen="report"},
+ lang(){S.lang=S.lang==="en"?"hi":"en"},
+ tab(e){S.tab=e.v},view(e){S.view=e.v},
+ report(){S.d.screen="report"},prob(e){S.d.problem=e.v},
+ send(){if(S.job&&S.job.stage!=="closed")return;newJob(S.d.v,S.d.problem);S.d.screen="home";S.view="now"},
+ accident(){S.acc={id:"AC-"+S.acseq++,v:S.d.v,step:1,hurt:null,third:null,photos:{},place:"Outer Ring Road, near Marathahalli bridge",what:"A car braked in front of me. I braked and touched its rear bumper at low speed.",sent:false,tasks:{},log:[],at:S.now,file:null};S.caseFile=S.caseFile==="acc"?null:S.caseFile;if(S.view==="file")S.view="now"},
+ acc(e){S.acc[e.k]=e.v==="1"},
+ accnext(){S.acc.step++;tick(2)},
+ accback(){S.acc.step--},
+ accall(){SHOTS.forEach(s=>{if((s[0]!=="other"||S.acc.third)&&!S.acc.photos[s[0]])S.acc.photos[s[0]]=sample(s[1])});tick(3)},
+ accsend(){const a=S.acc;a.sent=true;tick(1);log(a,"Driver",`Accident reported with ${Object.keys(a.photos).length} photos.`);S.view="now"},
+ task(e){const a=S.acc;a.tasks[e.v]=!a.tasks[e.v];tick(4);const n=TASK[e.v];log(a,"Manager",(a.tasks[e.v]?"Marked done: ":"Reopened: ")+n+".")},
+ tow(){const a=S.acc;a.towed=true;log(a,"Manager","Tow truck requested.");newJob(a.v,"tow",a.id)},
+ seal(){sealAcc()},
+ accept(){const j=S.job;j.mech=j.queue[j.at];j.stage="enroute";tick(2);log(j,mechName(j.mech),"Accepted the job.")},
+ decline(){const j=S.job,n=mechName(j.queue[j.at]);tick(1);log(j,n,"Busy, declined.");j.at++;if(j.at>=j.queue.length){j.stage="nomech";log(j,"System","Nobody left to ask.",true)}else log(j,"System",`Sent to ${mechName(j.queue[j.at])}${j.queue[j.at]==="net"?" (backup)":""}.`)},
+ retry(){const j=S.job;j.queue=own(j.problem).concat(j.queue.includes("net")?["net"]:[]);j.at=0;if(j.queue.length){j.stage="offered";log(j,"Manager",`Asked again, ${mechName(j.queue[0])} first.`)}},
+ usenet(){const j=S.job;j.queue=j.queue.concat(["net"]);j.at=j.queue.length-1;j.stage="offered";log(j,"Manager","Sent to the Sahayak network.")},
+ far(e){S.m.far=e.v==="1";S.m.err=""},
+ start(){const j=S.job,m=S.m;
+  if(m.code!==j.code){m.err=t("That code is not right. Ask the driver for the 4-digit code.","कोड गलत है। ड्राइवर से 4 अंकों का कोड लें।");return}
+  if(m.far){m.err=t("Refused. You are 4.2 km from the vehicle. The code works only within 1 km.","मना। आप गाड़ी से 4.2 किमी दूर हैं। कोड 1 किमी के अंदर ही चलेगा।");tick(1);log(j,"System",`Start refused: ${mechName(j.mech)} was 4.2 km from the vehicle.`,true);return}
+  m.err="";tick(14);j.stage="inspect";m.lines=PROB[j.problem].lines.map(l=>Object.assign({},l));log(j,mechName(j.mech),"Arrived. Start code correct, 60 m from the vehicle.")},
+ estimate(){const j=S.job,m=S.m;
+  if(!j.photos.before){m.err=t("Take the before photo first.","पहले फोटो लें।");return}
+  if(sum(m.lines)<=0){m.err=t("Enter the price.","कीमत डालें।");return}
+  m.err="";j.rejected="";tick(5);j.lines=m.lines.map(l=>Object.assign({},l));const tot=sum(j.lines);if(!j.firstEst)j.firstEst=tot;j.asked=Math.max(j.asked,tot);log(j,mechName(j.mech),`Estimate ${rs(tot)}.`);
+  if(tot<=S.rules.limit){approveTotal(j,"Your rule");j.stage="work"}else{j.stage="approval";S.view="now"}},
+ approve(){const j=S.job;tick(3);
+  if(j.stage==="extra"){j.lines=j.lines.concat(j.pending.lines);j.approved+=sum(j.pending.lines);log(j,"Manager",`Approved extra work. New approved total ${rs(j.approved)}.`);j.pending=null;S.m.bill=null}
+  else approveTotal(j,"Manager");
+  j.rejected="";j.stage="work";S.m.err=""},
+ reject(){const j=S.job;tick(3);j.rejected="1";
+  if(j.stage==="extra"){log(j,"Manager",`Did not approve extra work of ${rs(sum(j.pending.lines))}.`);j.pending=null;j.stage="work"}
+  else{log(j,"Manager",`Did not approve ${rs(sum(j.lines))}. Asked for a lower price.`);j.lines=[];j.stage="inspect"}},
+ visit(){const j=S.job;tick(2);j.lines=[{name:"Visit charge",amt:VISIT}];j.approved=VISIT;log(j,"Manager",`Closed with ${rs(VISIT)} visit charge.`);closeJob(j,VISIT,"Job closed without repair and sealed.")},
+ extra(){const j=S.job;S.m.extra=PROB[j.problem].extra.map(l=>Object.assign({},l));S.m.why=PROB[j.problem].why;S.m.err=""},
+ extracancel(){S.m.extra=null;S.m.err=""},
+ extrasend(){const j=S.job,m=S.m;
+  if(!m.why.trim()||sum(m.extra)<=0){m.err=t("Give a price and a reason.","कीमत और कारण दें।");return}
+  tick(6);j.pending={lines:m.extra,why:m.why.trim()};j.asked=Math.max(j.asked,j.approved+sum(m.extra));log(j,mechName(j.mech),`Asked for ${rs(sum(m.extra))} extra. ${m.why.trim()}.`);m.extra=null;m.err="";j.rejected="";j.stage="extra";S.view="now"},
+ overbill(){S.m.bill=S.job.approved+800;if(!S.job.photos.after)S.job.photos.after=sample("After photo");A.finish()},
+ finish(){const j=S.job,m=S.m,b=num(m.bill==null?j.approved:m.bill);
+  if(b>j.approved){m.err=t(`Refused. ${rs(b)} is above the approved ${rs(j.approved)}. Ask for extra work first.`,`मना। ${rs(b)} मंज़ूर रकम ${rs(j.approved)} से ज़्यादा है। पहले मंज़ूरी लें।`);tick(1);j.asked=Math.max(j.asked,b);log(j,"System",`Bill of ${rs(b)} refused. Approved amount is ${rs(j.approved)}.`,true);m.bill=null;return}
+  if(b<=0){m.err=t("Enter the final bill.","अंतिम बिल डालें।");return}
+  if(!j.photos.after){m.err=t("Take the after photo first.","पहले बाद की फोटो लें।");return}
+  m.err="";tick(25);j.bill=b;j.stage="confirm";log(j,mechName(j.mech),`Work finished. Bill ${rs(b)}.`)},
+ ok(){const j=S.job;tick(2);log(j,"Driver","Vehicle is OK.");closeJob(j,j.bill,`Job closed at ${rs(j.bill)} and sealed.`);S.view="now"},
+ notok(){const j=S.job;tick(2);log(j,"Driver","Still a problem. Sent back to the mechanic.");delete j.photos.after;S.m.bill=null;j.stage="work"},
+ openfile(e){S.caseFile=e.v;S.view="file";S.tamper=false},
+ tamper(){S.tamper=!S.tamper},
+ up(e){const i=+e.v,m=S.mechs;[m[i-1],m[i]]=[m[i],m[i-1]]},
+ rm(e){S.mechs.splice(+e.v,1)},
+ sample(e){putPhoto(e.where,e.v,sample(e.label))},
+ copy(){const n=document.getElementById("notice"),done=x=>{S.copied=x;render()};const sel=()=>{n.focus();n.select();S.copied="Text selected. Copy it with your keyboard.";const s=document.querySelector("#cp+span");if(s)s.textContent=S.copied};
+  try{navigator.clipboard.writeText(n.value).then(()=>done("Copied."),sel)}catch(x){sel()}}
+};
+function act(name,data){A[name](data||{})}
+
+/* ---------- render ---------- */
+function render(){
+  const ae=document.activeElement,id=ae&&ae.id,pos=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null;
+  const tn=turn();
+  document.getElementById("b-lang").textContent=S.lang==="en"?"हिन्दी":"English";
+  document.getElementById("guide").innerHTML=`<span><b>Next.</b> ${esc(tn[1])}</span>${S.tab!==tn[0]?`<button class="btn goto" id="g-go" data-act="tab" data-v="${tn[0]}">Go to ${tn[0]}</button>`:""}`;
+  document.getElementById("tabs").innerHTML=[["driver","Driver"],["manager","Manager"],["mechanic","Mechanic"]].map(x=>`<button role="tab" id="tb-${x[0]}" aria-selected="${S.tab===x[0]}" data-act="tab" data-v="${x[0]}">${x[1]}${tn[0]===x[0]?`<span class="turn">Next step</span>`:""}</button>`).join("");
+  [["driver",driver],["manager",manager],["mechanic",mechanic]].forEach(x=>{const el=document.getElementById("d-"+x[0]);el.innerHTML=x[1]();el.lang=x[0]==="manager"?"en":S.lang;el.classList.toggle("shown",S.tab===x[0]);el.classList.toggle("active",tn[0]===x[0])});
+  if(id){const n=document.getElementById(id);if(n&&n!==document.activeElement){n.focus({preventScroll:true});if(pos!=null&&/^(text|textarea)$/.test(n.type)){try{n.setSelectionRange(pos,pos)}catch(x){}}}}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const n=b.dataset.act;act(n,b.dataset);render()});
+document.addEventListener("input",e=>{const x=e.target,d=x.dataset;
+  if(d.m==="code")S.m.code=x.value.replace(/\D/g,"");else if(d.m==="why")S.m.why=x.value;else if(d.m==="bill")S.m.bill=x.value;
+  else if(d.acc)S.acc[d.acc]=x.value;
+  else if(d.line!=null){S.m.lines[+d.line].amt=num(x.value);document.getElementById("m-total").textContent=rs(sum(S.m.lines))}
+  else if(d.xline!=null)S.m.extra[+d.xline].amt=num(x.value);
+  else if(x.id==="lim"){S.rules.limit=+x.value;document.getElementById("limv").textContent=rs(x.value)}});
+document.addEventListener("change",e=>{const x=e.target;
+  if(x.id==="bk")S.rules.backup=x.checked;
+  else if(x.dataset.set==="v"){S.d.v=x.value;render()}
+  else if(x.type==="file"&&x.files[0]){const w=x.dataset.where,k=x.dataset.v,u=URL.createObjectURL(x.files[0]),im=new Image();
+    im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);putPhoto(w,k,c.toDataURL("image/jpeg",.8))};
+    im.onerror=()=>{URL.revokeObjectURL(u);if(w==="job"){S.m.err=t("This photo could not be opened. Try a JPG or PNG.","फोटो नहीं खुली। JPG या PNG लें।");render()}};im.src=u}});
+document.addEventListener("submit",e=>{if(e.target.id!=="addm")return;e.preventDefault();const i=document.getElementById("newm"),n=i.value.trim();if(!n)return;const nid="n"+Date.now();S.names[nid]=n;S.mechs.push({id:nid,name:n,tow:document.getElementById("newt").checked});render()});
+
+/* Opens on a live decision: an estimate waiting for the manager. */
+function opening(){S=fresh();newJob("v1","start");act("accept");S.m.code="4827";act("start");S.job.photos.before=sample("Before photo");log(S.job,mechName(S.job.mech),"Before photo added.");act("estimate");S.tab="manager"}
+opening();render();
+})();
+</script>
