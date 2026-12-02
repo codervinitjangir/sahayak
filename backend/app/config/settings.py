@@ -114,6 +114,12 @@ class Settings(BaseSettings):
     STAFF_ALERT_WEBHOOK_URL: str = ""
     STAFF_ALERT_REPEAT_MIN: int = 60
 
+    # Sahayak Fleet (ADR-062) and Sahayak Proof (ADR-063). Both off until
+    # alembic/0025 is applied; with FLEET_ENABLED=false no fleet table is read.
+    # FLEET_PROOF_ENABLED needs FLEET_ENABLED.
+    FLEET_ENABLED: bool = False
+    FLEET_PROOF_ENABLED: bool = False
+
     @property
     def SUPABASE_JWT_ISSUER(self) -> str:
         """Expected `iss` claim, derived from SUPABASE_URL.

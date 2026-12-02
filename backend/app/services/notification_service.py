@@ -110,6 +110,11 @@ NOTIFICATION_EVENTS: dict[str, str] = {
     "job_reassigning": "Sahayak support is finding you another partner.",
     # ADR-039: extra charges. The amount is not in the text; the job screen shows it.
     "price_revision_requested": "Your partner has asked to charge more than the estimate. Please review.",
+    # ADR-062: to the fleet's managers. Sent without a job_id, because the owner's
+    # job screen is not theirs to open; clients take them to the fleet screen.
+    "fleet_breakdown_reported": "A rider in your fleet reported a breakdown.",
+    "fleet_price_requested": "A mechanic asks for a higher price on a fleet job. Please approve or reject.",
+    "fleet_proof_review": "A proof photo on a fleet job needs you to look at it.",
     "price_revision_approved": "The owner approved your new price.",
     "price_revision_rejected": "The owner did not approve the new price. Complete at the agreed price or cancel.",
     # ADR-041: the owner asked for another partner because this one was late.
@@ -596,6 +601,15 @@ async def notify_event(
         db, recipient_type=recipient_type, recipient_id=recipient_id,
         event=event, message=NOTIFICATION_EVENTS[event], job_id=job_id, channel=CHANNEL_IN_APP,
     )
+
+
+async def notify_users(db: AsyncSession, user_ids, event: str) -> None:
+    """An owner-side notification that opens no job (ADR-062, fleet managers)."""
+    for user_id in user_ids:
+        await _write_notification(
+            db, recipient_type="user", recipient_id=user_id,
+            event=event, message=NOTIFICATION_EVENTS[event], job_id=None, channel=CHANNEL_IN_APP,
+        )
 
 
 async def notify_partner(db: AsyncSession, partner_id: uuid.UUID, event: str) -> None:

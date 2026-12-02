@@ -125,6 +125,7 @@ function isOwnerConsolePath(pathname: string): boolean {
     pathname === '/owner/request' ||
     pathname === '/owner/vehicles' ||
     pathname === '/owner/account' ||
+    pathname === '/owner/fleet' ||
     pathname.startsWith('/owner/jobs/')
   );
 }

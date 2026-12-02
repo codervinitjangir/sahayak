@@ -21,6 +21,8 @@ export interface JobSafeguards {
   price_ceiling: string | number;
   pending_revision?: PriceRevision | null;
   revisions: PriceRevision[];
+  /** ADR-062: on a fleet job the manager answers, not the owner. */
+  price_decided_by?: 'owner' | 'fleet_manager';
   photos_required: boolean;
   photos: { id: string; stage: 'pickup' | 'drop'; uploaded_at?: string | null }[];
   new_partner_available_at?: string | null;

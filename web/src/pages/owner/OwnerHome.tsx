@@ -4,6 +4,7 @@ import { ChevronRight, Clock, LifeBuoy, MapPin, Radio } from 'lucide-react';
 import { useJobs } from '../../features/jobs/hooks';
 import { useAuth } from '../../app/AuthProvider';
 import { StatusBadge } from '../../components/StatusBadge';
+import { FleetLink } from '../../components/FleetLink';
 import { SafetyStrip } from '../../components/SafetyStrip';
 import { Skeleton } from '../../components/ui/Skeleton';
 import type { JobStatus } from '../../types/jobs';
@@ -53,6 +54,7 @@ export const OwnerHome: React.FC = () => {
             Request help
           </Link>
           <SafetyStrip />
+          <FleetLink membersOnly />
         </div>
       </header>
 

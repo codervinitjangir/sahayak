@@ -25,6 +25,12 @@ PyJWT[crypto]>=2.8
 # looked fine.
 redis>=5.0
 
+# Sahayak Proof (ADR-063): read the rider's live code out of a photo. Imported
+# only when a proof photo or code is asked for.
+zxing-cpp>=2.2,<3
+Pillow>=10.3
+numpy>=1.26
+
 # Test-only, listed here because there is no separate requirements-dev.txt yet
 # and an undeclared dependency the test suite imports is a dependency that is
 # missing on the next machine.

@@ -1968,3 +1968,79 @@ The mobile owner screen and the web tracking page show "About 7 min · 2.3 km".
 - A Care call-out is taken for each occurrence, the same as for any job (ADR-051).
 
 **Tests.** 3 unit tests in `test_scheduled_jobs.py`; live `check_scheduled_jobs.py` section 6b (11 checks: 400 without a slot, the series flag, exactly one next week with the same slot, notes and its own code, timeline row, a second release books nothing, stopping 200, 409 once released, 403 for a partner); mobile `wash-details.test.ts`.
+
+---
+
+# ADR-062: Sahayak Fleet: a fleet is a membership beside the job, and the manager approves the price
+
+**Date.** 2026-12-01. **Status.** Accepted. Off by default (`FLEET_ENABLED=false`).
+
+**Context.** A delivery fleet owns scooters and pays for repairs, but the rider is the one at the roadside. The existing product has one person who asks, waits and pays. A fleet needs the bill decided by someone who is not there, and a record of how long each scooter was stopped.
+
+**Decision.**
+- **Side tables, not a new user type.** alembic/0025 adds `fleets` and `fleet_members` (one row per owner login, role `manager` or `rider`, at most one `vehicle_id`) and `fleet_jobs`. Nothing is added to `jobs`. A rider signs in and asks for help exactly as before.
+- **The server decides which job is a fleet job.** `create_job` writes `fleet_jobs` in the same transaction when the job's vehicle is the member's fleet vehicle. The client never sends a fleet id. The rider's other vehicles, and scheduled bookings, stay private.
+- **The manager decides the price, and only the manager.** The existing price request (ADR-039) is reused. On a fleet job:
+  - there is no free 10%: the limit without approval is the estimate itself, because the payer cannot see the work;
+  - the rider gets 403 `FLEET_MANAGER_DECIDES`; a manager of another fleet gets 404.
+- **Nobody is stranded.** If the fleet has no working manager (left, deleted, suspended), the job behaves like an ordinary one and the rider approves. Proof stops being required too.
+- **Proof setting is copied to the job** at creation, so changing the fleet setting never changes a job already running.
+- **What a manager sees.** Name, phone, the typed address, price, timeline and proof of fleet-vehicle jobs only. Never GPS coordinates, the start code or the share link.
+- **Join code.** 8 characters without look-alikes, shown only to managers, replaceable, 10 tries a minute per user. The last manager cannot leave while others remain (409 `FLEET_LAST_MANAGER`); the fleet row is locked for every membership change.
+- **The report states what it is** (ADR-021): middle and slowest times with their counts, "—" when there is nothing to measure, and a note that unreported breakdowns are not counted.
+- **Switch.** With `FLEET_ENABLED=false` no fleet table is read, so the code runs on a database without 0025.
+
+**Rejected.**
+- `jobs.fleet_id`: a nullable column on the hottest table, and a job that changes meaning when someone leaves.
+- A separate fleet login role: a third identity kind in every auth check (ADR-034 already has two profiles per login).
+- Keeping the 10% margin: a mechanic could add it to every fleet bill and nobody who pays would see it.
+
+**Residual risk.** A manager sees a rider's phone number and where the scooter stopped; the join screen says so. The fleet's own mechanics, monthly invoices and several fleets per login are not built.
+
+**Tests.** `tests/unit/test_fleet_proof.py`; live `check_fleet.py`; web `Fleet.test.tsx`. Mutation run with ADR-063: 21 of 21 deliberate faults caught, after one ("another fleet's manager may approve") was first missed and a check was added.
+
+---
+
+# ADR-063: Sahayak Proof: a live code from the rider's phone, inside the mechanic's photo
+
+**Date.** 2026-12-01. **Status.** Accepted. Off by default (`FLEET_PROOF_ENABLED=false`; needs `FLEET_ENABLED`).
+
+**Context.** A before/after photo proves little: it can be from last month, from another scooter, or from the gallery. A start code (ADR-040) shows the two people met, not that this picture was taken then.
+
+**Decision.**
+- **The code.** The rider's page shows a QR (`SHK1.` + random token) that changes every 30 seconds. Only its SHA-256 is stored, with job, stage and expiry. The mechanic photographs the scooter and that screen in one frame, once before the work and once after.
+- **The check is on the server.** It reads the QR from the pixels and answers with one code: `ACCEPTED`, `BAD_IMAGE`, `NO_CODE`, `MANY_CODES`, `UNKNOWN_CODE`, `WRONG_JOB`, `WRONG_STAGE`, `USED_CODE`, `EXPIRED_CODE` or `TOO_CLOSE` (the QR fills over half the picture). Refusals are kept and shown to the manager.
+- **Time.** A code lives 30 seconds plus 45 seconds to send. The arrival time is taken after the whole body has arrived, so a slow upload cannot hold a code open.
+- **Single use.** A conditional UPDATE under the job's row lock: of several photos with one code, exactly one wins.
+- **Warnings are not refusals.** A picture that looks like a screenshot, or like a photo used before in the fleet (64-bit difference hash, distance 4 or less, or the same file), is accepted but waits for the manager. An automatic refusal there would stop honest mechanics on a guess.
+- **The gate.** A fleet job with proof required cannot be completed until both photos count and none waits for review: 409 `PROOF_REQUIRED`. Photos by a replaced mechanic do not count.
+- **The way out.** The manager can continue without proof, with a reason. That job is marked NOT PROVEN for ever. A dead phone must not trap a rider.
+- **Privacy.** Photos are re-encoded (no EXIF, no GPS), stored in the existing private `job_photos` (stages `before`, `after`), and follow its 90-day deletion. 5 MB and 25 megapixel caps, one decode at a time.
+
+**What it proves.** The mechanic's camera saw the rider's phone, for this job and this step, about when the server recorded it. **What it does not prove:** that rider and mechanic are not working together, that a live video of the code was not shown on another screen, that the number plate matches, or that a hidden part was fixed.
+
+**Rejected.**
+- Photo time and GPS from EXIF: the sender can edit them.
+- The code on the mechanic's phone: the person being checked would hold the check.
+- AI that says "repaired": not testable to the standard of a bill.
+- A code signed offline by the rider's phone: the key would sit on the phone, and single use needs the server anyway.
+
+**Residual risk.** Reading a QR off a phone screen in sunlight, at night or through a cracked glass is not measured yet; do not switch proof on before the phone test passes. The rider needs data. Mechanics use the website for these photos; the mobile app has no proof screen. zxing-cpp, Pillow and numpy add memory to a small server, also not measured.
+
+**Tests.** As ADR-062. A full job (price request, refused photo, accepted photo, manager review, completion, report) was also driven in a browser against a local database.
+
+---
+
+# ADR-064: The API is the only way to the data: public table access is closed
+
+**Date.** 2026-12-01. **Status.** Accepted; **not applied to production yet** (alembic/0026).
+
+**Context.** Found during the release check for ADR-062. Supabase serves every `public` table at `/rest/v1` to anyone holding the publishable key, and that key is inside the web and mobile apps. Twenty tables (`users`, `jobs`, `partners`, `payments`, `partner_documents`, `admins` among them) had row security off and full grants to `anon` and `authenticated`. A read of one `id` per table with that key answered 200. The same grants include write, so a stranger could have edited jobs or added an admin row. Only tables made since alembic/0014 had row security on. No rule of the service layer (principles 5 and 6, ADR-017, ADR-024) applied on that path.
+
+**Decision.** alembic/0026 turns row security on for every table of ours with no policy, revokes all table and sequence rights from `anon` and `authenticated`, and changes the default so new tables start closed. Nothing legitimate uses that path: no client calls `/rest/v1`, the backend connects as the table owner with BYPASSRLS, and the harnesses use the service role.
+
+**Rejected.** Writing a policy per table: a second copy of the access rules, outside the services and their tests. Hiding the key: it is public by design.
+
+**Residual risk.** Anyone could have read or changed data before this is applied, and Postgres keeps no log of it. Default grants made by `supabase_admin` stay; tables created in the Supabase dashboard must be checked.
+
+**Tests.** New live harness `check_data_exposure.py` (reads only, `limit=0`). On production before the change: 7 of 79 pass, which is the failing half of the proof. On local Postgres: `anon` could read before, could not after, could not read a newly created table, the migration ran twice, `check_fleet` still 119/119. After applying: run `check_data_exposure.py` and the full live regression.

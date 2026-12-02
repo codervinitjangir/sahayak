@@ -307,6 +307,8 @@ async def export_me(db: AsyncSession, user_id) -> dict:
     for r in rows["ratings"]:
         ratings_by_job.setdefault(r.job_id, []).append(
             {"by": r.rated_by, "rating": r.rating, "comment": r.comment})
+    from app.services import fleet_service
+    fleets = await fleet_service.export_rows(db, user.id)
     log_event("user_data_exported", user_id=str(user_id), jobs=len(rows["jobs"]), outcome="success")
     return {
         "exported_at": _iso(datetime.now(timezone.utc)),
@@ -339,6 +341,10 @@ async def export_me(db: AsyncSession, user_id) -> dict:
              "callouts_allowed": m.callouts_allowed, "revoked_at": _iso(m.revoked_at)}
             for m in rows.get("care_memberships", [])
         ],
+        "fleets": [
+            {"fleet": name, "role": m.role, "joined_at": _iso(m.joined_at), "left_at": _iso(m.removed_at)}
+            for m, name in fleets
+        ],
     }
 
 
@@ -365,6 +371,8 @@ async def delete_me(db: AsyncSession, user_id, auth_user_id) -> None:
     user_pk = user.id
     try:
         await user_repository.erase_owner_data(db, user_pk)
+        from app.services import fleet_service
+        await fleet_service.forget_user(db, user_pk)
         await user_repository.update_user_fields(
             db, user,
             name="Deleted user",

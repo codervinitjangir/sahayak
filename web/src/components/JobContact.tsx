@@ -130,7 +130,7 @@ export const ShareMyLocation: React.FC<{ jobId: string; status: string }> = ({ j
   }, [on, active, jobId]);
   if (!active || !('geolocation' in navigator)) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-control border border-slate-200 bg-white p-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 rounded-card border border-slate-200 bg-white p-3 text-sm">
       <MapPin className="w-4 h-4 text-ink" aria-hidden="true" />
       <span className="flex-1 min-w-[12rem]" aria-live="polite">
         {state === 'denied' ? 'Location is blocked for this site. Allow it in your browser to share your spot.'
@@ -158,7 +158,7 @@ export const OwnerLiveSpot: React.FC<{ jobId: string; status: string }> = ({ job
   const d = loc.data;
   if (!active || !d?.sharing || d.lat == null || d.lng == null) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-control border border-slate-200 bg-white p-3 text-sm" aria-label="Owner's live location">
+    <div className="flex flex-wrap items-center gap-3 rounded-card border border-slate-200 bg-white p-3 text-sm" aria-label="Owner's live location">
       <span className="relative flex h-3 w-3" aria-hidden="true">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75" />
         <span className="relative inline-flex rounded-full h-3 w-3 bg-[#111111]" />

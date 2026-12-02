@@ -355,6 +355,10 @@ async def create_job(
             status=initial_status,
             note=initial_note,
         )
+        if slot is None:
+            # ADR-062: a breakdown of a fleet scooter belongs to its fleet.
+            from app.services import fleet_service
+            await fleet_service.link_new_job(db, job)
         await db.commit()
     except IntegrityError as exc:
         # A concurrent retry with the same key won the unique index. Its job is

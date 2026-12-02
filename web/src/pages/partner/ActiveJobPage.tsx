@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PartnerProof, useProof } from '../../components/Proof';
 import { PartnerPriceRequest } from '../../components/JobSafeguards';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -36,6 +37,9 @@ export const ActiveJobPage: React.FC = () => {
   });
 
   const transition = useJobStatusTransition();
+  // ADR-063: only a fleet job has proof photos; the rest answer required=false.
+  const jobLive = jobQuery.data?.status === 'partner_en_route' || jobQuery.data?.status === 'in_progress';
+  const proof = useProof(jobLive ? jobId : undefined);
   const job = jobQuery.data;
   const next = job ? NEXT_TRANSITION[job.status] : undefined;
 
@@ -89,6 +93,8 @@ export const ActiveJobPage: React.FC = () => {
         ? 'That code does not match. Ask the owner to read the 4-digit code on their screen again.'
         : transition.error.code === 'PRICE_APPROVAL_REQUIRED'
           ? 'This is above what the owner agreed. Ask the owner to approve the new price, or enter the agreed amount.'
+        : transition.error.code === 'PROOF_REQUIRED'
+          ? 'This fleet job needs both proof photos first. See the photo box above, or ask the fleet manager to continue without them.'
         : transition.error.code === 'JOB_PHOTOS_REQUIRED'
           ? 'A tow needs a photo before towing and at the drop point. Add them in the Sahayak partner app.'
         : transition.error.code === 'PARTNER_NOT_AT_PICKUP'
@@ -212,6 +218,12 @@ export const ActiveJobPage: React.FC = () => {
                   placeholder="••••"
                 />
                 <p className="mt-2 text-sm text-slate-500">Ask the owner for the code shown on their tracking screen. Work starts only after it matches.</p>
+              </Card>
+            )}
+
+            {(needsCode || needsPrice) && proof.data?.required && (
+              <Card aria-label="Proof photos">
+                <PartnerProof jobId={job.id} />
               </Card>
             )}
 

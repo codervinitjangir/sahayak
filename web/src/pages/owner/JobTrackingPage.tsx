@@ -22,7 +22,8 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { StarRating } from '../../components/ui/StarRating';
 import { SafetyStrip } from '../../components/SafetyStrip';
-import { OwnerSafeguards } from '../../components/JobSafeguards';
+import { RiderProof } from '../../components/Proof';
+import { EstimateRule, OwnerSafeguards } from '../../components/JobSafeguards';
 import { ReportProblem } from '../../components/ReportProblem';
 import { BookingCard } from '../../components/Booking';
 import { CoveredBadge } from '../../components/CareCard';
@@ -267,7 +268,7 @@ export const JobTrackingPage: React.FC = () => {
         </div>
 
         {/* Dynamic Status Progress Description */}
-        <div className="p-4 rounded-control bg-slate-50 border border-line space-y-2">
+        <div className="p-4 rounded-card bg-slate-50 border border-line space-y-2">
           {job.care_covered && <CoveredBadge />}
           {job.status === 'scheduled' && (
             <BookingCard
@@ -340,6 +341,9 @@ export const JobTrackingPage: React.FC = () => {
           {(job.status === 'assigned' || job.status === 'partner_en_route' || job.status === 'in_progress') && (
             <OwnerSafeguards jobId={job.id} />
           )}
+          {(job.status === 'assigned' || job.status === 'partner_en_route' || job.status === 'in_progress') && (
+            <RiderProof jobId={job.id} />
+          )}
 
           <ShareMyLocation jobId={job.id} status={job.status} />
           {job.current_assignment?.accepted_at || ['assigned', 'partner_en_route', 'in_progress', 'completed'].includes(job.status) ? (
@@ -350,7 +354,7 @@ export const JobTrackingPage: React.FC = () => {
             <p className="text-sm text-slate-700">
               {job.status === 'completed' && job.price_final != null
                 ? <>Final amount: <strong>₹{Number(job.price_final)}</strong></>
-                : <>Upfront estimate: <strong>₹{Number(job.price_estimate)}</strong> — anything more than 10% above it needs your approval in the app.</>}
+                : <>Upfront estimate: <strong>₹{Number(job.price_estimate)}</strong> — <EstimateRule jobId={job.id} /></>}
             </p>
           )}
 
