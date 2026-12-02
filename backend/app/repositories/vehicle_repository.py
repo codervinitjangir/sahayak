@@ -104,6 +104,13 @@ async def create_vehicle_row(
     return vehicle
 
 
+async def get_vehicle_for_update(db: AsyncSession, vehicle_id: uuid.UUID) -> Optional[Vehicle]:
+    """The vehicle row, locked, read fresh (ADR-066: the odometer only goes up,
+    so two edits at once must be ordered)."""
+    q = select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update().execution_options(populate_existing=True)
+    return (await db.execute(q)).scalar_one_or_none()
+
+
 async def update_vehicle_row(
     db: AsyncSession, vehicle: Vehicle, **fields: object
 ) -> Vehicle:

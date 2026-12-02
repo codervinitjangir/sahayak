@@ -18,6 +18,12 @@ from app.schemas.fleet import (
     FleetReport,
     FleetSettings,
     FleetVehicle,
+    HandoverCodeResponse,
+    HandoverItem,
+    HandoverList,
+    HandoverPhotoResponse,
+    HandoverPhotoUrl,
+    HandoverStart,
     JobProofResponse,
     MemberRole,
     MyFleetResponse,
@@ -26,7 +32,8 @@ from app.schemas.fleet import (
     ProofPhotoResponse,
     ReviewRequest,
 )
-from app.services import fleet_service, proof_service
+from app.schemas.vehicle_history import VehicleHistory
+from app.services import fleet_service, handover_service, proof_service, vehicle_history_service
 from app.services.auth_service import Identity
 from app.utils.auth import get_current_identity, require_partner, require_user
 from app.utils.errors import AppError, ErrorCode
@@ -107,6 +114,62 @@ async def job_detail(job_id: uuid.UUID, identity: Identity = User, db: AsyncSess
 @router.get("/me/report", response_model=ApiResponse[FleetReport], summary="Manager: breakdown report")
 async def report(days: int = Query(30, ge=1, le=365), identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[FleetReport]:
     return envelope(await fleet_service.report(db, identity.local_id, days))
+
+
+@router.get("/me/vehicles/{vehicle_id}/history", response_model=ApiResponse[VehicleHistory],
+            summary="Manager: one fleet vehicle's repairs and hand-overs (ADR-065)")
+async def vehicle_history(vehicle_id: uuid.UUID, before: Optional[datetime] = None,
+                          limit: int = Query(20, ge=1, le=50), identity: Identity = User,
+                          db: AsyncSession = Db) -> ApiResponse[VehicleHistory]:
+    """Only a current member's fleet vehicle, and only the fleet's own records of it; otherwise 404 VEHICLE_NOT_FOUND."""
+    return envelope(await vehicle_history_service.manager_history(db, vehicle_id, identity.local_id,
+                                                                  before=before, limit=limit))
+
+
+# --- rental hand-over (ADR-067) --------------------------------------------------------
+
+@router.post("/me/handovers", response_model=ApiResponse[HandoverItem], status_code=status.HTTP_201_CREATED,
+             summary="Manager: start a hand-out or a return")
+async def start_handover(payload: HandoverStart, identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[HandoverItem]:
+    """409 HANDOVER_ALREADY_OPEN, HANDOVER_NO_VEHICLE; 404 FLEET_MEMBER_NOT_FOUND."""
+    return envelope(await handover_service.start(db, identity.local_id, payload.member_id, payload.direction))
+
+
+@router.get("/me/handovers", response_model=ApiResponse[HandoverList], summary="Hand-overs: a manager's fleet, or a rider's own")
+async def list_handovers(open_only: bool = False, limit: int = Query(50, ge=1, le=100), identity: Identity = User,
+                         db: AsyncSession = Db) -> ApiResponse[HandoverList]:
+    return envelope(await handover_service.list_mine(db, identity.local_id, open_only=open_only, limit=limit))
+
+
+@router.post("/me/handovers/{handover_id}/code", response_model=ApiResponse[HandoverCodeResponse],
+             summary="Rider: the live code to show")
+async def handover_code(handover_id: uuid.UUID, identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[HandoverCodeResponse]:
+    """Only the rider of this hand-over. 409 HANDOVER_NOT_OPEN once it is done or cancelled."""
+    return envelope(await handover_service.issue_code(db, handover_id, identity.local_id))
+
+
+@router.post("/me/handovers/{handover_id}/photo", response_model=ApiResponse[HandoverPhotoResponse],
+             summary="Manager: send the hand-over photo (raw image bytes)")
+async def handover_photo(handover_id: uuid.UUID, request: Request,
+                         odometer_km: Optional[int] = Query(None, ge=0, le=2_000_000),
+                         note: Optional[str] = Query(None, max_length=200),
+                         identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[HandoverPhotoResponse]:
+    """200 with accepted=false and the reason when refused."""
+    data = await _body(request)
+    received_at = datetime.now(timezone.utc)
+    return envelope(await handover_service.send_photo(db, handover_id, identity.local_id, data, received_at,
+                                                      odometer_km=odometer_km, note=note))
+
+
+@router.post("/me/handovers/{handover_id}/cancel", response_model=ApiResponse[HandoverItem], summary="Manager: cancel an open hand-over")
+async def cancel_handover(handover_id: uuid.UUID, identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[HandoverItem]:
+    return envelope(await handover_service.cancel(db, handover_id, identity.local_id))
+
+
+@router.get("/me/handovers/{handover_id}/photo-url", response_model=ApiResponse[HandoverPhotoUrl],
+            summary="A 60-second link to the hand-over photo")
+async def handover_photo_url(handover_id: uuid.UUID, identity: Identity = User, db: AsyncSession = Db) -> ApiResponse[HandoverPhotoUrl]:
+    return envelope(await handover_service.photo_url(db, handover_id, identity))
 
 
 # --- proof ---------------------------------------------------------------------------

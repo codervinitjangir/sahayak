@@ -84,10 +84,14 @@ class FleetMemberItem(BaseModel):
     role: Role
     name: str
     phone: str
+    vehicle_id: Optional[uuid.UUID] = None     # open its history: GET /fleets/me/vehicles/{vehicle_id}/history
     vehicle_number: Optional[str] = None
     vehicle_name: Optional[str] = None
     joined_at: datetime
     is_me: bool = False
+    odometer_km: Optional[int] = None          # ADR-066
+    next_service_km: Optional[int] = None
+    service_due: Optional[bool] = None
 
 
 class FleetJobItem(BaseModel):
@@ -211,3 +215,56 @@ class FleetReport(BaseModel):
     daily: list[DayStat] = []
     truncated: bool = False
     note: str
+
+
+# --- rental hand-over (ADR-067) -----------------------------------------------------------
+
+Direction = Literal["out", "in"]
+HandoverState = Literal["open", "done", "cancelled"]
+
+
+class HandoverStart(_Strict):
+    member_id: uuid.UUID
+    direction: Direction
+
+
+class HandoverItem(BaseModel):
+    id: uuid.UUID
+    member_id: uuid.UUID
+    rider_name: str
+    vehicle_id: Optional[uuid.UUID] = None
+    vehicle_number: str
+    direction: Direction
+    state: HandoverState
+    started_at: datetime
+    done_at: Optional[datetime] = None
+    odometer_km: Optional[int] = None
+    note: Optional[str] = None
+    warnings: list[str] = Field(default_factory=list)
+    tries: int = 0
+    has_photo: bool = False
+    viewer: Literal["manager", "rider"]
+    can_show_code: bool = False              # the rider's phone should show a code now
+
+
+class HandoverList(BaseModel):
+    items: list[HandoverItem]
+    proof_enabled: bool
+
+
+class HandoverCodeResponse(BaseModel):
+    qr: str                                  # a PNG data URI
+    refresh_in: int
+
+
+class HandoverPhotoResponse(BaseModel):
+    accepted: bool
+    result: str
+    message: str
+    warnings: list[str] = Field(default_factory=list)
+    handover: HandoverItem
+
+
+class HandoverPhotoUrl(BaseModel):
+    url: str
+    expires_in: int

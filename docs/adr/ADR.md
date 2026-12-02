@@ -2044,3 +2044,65 @@ The mobile owner screen and the web tracking page show "About 7 min · 2.3 km".
 **Residual risk.** Anyone could have read or changed data before this is applied, and Postgres keeps no log of it. Default grants made by `supabase_admin` stay; tables created in the Supabase dashboard must be checked.
 
 **Tests.** New live harness `check_data_exposure.py` (reads only, `limit=0`). On production before the change: 7 of 79 pass, which is the failing half of the proof. On local Postgres: `anon` could read before, could not after, could not read a newly created table, the migration ran twice, `check_fleet` still 119/119. After applying: run `check_data_exposure.py` and the full live regression.
+
+---
+
+# ADR-065: One vehicle's history is read from what already exists, and a manager sees only the fleet's part of it
+
+**Date.** 2026-12-03. **Status.** Accepted; needs alembic/0027 applied before deploy (ADR-066 adds the vehicle columns this reads).
+
+**Context.** The market calls (NEXT-STEPS section 10) said the recurring pain is "whose fault is it" and "was this repair real", per vehicle. Every fact was already stored (jobs, assignments, proof attempts, towing photos), but only per job.
+
+**Decision.**
+- `GET /vehicles/{id}/history` (owner) and `GET /fleets/me/vehicles/{id}/history` (manager): repairs and hand-overs (ADR-067), newest first, merged from two queries each limited to `limit+1`, with a `next_before` cursor.
+- Nothing is stored: proof state is computed with the same `proof_service.state_of` the fleet board uses (CLAUDE.md principle 1).
+- **Scope.** The owner sees their own jobs on their own vehicle. A manager sees a vehicle only while it is a current member's fleet vehicle, and then only `fleet_jobs` rows of that fleet: what the rider did before joining, or on another vehicle, stays private (ADR-062). Anything else is the same 404 `VEHICLE_NOT_FOUND` as a missing id (principle 6).
+- Photos are returned as ids; the existing 60-second link endpoint serves them, so its access rule and audit stay the only ones.
+
+**Rejected.** A `vehicle_events` table written on every job change: a second copy that can drift. Letting a manager see all jobs of the vehicle: the rider owns the vehicle record and did not agree to that.
+
+**Residual risk.** Items with exactly the same timestamp across a page boundary could be skipped by the cursor (microsecond timestamps make this unlikely). A removed rider's vehicle disappears from the manager's view at once, including past fleet records.
+
+**Tests.** `test_vehicle_history_handover.py` (merge and cursor), `check_vehicle_history.py` sections 2, 3, 6, 7 (scope, paging, proven photos, the 404s).
+
+---
+
+# ADR-066: Service due is computed from three numbers the owner types; the odometer only goes up
+
+**Date.** 2026-12-03. **Status.** Accepted; alembic/0027.
+
+**Decision.**
+- `vehicles` gains `odometer_km`, `service_interval_km` (500 to 20,000) and `last_service_km`, all optional, with a CHECK that the last service is not past the odometer.
+- `next_service_km = last_service_km + service_interval_km`; `service_due = odometer_km >= next_service_km`; `null` when any number is missing. Computed in the response, never stored.
+- The odometer never goes down: 400 `ODOMETER_WENT_DOWN`. The row is locked (`SELECT ... FOR UPDATE`) when a service number is edited, so two edits at once cannot leave the lower reading.
+- Setting an interval for the first time with no last service counts from the current reading, so the badge starts at "not due" and not "overdue since 0 km".
+- A hand-over reading (ADR-067) raises the odometer if it is higher, never lowers it.
+
+**Rejected.** Reminders by push or SMS now (later, once the numbers are used). Reading the odometer from a photo (not reliable enough to block anything on).
+
+**Residual risk.** The numbers are typed by the owner; a wrong high reading cannot be corrected down without support. The vehicle model now selects these columns: **deploying this code before alembic/0027 breaks every vehicle query.**
+
+**Tests.** Unit: the rules and ranges. Live: section 1 of `check_vehicle_history.py`, including the two-edits race; a mutation that removes the check is caught.
+
+---
+
+# ADR-067: Rental hand-over uses Proof's live code on a vehicle instead of a job
+
+**Date.** 2026-12-03. **Status.** Accepted; off unless `FLEET_ENABLED` and `FLEET_PROOF_ENABLED`; alembic/0027.
+
+**Context.** Rental owners and riders fight over damage and deposits; today the owner is both the photographer and the judge.
+
+**Decision.**
+- A manager starts a hand-over (`out` or `in`) for a rider in the fleet; the vehicle is that rider's fleet vehicle, and its number is copied in. One open hand-over per rider (partial unique index): 409 `HANDOVER_ALREADY_OPEN`. Not to yourself (403); no fleet vehicle: 409 `HANDOVER_NO_VEHICLE`.
+- Only the rider's own login gets the code (`SHH1.` prefix, so a job code can never pass), with Proof's timings: 30 s plus 45 s, SHA-256 only, single use.
+- The manager sends the photo; the server reads it with Proof's reader and answers `ACCEPTED`, `NO_CODE`, `MANY_CODES`, `UNKNOWN_CODE`, `WRONG_HANDOVER`, `USED_CODE`, `EXPIRED_CODE`, `TOO_CLOSE` or `BAD_IMAGE`. A refusal is a 200 and counts a try (20 at most). The first accepted photo closes the hand-over under the row lock, so of two photos at once exactly one wins.
+- Screenshot-like and reused photos are accepted with a warning, as in ADR-063.
+- Photos are re-encoded (no EXIF), stored privately, and deleted 90 days after the hand-over; the record and the photo's SHA-256 stay.
+
+**What it proves.** The rider's phone was in front of the manager's camera, for this hand-over, at that time. **Not:** that a scratch is new, or that the two did not work together.
+
+**Rejected.** The rider taking the photo: the person who might be blamed would hold the camera alone. A separate attempts table: tries and the final photo are enough for a dispute; refusals are logged.
+
+**Residual risk.** Same as ADR-063: QR reading off phone screens in real light is not measured yet. The rider needs data. No notification tells the rider a hand-over has started; the app must poll `GET /fleets/me/handovers?open_only=true`.
+
+**Tests.** Unit: the verdicts, prefix, open-check, switches. Live: sections 4 to 7 of `check_vehicle_history.py` (74/74 on a local Postgres with alembic/0025 and 0027 each run twice). Mutations: removing the rider check and the manager scope were caught; removing the single-use UPDATE was not, because the row lock and the done state already stop a second photo (it stays as defence in depth).

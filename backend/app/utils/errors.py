@@ -138,6 +138,12 @@ class ErrorCode:
     PROOF_ATTEMPT_NOT_FOUND = "PROOF_ATTEMPT_NOT_FOUND"            # 404
     PROOF_TOO_MANY_TRIES = "PROOF_TOO_MANY_TRIES"                  # 409, ask the manager
     PROOF_PHOTO_TOO_LARGE = "PROOF_PHOTO_TOO_LARGE"                # 413
+    # ADR-066 service due, ADR-067 rental hand-over
+    ODOMETER_WENT_DOWN = "ODOMETER_WENT_DOWN"                      # 400, the odometer can only go up
+    HANDOVER_NOT_FOUND = "HANDOVER_NOT_FOUND"                      # 404
+    HANDOVER_NOT_OPEN = "HANDOVER_NOT_OPEN"                        # 409, already done or cancelled
+    HANDOVER_ALREADY_OPEN = "HANDOVER_ALREADY_OPEN"                # 409, one open hand-over per person
+    HANDOVER_NO_VEHICLE = "HANDOVER_NO_VEHICLE"                    # 409, the person has no fleet vehicle set
 
     # Ratings
     #

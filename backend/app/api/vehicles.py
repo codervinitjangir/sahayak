@@ -29,9 +29,10 @@ used a row inserted by hand, which meant the owner-facing happy path had a hole
 in the middle of it that no amount of API testing would have found.
 """
 import uuid
-from typing import List
+from datetime import datetime
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import API_V1_PREFIX
@@ -43,7 +44,8 @@ from app.schemas.vehicle import (
     VehicleItem,
     VehicleUpdateRequest,
 )
-from app.services import vehicle_service
+from app.schemas.vehicle_history import VehicleHistory
+from app.services import vehicle_history_service, vehicle_service
 from app.services.auth_service import Identity
 from app.utils.auth import require_user
 
@@ -137,6 +139,24 @@ async def get_vehicle(
     """
     vehicle = await vehicle_service.get_user_vehicle(db, vehicle_id, identity.local_id)
     return envelope(vehicle)
+
+
+@router.get(
+    "/{vehicle_id}/history",
+    response_model=ApiResponse[VehicleHistory],
+    status_code=status.HTTP_200_OK,
+    summary="Repairs and hand-overs of one of the caller's vehicles (ADR-065)",
+)
+async def vehicle_history(
+    vehicle_id: uuid.UUID,
+    before: Optional[datetime] = None,
+    limit: int = Query(20, ge=1, le=50),
+    identity: Identity = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse[VehicleHistory]:
+    """Newest first. Pass `next_before` back as `before` for the next page."""
+    return envelope(await vehicle_history_service.owner_history(
+        db, vehicle_id, identity.local_id, before=before, limit=limit))
 
 
 @router.patch(
