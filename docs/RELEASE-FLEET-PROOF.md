@@ -45,7 +45,7 @@ Pass = **16 of 20** accepted within two attempts, and these must be refused: yes
 
 ## Next release: vehicle history, service due, hand-over (2026-12-03)
 
-Steps 1 to 5 above are done (0025 and 0026 are on production). This one adds alembic/0027 (ADR-065, 066, 067). **The order matters: the new code reads three new vehicle columns, so deploying it before 0027 breaks every vehicle and job request.**
+Steps 1 to 5 above are done (0025 and 0026 are on production). **Steps 1 to 3 below were done on 2026-12-03** (0027 applied twice, deployed, 24 harnesses 1,327/1,327 on production). This one adds alembic/0027 (ADR-065, 066, 067). **The order matters: the new code reads three new vehicle columns, so deploying it before 0027 breaks every vehicle and job request.**
 
 | # | Step | Check | If it fails |
 |---|---|---|---|
