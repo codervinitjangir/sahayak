@@ -4,7 +4,7 @@
 
 **Rule zero (same as before):** the backend decides who may see a vehicle, whether a job is proven and whether service is due. The app only shows what the API says.
 
-**API status:** the shapes below are the **planned** contract. Build against mocks now. When part 1 lands, the final shapes go into `HANDOFF-frontend-contract.md` (new section) and `tests/fixtures/backend-routes.json` is re-exported for both apps. If a final shape differs from this file, the HANDOFF section wins.
+**API status (2026-12-03):** part 1 is built and tested; the final shapes are in `HANDOFF-frontend-contract.md` **section 33**, which wins over anything below. Route fixtures are re-exported (135 routes). It is live only after alembic/0027 is applied and the backend is deployed; until then, mock.
 
 ## 0. Order
 
@@ -33,15 +33,16 @@ Also still open from [UI-PLAN-FLEET-PROOF](UI-PLAN-FLEET-PROOF.md): the 375 px /
     {"kind": "repair", "job_id": "…", "service_name": "Puncture", "status": "completed",
      "created_at": "…", "completed_at": "…", "partner_name": "Ravi (Ravi Auto Works)",
      "final_price": 450, "price_approved_by": "fleet_manager",
-     "proof": {"state": "proven", "photos": [{"stage": "before", "url": "…"}, {"stage": "after", "url": "…"}]}},
-    {"kind": "handover_out", "handover_id": "…", "at": "…", "rider_name": "Arun",
-     "proof": {"state": "proven", "photos": [{"stage": "handover_out", "url": "…"}]}}
+     "is_fleet_job": true, "proof": "proven",
+     "photos": [{"stage": "before", "photo_id": "…"}, {"stage": "after", "photo_id": "…"}]},
+    {"kind": "handover_out", "handover_id": "…", "at": "…", "status": "done", "rider_name": "Arun",
+     "odometer_km": 18250, "proof": "proven", "has_photo": true}
   ],
   "next_before": "2026-11-20T10:00:00Z"
 }
 ```
 
-`proof.state` is `proven`, `not_proven` (manager continued without photos) or `not_required`. `kind` is `repair`, `handover_out` or `handover_in` (the last two come with U2; show them only if present).
+`proof` is `proven`, `not_proven` (manager continued without photos) or `not_required`. `kind` is `repair`, `handover_out` or `handover_in`. Photos: a job photo opens with `GET /jobs/{job_id}/photos/{photo_id}/url`, a hand-over photo with `GET /fleets/me/handovers/{handover_id}/photo-url` (both give a 60-second link). The fleet members list now has `vehicle_id` to open a rider's history.
 
 **Web:** from the fleet manager's People tab and job detail, a "History" link per vehicle; a page `/owner/fleet/vehicles/:id`. Also a "History" button on the owner's vehicles page (`OwnerVehiclesPage.tsx`) for their own vehicle.
 **Mobile:** owner vehicle screen gets a "History" row; a simple list screen.
@@ -54,11 +55,12 @@ Also still open from [UI-PLAN-FLEET-PROOF](UI-PLAN-FLEET-PROOF.md): the 375 px /
 **Only after the call gate** (NEXT-STEPS 10.4). Same idea as Proof: the rental owner's photo must contain the rider's live code, so neither side can fake the vehicle's condition.
 
 **Planned API**
-- Manager starts: `POST /fleets/me/handovers` `{vehicle_id, member_id, direction: "out" | "in"}` returns `{handover_id, state: "waiting_for_code"}`
-- Rider sees open ones: `GET /fleets/me/handovers/open`
-- Rider's code: `POST /handovers/{id}/code` returns `{qr, refresh_in}`, exactly like the job Proof code
-- Manager's photo: `POST /fleets/me/handovers/{id}/photo` raw JPEG bytes, answer `{accepted, attempt, handover}` like job Proof
-- Errors (planned): `HANDOVER_NOT_OPEN`, `HANDOVER_ALREADY_DONE`, plus the existing `PROOF_PHOTO_TOO_LARGE`, `PROOF_TOO_MANY_TRIES`
+- Manager starts: `POST /fleets/me/handovers` `{member_id, direction: "out" | "in"}` (the vehicle is the rider's fleet vehicle) returns the hand-over with `state: "open"`
+- Both see them: `GET /fleets/me/handovers?open_only=true`; the rider's item has `can_show_code: true` while open (poll it; no notification)
+- Rider's code: `POST /fleets/me/handovers/{id}/code` returns `{qr, refresh_in}`, exactly like the job Proof code
+- Manager's photo: `POST /fleets/me/handovers/{id}/photo?odometer_km=&note=` raw JPEG bytes, answer `{accepted, result, message, warnings, handover}`
+- Cancel: `POST /fleets/me/handovers/{id}/cancel`
+- Errors: `HANDOVER_ALREADY_OPEN`, `HANDOVER_NO_VEHICLE`, `HANDOVER_NOT_OPEN` (409), `HANDOVER_NOT_FOUND` (404), plus `PROOF_PHOTO_TOO_LARGE`, `PROOF_TOO_MANY_TRIES`
 
 **Mobile, rider:** reuse `RiderProofCard` (keep-awake, refresh, remove code at once on failure). Text: "Show this to the owner. Hold your phone beside the scooter."
 **Mobile + web, manager:** "Hand out" and "Take back" buttons per member. Camera only, never gallery (same rules as `PartnerProofCard`). After "Take back", show the out and in photos side by side.
@@ -67,8 +69,8 @@ Also still open from [UI-PLAN-FLEET-PROOF](UI-PLAN-FLEET-PROOF.md): the 375 px /
 ## U3. Service due
 
 **Planned API**
-- `PATCH /vehicles/{id}` accepts `odometer_km` (whole number, can only go up) and `service_interval_km` (500 to 20000, or null to switch off). Error `ODOMETER_WENT_DOWN`.
-- `service_due` comes back on the vehicle (in U1's answer, the vehicle list and `/fleets/me/members`).
+- `PATCH /vehicles/{id}` accepts `odometer_km` (can only go up), `service_interval_km` (500 to 20000, or null to switch off) and `last_service_km` (a "Mark serviced" button sends the current odometer here). Error `ODOMETER_WENT_DOWN`.
+- `next_service_km` and `service_due` (`true`, `false` or `null` = not enough numbers) come back on every vehicle, in U1's answer and in `/fleets/me/members`.
 
 **Web + mobile:** two optional fields on the vehicle edit form, with the hint "Service every … km". A "Service due" badge on the vehicle card and in the manager's People list. No reminders or push in this task.
 **Done when:** form validation and the badge are tested.

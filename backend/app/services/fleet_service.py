@@ -35,6 +35,7 @@ from app.schemas.fleet import (
     TimelineItem,
     TimeStat,
 )
+from app.schemas.vehicle import next_service_km, service_due
 from app.services import notification_service
 from app.services.auth_service import Identity
 from app.utils import rate_limit
@@ -278,11 +279,13 @@ async def change_settings(db: AsyncSession, user_id: uuid.UUID, proof_required: 
 async def list_members(db: AsyncSession, user_id: uuid.UUID) -> list[FleetMemberItem]:
     member = await _membership_or_404(db, user_id, manager=True)
     out = []
-    for m, name, phone, number, make, model in await repo.list_members(db, member.fleet_id):
+    for m, name, phone, number, make, model, odo, interval, last in await repo.list_members(db, member.fleet_id):
         out.append(FleetMemberItem(
-            id=m.id, role=m.role, name=name, phone=phone, vehicle_number=number,
+            id=m.id, role=m.role, name=name, phone=phone, vehicle_id=m.vehicle_id, vehicle_number=number,
             vehicle_name=" ".join(x for x in (make, model) if x) or None,
-            joined_at=m.joined_at, is_me=m.user_id == user_id))
+            joined_at=m.joined_at, is_me=m.user_id == user_id,
+            odometer_km=odo, next_service_km=next_service_km(interval, last),
+            service_due=service_due(odo, interval, last)))
     return out
 
 

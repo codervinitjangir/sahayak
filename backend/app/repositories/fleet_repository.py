@@ -7,7 +7,9 @@ from sqlalchemy import case, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.models.fleet import Fleet, FleetJob, FleetMember, FleetProofAttempt, FleetProofCode
+from app.models.fleet import (
+    Fleet, FleetHandover, FleetHandoverCode, FleetJob, FleetMember, FleetProofAttempt, FleetProofCode,
+)
 from app.models.job import Job, JobAssignment, JobStatusHistory
 from app.models.job_trust import JobPhoto, JobPriceRevision
 from app.models.partner import Partner
@@ -71,7 +73,8 @@ async def get_member(db: AsyncSession, fleet_id: uuid.UUID, member_id: uuid.UUID
 
 async def list_members(db: AsyncSession, fleet_id: uuid.UUID) -> list:
     q = (
-        select(FleetMember, User.name, User.phone, Vehicle.vehicle_number, Vehicle.make, Vehicle.model)
+        select(FleetMember, User.name, User.phone, Vehicle.vehicle_number, Vehicle.make, Vehicle.model,
+               Vehicle.odometer_km, Vehicle.service_interval_km, Vehicle.last_service_km)
         .join(User, User.id == FleetMember.user_id)
         .outerjoin(Vehicle, Vehicle.id == FleetMember.vehicle_id)
         .where(FleetMember.fleet_id == fleet_id, FleetMember.removed_at.is_(None))
@@ -280,3 +283,89 @@ async def get_managed_fleet_job(db: AsyncSession, job_id: uuid.UUID) -> Optional
         User.deleted_at.is_(None), User.suspended_at.is_(None))
     q = select(FleetJob).where(FleetJob.job_id == job_id, manager)
     return (await db.execute(_fresh(q))).scalar_one_or_none()
+
+
+# --- rental hand-over (ADR-067) -------------------------------------------------------
+
+async def add_handover(db: AsyncSession, **fields) -> FleetHandover:
+    row = FleetHandover(**fields)
+    db.add(row)
+    await db.flush()
+    return row
+
+
+async def get_handover(db: AsyncSession, handover_id: uuid.UUID, *, for_update: bool = False) -> Optional[FleetHandover]:
+    q = select(FleetHandover).where(FleetHandover.id == handover_id)
+    if for_update:
+        q = q.with_for_update()
+    return (await db.execute(_fresh(q))).scalar_one_or_none()
+
+
+async def list_handovers(db: AsyncSession, *, fleet_id: Optional[uuid.UUID] = None,
+                         rider_user_id: Optional[uuid.UUID] = None, vehicle_id: Optional[uuid.UUID] = None,
+                         open_only: bool = False, states: Optional[Sequence[str]] = None,
+                         before: Optional[datetime] = None, limit: int = 50) -> list:
+    """(handover, rider name) rows, newest first."""
+    q = (select(FleetHandover, User.name).join(User, User.id == FleetHandover.rider_user_id)
+         .order_by(FleetHandover.started_at.desc(), FleetHandover.id).limit(limit))
+    if fleet_id is not None:
+        q = q.where(FleetHandover.fleet_id == fleet_id)
+    if rider_user_id is not None:
+        q = q.where(FleetHandover.rider_user_id == rider_user_id)
+    if vehicle_id is not None:
+        q = q.where(FleetHandover.vehicle_id == vehicle_id)
+    if open_only:
+        q = q.where(FleetHandover.state == "open")
+    if states is not None:
+        q = q.where(FleetHandover.state.in_(states))
+    if before is not None:
+        q = q.where(FleetHandover.started_at < before)
+    return list((await db.execute(_fresh(q))).all())
+
+
+async def add_handover_code(db: AsyncSession, *, handover_id: uuid.UUID, code_hash: str,
+                            issued_at: datetime, expires_at: datetime) -> None:
+    db.add(FleetHandoverCode(handover_id=handover_id, code_hash=code_hash, issued_at=issued_at, expires_at=expires_at))
+    await db.flush()
+
+
+async def delete_old_handover_codes(db: AsyncSession, handover_id: uuid.UUID, *, issued_before: datetime) -> None:
+    await db.execute(delete(FleetHandoverCode).where(
+        FleetHandoverCode.handover_id == handover_id, FleetHandoverCode.used_at.is_(None),
+        FleetHandoverCode.issued_at < issued_before))
+
+
+async def get_handover_code(db: AsyncSession, code_hash: str) -> Optional[FleetHandoverCode]:
+    q = select(FleetHandoverCode).where(FleetHandoverCode.code_hash == code_hash)
+    return (await db.execute(_fresh(q))).scalar_one_or_none()
+
+
+async def consume_handover_code(db: AsyncSession, code_id: uuid.UUID, *, at: datetime) -> bool:
+    """True for exactly one caller, however many ask at once."""
+    result = await db.execute(
+        update(FleetHandoverCode).where(FleetHandoverCode.id == code_id, FleetHandoverCode.used_at.is_(None),
+                                        FleetHandoverCode.expires_at >= at)
+        .values(used_at=at).returning(FleetHandoverCode.id))
+    return result.scalar_one_or_none() is not None
+
+
+async def handover_fingerprints(db: AsyncSession, fleet_id: uuid.UUID, handover_id: uuid.UUID, limit: int = 500) -> list:
+    """(sha256, fingerprint) of this fleet's other hand-over photos."""
+    q = (select(FleetHandover.photo_sha256, FleetHandover.fingerprint)
+         .where(FleetHandover.fleet_id == fleet_id, FleetHandover.id != handover_id,
+                FleetHandover.photo_sha256.is_not(None))
+         .order_by(FleetHandover.done_at.desc()).limit(limit))
+    return list((await db.execute(q)).all())
+
+
+async def raise_odometer(db: AsyncSession, vehicle_id: uuid.UUID, km: int) -> None:
+    """ADR-066: a reading taken at hand-over moves the vehicle's odometer up, never down."""
+    await db.execute(update(Vehicle).where(
+        Vehicle.id == vehicle_id, (Vehicle.odometer_km.is_(None)) | (Vehicle.odometer_km < km))
+        .values(odometer_km=km))
+
+
+async def expired_handover_photos(db: AsyncSession, *, done_before: datetime, limit: int = 200) -> list[FleetHandover]:
+    q = (select(FleetHandover).where(FleetHandover.photo_path.is_not(None), FleetHandover.done_at < done_before)
+         .limit(limit))
+    return list((await db.execute(q)).scalars().all())
