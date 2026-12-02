@@ -303,6 +303,14 @@ the tables above in this section are kept for history.
 | 4 | Mobile manager screens (UI-PLAN M5) | none | Mobile | Large |
 | 5 | Phone test of Proof, then `FLEET_ENABLED` and `FLEET_PROOF_ENABLED` on in production; `API_DOCS_ENABLED=false` on Render | none | none | Small |
 
+### 10.2a Who does what (split 2026-12-02)
+
+**Part 1, us (backend, ops, docs).** Backend, migration, ADR and tests for items 1, 2 and 3; the contract in `HANDOFF-frontend-contract.md`; item 5 (phone test with the team, production switches, `API_DOCS_ENABLED=false`); the 5 rental-owner calls in 10.4.
+
+**Part 2, Adarsh (web and mobile UI).** The screens for items 1, 2 and 3, and item 4 (mobile manager screens). His file, with the API shapes to mock against: [UI-PLAN-NEXT-ADARSH.md](UI-PLAN-NEXT-ADARSH.md).
+
+Order: Part 1 item 1 backend first, so Part 2 item 1 can switch from mocks to the live API early. Item 2 waits for the 10.4 gate on both sides.
+
 ### 10.3 Parked (in [FUTURE-ROADMAP](FUTURE-ROADMAP.md) section 4B)
 
 Garage pickup-drop with custody, the public B2B API and webhooks, insurer and RSA-company work, and used-2W inspection.
