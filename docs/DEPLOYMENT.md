@@ -1,7 +1,7 @@
 # Sahayak: deployment, rollback and backups
 
 Written 2026-11-14. Covers E5 (environments, secrets, rollback) and E6 (backups, restore
-drill) from `REMAINING-WORK.md`. The steps that need an account are marked **[you]**; none
+drill), items of the old remaining-work list (now removed; see `docs/LAUNCH-READINESS-2026-11-21.md`). The steps that need an account are marked **[you]**; none
 of them has been carried out yet.
 
 ## 1. Environments
