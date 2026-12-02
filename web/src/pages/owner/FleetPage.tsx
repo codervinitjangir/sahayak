@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Download, KeyRound, Phone, ShieldCheck, Tag, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Download, History, KeyRound, Phone, ShieldCheck, Tag, Wrench } from 'lucide-react';
 import { AddVehicleModal } from '../../components/AddVehicleModal';
 import { ManagerProof, ProofBadge } from '../../components/Proof';
 import { StatusBadge } from '../../components/StatusBadge';
+import { ServiceDueBadge } from '../../components/VehicleHistory';
+import { HandoverButtons, ManagerHandovers, useHandovers } from '../../components/Handover';
 import { Button } from '../../components/ui/Button';
 import { useMyFleet } from '../../features/fleet/hooks';
 import { useVehicles } from '../../features/vehicles/hooks';
@@ -41,6 +44,15 @@ function useAction() {
   };
   return { busy, error, run, setError };
 }
+
+/** Link to one member vehicle's history (none when the rider has no fleet vehicle). */
+const HistoryLink: React.FC<{ vehicleId?: string | null; plate?: string | null }> = ({ vehicleId, plate }) =>
+  vehicleId ? (
+    <Link to={`/owner/fleet/vehicles/${vehicleId}`} aria-label={`History of ${plate ?? 'this vehicle'}`}
+      className="inline-flex items-center gap-1.5 min-h-[48px] px-3 rounded-control text-sm font-semibold hover:bg-[#FDFBF7]">
+      <History className="h-4 w-4" aria-hidden /> History
+    </Link>
+  ) : null;
 
 const ErrorLine: React.FC<{ text: string | null }> = ({ text }) => (text ? <p role="alert" className="text-sm font-semibold text-red-700">{text}</p> : null);
 
@@ -197,8 +209,11 @@ const JobDetail: React.FC<{ jobId: string; onBack: () => void }> = ({ jobId, onB
   const q = useQuery({ queryKey: ['fleet', 'job', jobId], queryFn: () => fleetService.job(jobId), refetchInterval: 6000 });
   const d = q.data;
   const pending = d?.revisions.find((r) => r.status === 'pending');
+  // Fleet jobs carry the plate, not the vehicle id: find it in the members list.
+  const members = useQuery({ queryKey: ['fleet', 'members'], queryFn: () => fleetService.members() });
+  const memberVehicle = members.data?.find((m) => m.vehicle_number && m.vehicle_number === d?.job.vehicle_number)?.vehicle_id ?? null;
   const facts: [string, React.ReactNode][] = d ? [
-    ['Rider', <>{d.job.rider_name ?? '—'}{d.job.rider_phone && <a className="ml-2 inline-flex items-center gap-1 underline" href={`tel:${d.job.rider_phone}`}><Phone className="h-4 w-4" aria-hidden />{d.job.rider_phone}</a>}</>],
+    ['Rider', <>{d.job.rider_name ?? '—'}{d.job.rider_phone && <a className="ml-2 inline-flex items-center gap-1 min-h-[48px] underline" href={`tel:${d.job.rider_phone}`}><Phone className="h-4 w-4" aria-hidden />{d.job.rider_phone}</a>}</>],
     ['Where', d.job.address || 'Address not typed'],
     ['Problem', d.job.issue || d.job.service_name],
     ['Mechanic', d.job.partner_name || 'Not yet'],
@@ -220,6 +235,7 @@ const JobDetail: React.FC<{ jobId: string; onBack: () => void }> = ({ jobId, onB
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl tnum">{d.job.vehicle_number ?? 'No plate'}</h2>
             <StatusBadge status={d.job.status as JobStatus} size="sm" />
+            <HistoryLink vehicleId={memberVehicle} plate={d.job.vehicle_number} />
           </div>
           {pending && !isOver(d.job.status) && (
             <div role="alert" className="rounded-card border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 space-y-2">
@@ -334,6 +350,9 @@ const Report: React.FC = () => {
 const People: React.FC<{ me: MyFleet }> = ({ me }) => {
   const { busy, error, run } = useAction();
   const q = useQuery({ queryKey: ['fleet', 'members'], queryFn: () => fleetService.members() });
+  const handovers = useHandovers();
+  const [handoverError, setHandoverError] = useState<string | null>(null);
+  const openFor = (memberId: string) => handovers.data?.items.find((h) => h.state === 'open' && h.member_id === memberId);
   const fleet = me.fleet!;
   return (
     <div className="space-y-8">
@@ -358,19 +377,35 @@ const People: React.FC<{ me: MyFleet }> = ({ me }) => {
         {q.isError && <ErrorLine text={messageOf(q.error)} />}
         <ul className="divide-y divide-line border-y border-line">
           {(q.data ?? []).map((m) => (
-            <li key={m.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="flex-1 min-w-[12rem]"><strong>{m.name}</strong>{m.is_me && ' (you)'} <span className="text-ink-muted tnum">{m.phone}</span><br />
-                <span className="text-sm text-ink-soft">{m.role === 'manager' ? 'Manager' : 'Rider'}{m.vehicle_number ? ` · ${m.vehicle_number}` : m.role === 'rider' ? ' · no vehicle chosen' : ''}</span></span>
-              {!m.is_me && (
-                <>
-                  <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void run('role', () => fleetService.setRole(m.id, m.role === 'manager' ? 'rider' : 'manager'))}>{m.role === 'manager' ? 'Make rider' : 'Make manager'}</Button>
-                  <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => window.confirm(`Remove ${m.name} from the fleet?`) && void run('remove', () => fleetService.removeMember(m.id))}>Remove</Button>
-                </>
+            <li key={m.id} className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <div className="flex-1 min-w-0 space-y-0.5">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <strong className="break-words">{m.name}</strong>{m.is_me && <span className="text-ink-muted">(you)</span>}
+                  <ServiceDueBadge due={m.service_due} />
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {m.role === 'manager' ? 'Manager' : 'Rider'}{m.vehicle_number ? ` · ${m.vehicle_number}` : m.role === 'rider' ? ' · no vehicle chosen' : ''}
+                  {' · '}<span className="tnum">{m.phone}</span>
+                </p>
+              </div>
+              {(m.vehicle_id || !m.is_me) && (
+                <div className="flex flex-wrap items-center gap-1 -ml-3 sm:ml-0 sm:justify-end">
+                  <HistoryLink vehicleId={m.vehicle_id} plate={m.vehicle_number} />
+                  {handovers.data && <HandoverButtons member={m} open={openFor(m.id)} onError={setHandoverError} />}
+                  {!m.is_me && (
+                    <>
+                      <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void run('role', () => fleetService.setRole(m.id, m.role === 'manager' ? 'rider' : 'manager'))}>{m.role === 'manager' ? 'Make rider' : 'Make manager'}</Button>
+                      <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => window.confirm(`Remove ${m.name} from the fleet?`) && void run('remove', () => fleetService.removeMember(m.id))}>Remove</Button>
+                    </>
+                  )}
+                </div>
               )}
             </li>
           ))}
         </ul>
+        <ErrorLine text={handoverError} />
       </section>
+      <ManagerHandovers />
       <VehiclePick value={me.vehicle_id ?? ''} onChange={(id) => void run('vehicle', () => fleetService.setVehicle(id || null))} />
       <Button variant="outline" isLoading={busy === 'leave'} disabled={busy !== null} onClick={() => window.confirm('Leave this fleet?') && void run('leave', () => fleetService.leave())}>Leave fleet</Button>
       <ErrorLine text={error} />

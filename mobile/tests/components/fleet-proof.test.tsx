@@ -24,6 +24,8 @@ vi.mock("expo-keep-awake", () => ({ useKeepAwake: awake }));
 const dialog = vi.fn();
 vi.mock("../../src/components/ui/AppDialog", () => ({ showDialog: (...a: any[]) => dialog(...a) }));
 vi.mock("../../src/constants", () => ({ WEB_URL: "", API_BASE_URL: "http://x" }));
+const nav = vi.hoisted(() => ({ navigate: vi.fn(), goBack: vi.fn() }));
+vi.mock("@react-navigation/native", () => ({ useNavigation: () => nav }));
 
 import PartnerProofCard from "../../src/features/partner/components/PartnerProofCard";
 import RiderProofCard from "../../src/components/ui/RiderProofCard";
@@ -148,6 +150,21 @@ describe("FleetModal (M1)", () => {
     api.leave.mockResolvedValue(off);
     await act(async () => { await buttons[1].onPress(); });
     expect(api.leave).toHaveBeenCalled();
+  });
+});
+
+describe("FleetModal: manager entry (U4)", () => {
+  it("offers the fleet desk to a manager only", async () => {
+    const vehicles = [] as any;
+    const fleet = { id: "f", name: "Zip Riders", join_code: "AB2CD3EF", proof_required: true };
+    const onClose = vi.fn();
+    const { unmount } = wrap(<FleetModal visible fleet={{ enabled: true, proof_enabled: true, fleet, role: "manager", vehicle_id: null } as any} vehicles={vehicles} onClose={onClose} />);
+    fireEvent.click(screen.getByText("Open fleet desk"));
+    expect(onClose).toHaveBeenCalled();
+    expect(nav.navigate).toHaveBeenCalledWith("FleetManager");
+    unmount();
+    wrap(<FleetModal visible fleet={{ enabled: true, proof_enabled: true, fleet, role: "rider", vehicle_id: null } as any} vehicles={vehicles} onClose={onClose} />);
+    expect(screen.queryByText("Open fleet desk")).toBeNull();
   });
 });
 

@@ -41,6 +41,7 @@ export type NotificationRoute =
   | { name: "OwnerFlow"; params: { jobId: string } }
   | { name: "ActiveJob"; params: { jobId: string } }
   | { name: "PartnerHome"; params?: undefined }
+  | { name: "FleetManager"; params?: undefined }
   | null;
 
 /** Where tapping a notification should land. null = stay where you are. */
@@ -59,6 +60,8 @@ export function routeForNotification(
     }
     return { name: "ActiveJob", params: { jobId } };
   }
+  // fleet_* events carry no job_id (HANDOFF §32): open the manager desk.
+  if (event.startsWith("fleet_")) return { name: "FleetManager" };
   if (!jobId) return null;
   return { name: "OwnerFlow", params: { jobId } };
 }

@@ -17,9 +17,15 @@ function KeepAwake() {
   return null;
 }
 
-/** Fetches a fresh code, then again after `refresh_in`; on failure clears it and retries in 5 s. */
-export function useLiveCode(jobId: string, open: boolean, stage: string | null | undefined) {
-  const [code, setCode] = useState<ProofCode | null>(null);
+/** Fetches a fresh code, then again after `refresh_in`; on failure clears it and retries in 5 s.
+ *  `fetchCode` lets the rental hand-over reuse the same rules with its own endpoint. */
+export function useLiveCode<C extends { qr: string; refresh_in: number } = ProofCode>(
+  jobId: string,
+  open: boolean,
+  stage: string | null | undefined,
+  fetchCode: () => Promise<C> = () => fleetApi.proofCode(jobId) as unknown as Promise<C>
+) {
+  const [code, setCode] = useState<C | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     setCode(null);
@@ -30,7 +36,7 @@ export function useLiveCode(jobId: string, open: boolean, stage: string | null |
     const next = async () => {
       let wait = 5;
       try {
-        const c = await fleetApi.proofCode(jobId);
+        const c = await fetchCode();
         if (!alive) return;
         setCode(c);
         setError(false);

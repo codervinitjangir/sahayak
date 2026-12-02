@@ -26,6 +26,7 @@ import PartnerJobDoneScreen from "../features/partner/screens/PartnerJobDoneScre
 import OwnerSettingsScreen from "../features/account/screens/OwnerSettingsScreen";
 import ReceiptScreen from "../features/shared/ReceiptScreen";
 import ReportProblemScreen from "../features/activity/screens/ReportProblemScreen";
+import FleetManagerScreen from "../features/fleet/FleetManagerScreen";
 import BecomePartnerScreen from "../features/profile/BecomePartnerScreen";
 import PartnerServicesScreen from "../features/partner/screens/PartnerServicesScreen";
 import PartnerSettingsScreen from "../features/partner/screens/PartnerSettingsScreen";
@@ -56,6 +57,7 @@ function OwnerNavigator() {
       <OwnerStack.Screen name="OwnerSettings" component={OwnerSettingsScreen} />
       <OwnerStack.Screen name="Receipt" component={ReceiptScreen} />
       <OwnerStack.Screen name="ReportProblem" component={ReportProblemScreen} />
+      <OwnerStack.Screen name="FleetManager" component={FleetManagerScreen} />
     </OwnerStack.Navigator>
   );
 }

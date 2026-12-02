@@ -22,6 +22,9 @@ export interface FleetMember {
   phone: string;
   vehicle_number: string | null;
   vehicle_name: string | null;
+  /** Opens GET /fleets/me/vehicles/{vehicle_id}/history (HANDOFF §33). */
+  vehicle_id?: string | null;
+  service_due?: boolean | null;
   joined_at: string;
   is_me: boolean;
 }
@@ -115,6 +118,29 @@ export interface FleetReport {
 export interface ProofCode { stage: ProofStage; qr: string; refresh_in: number }
 export interface ProofPhotoResult { accepted: boolean; attempt: ProofAttempt; proof: JobProof }
 
+// ─── Rental hand-over (ADR-067, HANDOFF §33) ───
+export type HandoverDirection = 'out' | 'in';
+export interface HandoverItem {
+  id: string;
+  member_id: string;
+  rider_name: string;
+  vehicle_id: string | null;
+  vehicle_number: string;
+  direction: HandoverDirection;
+  state: 'open' | 'done' | 'cancelled';
+  started_at: string;
+  done_at: string | null;
+  odometer_km: number | null;
+  note: string | null;
+  warnings: string[];
+  tries: number;
+  has_photo: boolean;
+  viewer: 'manager' | 'rider';
+  can_show_code: boolean;
+}
+export interface HandoverList { items: HandoverItem[]; proof_enabled: boolean }
+export interface HandoverPhotoResult { accepted: boolean; result: string; message: string; warnings: string[]; handover: HandoverItem }
+
 export const fleetService = {
   async me(): Promise<MyFleet> {
     return (await apiClient<MyFleet>('/fleets/me', { method: 'GET' })).data;
@@ -163,6 +189,26 @@ export const fleetService = {
   },
   async report(days: number): Promise<FleetReport> {
     return (await apiClient<FleetReport>(`/fleets/me/report?days=${days}`, { method: 'GET' })).data;
+  },
+  async handovers(openOnly = false): Promise<HandoverList> {
+    return (await apiClient<HandoverList>(`/fleets/me/handovers?open_only=${openOnly}&limit=50`, { method: 'GET' })).data;
+  },
+  async startHandover(memberId: string, direction: HandoverDirection): Promise<HandoverItem> {
+    return (await apiClient<HandoverItem>('/fleets/me/handovers', {
+      method: 'POST', body: JSON.stringify({ member_id: memberId, direction }),
+    })).data;
+  },
+  /** Raw image bytes. A refused photo is 200 with accepted: false. */
+  async sendHandoverPhoto(id: string, photo: Blob, odometerKm?: number | null, note?: string | null): Promise<HandoverPhotoResult> {
+    const q = new URLSearchParams();
+    if (odometerKm != null) q.set('odometer_km', String(odometerKm));
+    if (note) q.set('note', note);
+    return (await apiClient<HandoverPhotoResult>(`/fleets/me/handovers/${id}/photo?${q}`, {
+      method: 'POST', body: photo, headers: { 'Content-Type': 'image/jpeg' },
+    })).data;
+  },
+  async cancelHandover(id: string): Promise<HandoverItem> {
+    return (await apiClient<HandoverItem>(`/fleets/me/handovers/${id}/cancel`, { method: 'POST', body: '{}' })).data;
   },
   async proof(jobId: string): Promise<JobProof> {
     return (await apiClient<JobProof>(`/jobs/${jobId}/proof`, { method: 'GET' })).data;
