@@ -48,6 +48,6 @@ store/       authStore · jobStore
 
 ## Authoritative references
 * Design system and feature decisions: `../docs/DESIGN-SYSTEM.md`
-* Redesign changelog and launch checklist: `../docs/REDESIGN-2026-11-13.md`
+* Design rules: `../docs/DESIGN-SYSTEM.md`
 * API contract: `../HANDOFF-frontend-contract.md`
 * Screen inventory and edge cases: `../docs/FRONTEND-GUIDE.md`

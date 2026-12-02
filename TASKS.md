@@ -1,7 +1,6 @@
 # Sahayak — Task Backlog
 
-**Pacing: see [`ROADMAP.md`](ROADMAP.md) — 12 weeks; build is complete as of 2026-11-12,
-weeks 11–12 are viva prep only.** This file is priority order and task detail only; it is not a schedule.
+**What is built today: [`docs/PRODUCT-GUIDE.md`](docs/PRODUCT-GUIDE.md).** This file is priority order and task detail only; it is not a schedule.
 
 Ordered by priority. Claude Code should pick up the next unchecked task, confirm 
 scope against CLAUDE.md's conventions, implement, and check it off with a one-line 

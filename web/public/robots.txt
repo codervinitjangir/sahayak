@@ -8,5 +8,5 @@ Disallow: /track/
 Allow: /owner/signup
 Allow: /partner/signup
 
-# sahayak.app is a placeholder domain (docs/REMAINING-WORK.md R1); replace with the real one.
+# sahayak.app is a placeholder domain (see docs/LAUNCH-READINESS-2026-11-21.md P4); replace with the real one.
 Sitemap: https://sahayak.app/sitemap.xml

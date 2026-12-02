@@ -7,7 +7,7 @@ const UPDATED = '21 November 2026';
 /**
  * Consumer Protection (E-Commerce) Rules, 2020, rule 4: the platform must show the
  * grievance officer's name, designation and contact details. The name is a person
- * the company appoints (R1 in docs/REMAINING-WORK.md): replace it before launch.
+ * the company appoints (P4 in docs/LAUNCH-READINESS-2026-11-21.md): replace it before launch.
  */
 /**
  * Itemised notice (DPDP Act 2023, Rules 2025 rule 3): each item of personal data
