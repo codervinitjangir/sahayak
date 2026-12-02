@@ -149,7 +149,7 @@ _All core requirements, Rule A constraints, and qualitative discovery goals are 
       **Not verified, and worth saying plainly: nothing here proves it works on a device.** The
       URL polyfill and the AsyncStorage session are exactly what typechecks and then fails at
       runtime. Needs one run on a real phone with a configured Supabase test number.
-      `TASKS-frontend.md` has the file-by-file table.
+      `docs/FRONTEND-GUIDE.md` has the screen-by-screen guide.
 
 - [x] `link-auth` binds on the verified phone claim — 2026-10-07: closes the gap flagged the same
       morning. Neither `POST /partners/{id}/link-auth` nor `POST /users/{id}/link-auth` compared

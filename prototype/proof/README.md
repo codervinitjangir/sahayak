@@ -2,7 +2,7 @@
 
 **"One photo. Two phones. No fake repair."**
 
-A small separate app that shows the idea working. It does **not** touch the Sahayak product, its database or its users. Why we are building it: [START-HERE](../../docs/START-HERE-SAHAYAK-PROOF.md).
+A small separate app that shows the idea working. It does **not** touch the Sahayak product, its database or its users. Why we are building it: [PRODUCT-GUIDE](../../docs/PRODUCT-GUIDE.md) sections 9 and 10.
 
 ## Run it
 
