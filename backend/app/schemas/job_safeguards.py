@@ -73,6 +73,8 @@ class JobSafeguardsResponse(BaseModel):
     price_ceiling: Decimal
     pending_revision: Optional[PriceRevisionResponse] = None
     revisions: list[PriceRevisionResponse] = Field(default_factory=list)
+    # ADR-062: on a fleet job the fleet manager answers, not the owner.
+    price_decided_by: Literal["owner", "fleet_manager"] = "owner"
     photos_required: bool = False
     photos: list[JobPhotoItem] = Field(default_factory=list)
     # ADR-041: when the owner may ask for another partner; null if not applicable.

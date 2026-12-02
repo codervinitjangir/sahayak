@@ -219,6 +219,10 @@ def test_every_message_is_reachable():
         "job_reassigning",
         # ADR-039 / ADR-041: emitted by job_safeguard_service through notify_event.
         "price_revision_requested",
+        # ADR-062 / ADR-063: emitted by fleet_service.tell_managers.
+        "fleet_breakdown_reported",
+        "fleet_price_requested",
+        "fleet_proof_review",
         "price_revision_approved",
         "price_revision_rejected",
         "job_reassigned_by_owner",

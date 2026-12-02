@@ -46,6 +46,7 @@ from app.utils.errors import (
     InternalError,
     NotFoundError,
 )
+from app.services import fleet_service, proof_service
 from app.utils.logging import log_event
 
 # ADR-039. Small round-ups (a ₹399 job billed ₹420) do not need a round trip to
@@ -76,9 +77,18 @@ def free_limit(estimate) -> Optional[Decimal]:
     return (Decimal(estimate) * (1 + FREE_MARGIN)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+async def free_limit_for(db: AsyncSession, job) -> Optional[Decimal]:
+    """The price that needs nobody's approval. On a fleet job that is the
+    published estimate itself: the person paying is not at the roadside, so the
+    10% round-up does not apply (ADR-062)."""
+    if await fleet_service.active_fleet_job(db, job.id) is not None:
+        return None if job.price_estimate is None else Decimal(job.price_estimate)
+    return free_limit(job.price_estimate)
+
+
 async def allowed_max(db: AsyncSession, job) -> Optional[Decimal]:
     """The highest final price the partner may enter without asking again."""
-    candidates = [c for c in (free_limit(job.price_estimate), await repo.highest_approved(db, job.id)) if c is not None]
+    candidates = [c for c in (await free_limit_for(db, job), await repo.highest_approved(db, job.id)) if c is not None]
     return max(candidates) if candidates else None
 
 
@@ -98,7 +108,7 @@ async def _assigned_partner_or_403(db: AsyncSession, job, partner_id: uuid.UUID)
 
 
 async def _viewer_or_404(db: AsyncSession, job, identity: Identity) -> str:
-    """'owner', 'partner' or 'staff'; anyone else gets the same 404 as a missing job."""
+    """'owner', 'partner', 'manager' (of the job's fleet) or 'staff'; anyone else gets the same 404 as a missing job."""
     if identity.role == "user" and job.user_id == identity.local_id:
         return "owner"
     if identity.role == "admin" and identity.admin_role in STAFF_ROLES_WHO_SEE_PHOTOS:
@@ -107,6 +117,8 @@ async def _viewer_or_404(db: AsyncSession, job, identity: Identity) -> str:
         assignment = await job_repository.get_responsible_assignment(db, job.id)
         if assignment is not None and assignment.partner_id == identity.local_id:
             return "partner"
+    if await fleet_service.manages_job(db, job.id, identity):
+        return "manager"
     raise NotFoundError(ErrorCode.JOB_NOT_FOUND, "Job not found")
 
 
@@ -137,6 +149,9 @@ async def check_completion(db: AsyncSession, job, price_final: Decimal) -> None:
     """
     limit = await allowed_max(db, job)
     if limit is None or Decimal(price_final) > limit:
+        if await fleet_service.active_fleet_job(db, job.id) is not None:
+            raise ConflictError(ErrorCode.PRICE_APPROVAL_REQUIRED,
+                                "This is a fleet job. The fleet manager must approve this price first.")
         raise ConflictError(
             ErrorCode.PRICE_APPROVAL_REQUIRED,
             "This price is above what the owner agreed. Ask the owner to approve the new price first."
@@ -151,6 +166,7 @@ async def check_completion(db: AsyncSession, job, price_final: Decimal) -> None:
                 ErrorCode.JOB_PHOTOS_REQUIRED,
                 f"Add a {' and a '.join(missing)} photo of the vehicle before completing a tow.",
             )
+    await proof_service.check_completion(db, job)  # ADR-063
     await repo.withdraw_pending(db, job.id)
 
 
@@ -166,7 +182,7 @@ async def propose_revision(
     if job.status not in REVISABLE_STATUSES:
         await db.rollback()
         raise ConflictError(ErrorCode.PRICE_REVISION_CLOSED, f"A job that is {job.status} cannot change price")
-    free = free_limit(job.price_estimate)
+    free = await free_limit_for(db, job)
     if free is not None and payload.amount <= free:
         await db.rollback()
         raise BadRequestError(ErrorCode.PRICE_REVISION_NOT_NEEDED,
@@ -180,7 +196,10 @@ async def propose_revision(
         row = await repo.add_revision(db, job_id=job.id, partner_id=partner_id,
                                       amount=payload.amount, reason=payload.reason.strip())
         result = PriceRevisionResponse.model_validate(row)
-        if job.user_id is not None:
+        fleet_job = await fleet_service.active_fleet_job(db, job.id)
+        if fleet_job is not None:
+            await fleet_service.tell_managers(db, fleet_job.fleet_id, "fleet_price_requested")
+        elif job.user_id is not None:
             await notification_service.notify_event(
                 db, recipient_type="user", recipient_id=job.user_id,
                 event="price_revision_requested", job_id=job.id)
@@ -198,7 +217,16 @@ async def decide_revision(
     db: AsyncSession, job_id: uuid.UUID, revision_id: uuid.UUID, approve: bool, identity: Identity
 ) -> PriceRevisionResponse:
     job = await _job_or_404(db, job_id, lock=True)
-    if identity.role != "user" or job.user_id != identity.local_id:
+    is_owner = identity.role == "user" and job.user_id == identity.local_id
+    if await fleet_service.active_fleet_job(db, job.id) is not None:
+        # ADR-062: on a fleet job the manager decides, and only the manager.
+        if not await fleet_service.manages_job(db, job.id, identity):
+            await db.rollback()
+            if is_owner:
+                raise ForbiddenError(ErrorCode.FLEET_MANAGER_DECIDES,
+                                     "Your fleet manager approves the price on this job.")
+            raise NotFoundError(ErrorCode.JOB_NOT_FOUND, "Job not found")
+    elif not is_owner:
         await db.rollback()
         raise NotFoundError(ErrorCode.JOB_NOT_FOUND, "Job not found")
     row = await repo.get_revision(db, job.id, revision_id)
@@ -234,7 +262,7 @@ async def get_safeguards(db: AsyncSession, job_id: uuid.UUID, identity: Identity
     viewer = await _viewer_or_404(db, job, identity)
     revisions = [PriceRevisionResponse.model_validate(r) for r in await repo.list_revisions(db, job.id)]
     photos = [JobPhotoItem(id=p.id, stage=p.stage, uploaded_at=p.uploaded_at)
-              for p in await repo.list_photos(db, job.id)]
+              for p in await repo.list_photos(db, job.id) if p.stage in ("pickup", "drop", "issue")]
     available_at, can_swap = None, False
     if job.status in SWAPPABLE_STATUSES:
         assignment = await job_repository.get_responsible_assignment(db, job.id)
@@ -249,6 +277,7 @@ async def get_safeguards(db: AsyncSession, job_id: uuid.UUID, identity: Identity
         revisions=revisions,
         photos_required=await photos_required(db, job),
         photos=photos,
+        price_decided_by="fleet_manager" if await fleet_service.active_fleet_job(db, job.id) else "owner",
         new_partner_available_at=available_at,
         can_request_new_partner=can_swap,
     )

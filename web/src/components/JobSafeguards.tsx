@@ -9,6 +9,15 @@ import { amountOf, inr, minutesUntil, safeguardsService } from '../services/safe
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : undefined);
 
+/** Who must agree to a price above the estimate: the owner (+10%), or on a fleet
+ *  job the manager (any rise at all). */
+export const EstimateRule: React.FC<{ jobId: string }> = ({ jobId }) => {
+  const q = useSafeguards(jobId);
+  return q.data?.price_decided_by === 'fleet_manager'
+    ? <>anything above it needs your fleet manager's approval in the app.</>
+    : <>anything more than 10% above it needs your approval in the app.</>;
+};
+
 export function useSafeguards(jobId: string | undefined) {
   return useQuery({
     queryKey: ['safeguards', jobId],
@@ -44,8 +53,14 @@ export const OwnerSafeguards: React.FC<{ jobId: string; onChanged?: () => void }
 
   return (
     <div className="space-y-3">
-      {pending && (
-        <div role="alert" className="rounded-control border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 space-y-2">
+      {pending && d?.price_decided_by === 'fleet_manager' && (
+        <p role="status" className="flex items-center gap-2 rounded-card border border-line bg-white px-4 py-3 text-base text-ink">
+          <Hourglass className="h-5 w-5 shrink-0 text-[#B45309]" aria-hidden />
+          Your partner asks for {inr(amountOf(pending.proposed_amount))}. Your fleet manager decides.
+        </p>
+      )}
+      {pending && d?.price_decided_by !== 'fleet_manager' && (
+        <div role="alert" className="rounded-card border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 space-y-2">
           <p className="flex items-center gap-2 font-semibold text-ink">
             <Tag className="h-5 w-5 text-[#B45309]" aria-hidden /> Your partner asks for a higher price
           </p>
@@ -68,7 +83,7 @@ export const OwnerSafeguards: React.FC<{ jobId: string; onChanged?: () => void }
       )}
 
       {d?.can_request_new_partner ? (
-        <div className="rounded-control border border-line bg-white px-4 py-3 space-y-2">
+        <div className="rounded-card border border-line bg-white px-4 py-3 space-y-2">
           <p className="flex items-center gap-2 font-semibold text-ink"><Clock className="h-5 w-5 text-red-700" aria-hidden /> Your partner is late</p>
           <p className="text-base text-ink-soft">Keep waiting, or ask for another partner. Your request stays open.</p>
           <Button variant="outline" isLoading={busy === 'swap'} disabled={busy !== null}
@@ -88,7 +103,7 @@ export const OwnerSafeguards: React.FC<{ jobId: string; onChanged?: () => void }
 
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
 
-      <p className="flex items-start gap-2 rounded-control bg-[#F3EEE3] px-3 py-2 text-sm text-ink-soft">
+      <p className="flex items-start gap-2 rounded-card bg-[#F3EEE3] px-3 py-2 text-sm text-ink-soft">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />
         Only the partner shown here is from Sahayak. Say your start code face to face, never on a call. Pay only the price in the
         app, and report anyone who asks you to cancel and pay them directly.
@@ -108,6 +123,7 @@ export const PartnerPriceRequest: React.FC<{ jobId: string }> = ({ jobId }) => {
   const d = q.data;
   if (!d) return null;
   const max = amountOf(d.price_allowed_max);
+  const who = d.price_decided_by === 'fleet_manager' ? 'fleet manager' : 'owner';
   const pending = d.pending_revision;
   const last = d.revisions.length ? d.revisions[d.revisions.length - 1] : null;
   const towPhotos = (['pickup', 'drop'] as const).filter((s) => !d.photos.some((p) => p.stage === s));
@@ -145,16 +161,16 @@ export const PartnerPriceRequest: React.FC<{ jobId: string }> = ({ jobId }) => {
       )}
       <p className="text-sm text-slate-600">
         {max == null
-          ? 'This job has no estimate: ask the owner to approve the price before completing.'
-          : `You can charge up to ${inr(max)} without asking. Above that, ask the owner first.`}
+          ? `This job has no estimate: ask the ${who} to approve the price before completing.`
+          : `You can charge up to ${inr(max)} without asking. Above that, ask the ${who} first.`}
       </p>
       {pending ? (
         <p className="flex items-center gap-2 text-sm font-semibold text-[#92400E]">
-          <Hourglass className="h-4 w-4" aria-hidden /> Waiting for the owner to approve {inr(amountOf(pending.proposed_amount))}
+          <Hourglass className="h-4 w-4" aria-hidden /> Waiting for the {who} to approve {inr(amountOf(pending.proposed_amount))}
         </p>
       ) : (
         <div className="space-y-2">
-          {last?.status === 'rejected' && <p className="text-sm text-red-700">The owner did not approve {inr(amountOf(last.proposed_amount))}.</p>}
+          {last?.status === 'rejected' && <p className="text-sm text-red-700">The {who} did not approve {inr(amountOf(last.proposed_amount))}.</p>}
           {last?.status === 'approved' && <p className="text-sm text-green-700">Approved: {inr(amountOf(last.proposed_amount))}</p>}
           <label htmlFor="revision-amount" className="block text-xs font-bold uppercase tracking-wider text-slate-500">Need to charge more? New total (₹)</label>
           <input id="revision-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
@@ -162,7 +178,7 @@ export const PartnerPriceRequest: React.FC<{ jobId: string }> = ({ jobId }) => {
           <label htmlFor="revision-reason" className="sr-only">Reason</label>
           <input id="revision-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. battery needs replacing"
             className="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 text-base text-slate-900 focus:ring-2 focus:ring-slate-600 focus:outline-none" />
-          <Button variant="outline" isLoading={busy} disabled={busy} onClick={() => void ask()}>Ask owner to approve</Button>
+          <Button variant="outline" isLoading={busy} disabled={busy} onClick={() => void ask()}>Ask {who} to approve</Button>
         </div>
       )}
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
