@@ -260,8 +260,8 @@ Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written fr
 | Topic | File |
 |---|---|
 | How to put Fleet and Proof live | [RELEASE-FLEET-PROOF.md](RELEASE-FLEET-PROOF.md) |
-| Week plan and demo | [ONE-WEEK-PLAN-2026-12-01.md](ONE-WEEK-PLAN-2026-12-01.md) |
-| Why this direction | [START-HERE-SAHAYAK-PROOF.md](START-HERE-SAHAYAK-PROOF.md), [B2B-PIVOT-RESEARCH](B2B-PIVOT-RESEARCH-2026-11-26.md) |
+| Demo and pitch | [DEMO-AND-PITCH.md](DEMO-AND-PITCH.md) |
+| Why this direction | [B2B-PIVOT-RESEARCH](B2B-PIVOT-RESEARCH-2026-11-26.md) |
 | Deploy settings | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Before real users | [LAUNCH-READINESS](LAUNCH-READINESS-2026-11-21.md) |
 | Load test | [load-test-dispatch-concurrency.md](load-test-dispatch-concurrency.md) |

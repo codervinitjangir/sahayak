@@ -228,3 +228,28 @@ After the first job, the partner and the customer exchange numbers and deal dire
 - Fuel delivery: legal feasibility per state.
 - B2B pricing: per job, per vehicle per month, or a flat SLA retainer?
 - Liability split in partner T&Cs: needs legal review (it ties into the open legal-review item from the redesign).
+
+---
+
+## 4B. Insurance, RSA companies and the B2B layer (added 2026-12-02)
+
+> **Parked.** Researched on 2026-12-02 after the market calls; nothing here is scheduled. The current plan is [NEXT-STEPS](NEXT-STEPS.md) section 10.
+
+### How roadside help works in India today
+1. The owner calls the insurer's or carmaker's 24x7 number (for example Bajaj General 1800-103-5858) and gives the policy number, vehicle number, problem and place. The insurer apps mostly handle policies, e-cards and claims, not live help.
+2. The insurer checks the cover (often 2-4 uses a year; labour covered, parts and fuel paid by the owner).
+3. **Not confirmed by a source, but the usual industry pattern:** the call goes to an RSA company (Roadzen/StrandD runs the largest insurer's programme since 2021, renewed in 2025; ReadyAssist has 11,000+ partners and gives insurers and OEMs dashboards). That company assigns a local mechanic or tow operator, the owner gets an SMS, the mechanic closes the job, and the insurer sees only the RSA company's own report.
+
+### The gap we could fill later
+The party that is paid is the one that reports the work was done. Complaints show long waits (a 7-hour Mahindra RSA case), requests cancelled without the owner's consent, and paid RSA not delivered (Ola Electric). Sahayak Proof could be a **neutral proof-of-service layer**: the owner's live code inside the mechanic's photo, sent to whoever pays. Not proven: we found no Indian figure for fake or ghost RSA jobs.
+
+### Ideas, and why each waits
+| Idea | Why it waits |
+|---|---|
+| Direct RSA for insurers | Large pan-India networks and 24x7 call centres already do this; tender rules not checked by us |
+| Break-in inspection for lapsed policies | Insurers already use self-inspection apps (Inspektlabs with Liberty, Tata AIG Inspectify, Royal Sundaram m-Inspect, ICICI Lombard) |
+| Proof-of-service API for RSA companies and EV makers | Needs a buyer interview first: "How do you know the mechanic really came?" |
+| Overflow subcontracting for an RSA company in Bengaluru | Needs live supply and a service record first |
+| Public B2B API + webhooks (telematics, rental and cab software) | Section 4.5 requirements: API keys, idempotency, signed webhooks |
+| Garage pickup-drop with custody | Section 3 custody chain, driver KYC and transit insurance |
+| Used-2W inspection with a verified service history | Comes free once the vehicle history (NEXT-STEPS 10.2 item 1) has data |

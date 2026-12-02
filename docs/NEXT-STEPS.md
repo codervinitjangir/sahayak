@@ -273,3 +273,48 @@ harnesses (906 checks).
 What is not started, what each item is waiting for, the loose ends and the ordered next steps
 are in [LAUNCH-READINESS](LAUNCH-READINESS-2026-11-21.md) and [PRODUCT-GUIDE](PRODUCT-GUIDE.md) section 16;
 the tables above in this section are kept for history.
+
+## 10. Next plan after the market calls (decided 2026-12-02)
+
+**Why this changed.** The team called 8-10 people. In the best call (a travel agency with 6 cars and 4 bikes, insured), breakdowns were rare and the insurer's RSA already covered them ([call notes](business/CALL-2026-12-02-rental-owner.md)). What came up again and again was a different fight: **"whose fault is it?"** between a rental owner and a rider, and a repair bill nobody can check. Full options and checks: [USP-EXPLORATION-AND-DECISION.md](USP-EXPLORATION-AND-DECISION.md).
+
+**Hero wedge.** Small two-wheeler rental and delivery fleets in Bengaluru (10-200 vehicles). Not insured car rentals, and not Yulu, Zypp or Bijliride (they run their own hubs and service).
+
+**One-line USP.** *"A verified service history for every scooter: who came, when, what was changed, what it cost, and proof from both phones."* Rescue, Fleet and Proof (ADR-062, ADR-063) already feed this history; the new work shows it and adds the rental handover.
+
+### 10.1 What is already built
+
+| Piece | Status |
+|---|---|
+| Breakdown rescue (matching, ETA, chat, price approval ADR-039) | Done, web and mobile |
+| Fleet manager: live jobs, price approval, report | Done on web; manager screens on mobile (UI-PLAN M5) not built |
+| Proof: rider's live code inside the mechanic's photo | Done; 20-photo phone test (need 16 of 20) and switching it on in production still open |
+| Scheduled slot, weekly repeat (ADR-050, ADR-061) | Done |
+| 2W local grid (2-3 km) | Dispatch radius setting exists; needs tuning only |
+| School bus, college transport, staff cabs | Same Fleet module; only the pitch differs |
+
+### 10.2 To build next (in this order)
+
+| # | Item | Backend | UI | Size |
+|---|---|---|---|---|
+| 1 | **Vehicle history page**: every job on one vehicle with time, mechanic, price, photos and a Proven / Not proven badge | `GET /vehicles/{id}/history` (data already exists; fleet manager sees member vehicles only) | Web: fleet manager job list and vehicle page. Mobile: owner vehicle screen | Small |
+| 2 | **Rental handover check** (check-out and check-in): the rental owner takes a photo with the rider's live code in it, at hand-over and at return | New Proof stage `handover_out` / `handover_in` on a non-repair record; new table; ADR | Mobile: rider shows code (reuse M2). Web + mobile: owner photo screen, before/after side by side | Medium |
+| 3 | **Service due by km or date** | `odometer_km` on vehicles, a service interval per vehicle, a "due" flag in the history | Vehicle edit form; "Service due" badge in the manager list | Small |
+| 4 | Mobile manager screens (UI-PLAN M5) | none | Mobile | Large |
+| 5 | Phone test of Proof, then `FLEET_ENABLED` and `FLEET_PROOF_ENABLED` on in production; `API_DOCS_ENABLED=false` on Render | none | none | Small |
+
+### 10.2a Who does what (split 2026-12-02)
+
+**Part 1, us (backend, ops, docs).** Backend, migration, ADR and tests for items 1, 2 and 3; the contract in `HANDOFF-frontend-contract.md`; item 5 (phone test with the team, production switches, `API_DOCS_ENABLED=false`); the 5 rental-owner calls in 10.4.
+
+**Part 2, Adarsh (web and mobile UI).** The screens for items 1, 2 and 3, and item 4 (mobile manager screens). His file, with the API shapes to mock against: [UI-PLAN-NEXT-ADARSH.md](UI-PLAN-NEXT-ADARSH.md).
+
+Order: Part 1 item 1 backend first, so Part 2 item 1 can switch from mocks to the live API early. Item 2 waits for the 10.4 gate on both sides.
+
+### 10.3 Parked (in [FUTURE-ROADMAP](FUTURE-ROADMAP.md) section 4B)
+
+Garage pickup-drop with custody, the public B2B API and webhooks, insurer and RSA-company work, and used-2W inspection.
+
+### 10.4 Gate before building item 2 onward
+
+Call 5 small 2W rental owners. Ask: how many damage or deposit fights a month, what one fight costs, how they keep proof today, and whether they would pilot at ₹X per vehicle per month. Build item 2 only if at least 2 of 5 say yes to a pilot.
