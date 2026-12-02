@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class VehicleBase(BaseModel):
@@ -36,6 +36,11 @@ class VehicleUpdateRequest(BaseModel):
         max_length=32,
         description="Registration number. Stored uppercased with spaces and hyphens removed.",
     )
+    # ADR-066. Sending null clears service_interval_km (switches the reminder
+    # off); odometer_km can only go up, so null there is ignored.
+    odometer_km: Optional[int] = Field(default=None, ge=0, le=2_000_000)
+    service_interval_km: Optional[int] = Field(default=None, ge=500, le=20_000)
+    last_service_km: Optional[int] = Field(default=None, ge=0, le=2_000_000)
 
 
 class VehicleDeleteResponse(BaseModel):
@@ -125,5 +130,33 @@ class VehicleItem(BaseModel):
     model: Optional[str] = None
     vehicle_number: str
     created_at: datetime
+    odometer_km: Optional[int] = None
+    service_interval_km: Optional[int] = None
+    last_service_km: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def next_service_km(self) -> Optional[int]:
+        return next_service_km(self.service_interval_km, self.last_service_km)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def service_due(self) -> Optional[bool]:
+        """None when there is not enough to tell (no interval, odometer or last service)."""
+        return service_due(self.odometer_km, self.service_interval_km, self.last_service_km)
+
+
+def next_service_km(interval: Optional[int], last: Optional[int]) -> Optional[int]:
+    """ADR-066: the reading at which the next service is due."""
+    if interval is None or last is None:
+        return None
+    return last + interval
+
+
+def service_due(odometer: Optional[int], interval: Optional[int], last: Optional[int]) -> Optional[bool]:
+    nxt = next_service_km(interval, last)
+    if nxt is None or odometer is None:
+        return None
+    return odometer >= nxt

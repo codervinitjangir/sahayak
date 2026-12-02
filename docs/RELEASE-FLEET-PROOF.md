@@ -43,6 +43,19 @@ Pass = **16 of 20** accepted within two attempts, and these must be refused: yes
 
 **B (0025).** Set both switches `false` and redeploy; leave the tables. Dropping them would lose proof records.
 
+## Next release: vehicle history, service due, hand-over (2026-12-03)
+
+Steps 1 to 5 above are done (0025 and 0026 are on production). This one adds alembic/0027 (ADR-065, 066, 067). **The order matters: the new code reads three new vehicle columns, so deploying it before 0027 breaks every vehicle and job request.**
+
+| # | Step | Check | If it fails |
+|---|---|---|---|
+| 1 | Apply `alembic/0027_vehicle_history_and_handover.sql` (adds 3 nullable columns and 2 tables; changes no row; safe twice) | 3 columns on `vehicles`; `fleet_handovers`, `fleet_handover_codes` exist with row security on | Rollback C |
+| 2 | Merge the pull request; Render deploys | `/health`; `GET /vehicles` on the live site | Redeploy the previous commit (the old code ignores the new columns) |
+| 3 | Run `check_data_exposure.py`, `check_fleet.py`, `check_vehicle_history.py` | all pass | Fix forward |
+| 4 | Hand-over stays off until `FLEET_PROOF_ENABLED=true`, after the phone test above | | |
+
+**C (0027).** Nothing to undo for the old code: the columns are nullable and the tables unused. Drop them only if the feature is abandoned.
+
 ## Also before real users
 
 Always-on hosting, database backups, real support and grievance contact, lawyer's read, phone builds: see [LAUNCH-READINESS](LAUNCH-READINESS-2026-11-21.md). Render's free instance sleeps, so open `/health` before a demo.

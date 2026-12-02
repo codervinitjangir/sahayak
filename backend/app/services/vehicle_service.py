@@ -267,11 +267,21 @@ async def update_user_vehicle(
 
     Only the vehicle owner may edit it. Normalises vehicle_number if updated.
     """
-    vehicle = await vehicle_repository.get_vehicle_by_id(db, vehicle_id)
+    sent = payload.model_fields_set
+    service_fields = {"odometer_km", "service_interval_km", "last_service_km"} & sent
+    vehicle = await (vehicle_repository.get_vehicle_for_update(db, vehicle_id) if service_fields
+                     else vehicle_repository.get_vehicle_by_id(db, vehicle_id))
     if vehicle is None or vehicle.user_id != user_id:
+        await db.rollback()
         raise NotFoundError(ErrorCode.VEHICLE_NOT_FOUND, "Vehicle not found")
 
     updates = {}
+    if service_fields:
+        try:
+            updates.update(service_updates(vehicle, payload))
+        except BadRequestError:
+            await db.rollback()
+            raise
     if payload.vehicle_type is not None:
         updates["vehicle_type"] = payload.vehicle_type
     if payload.make is not None:
@@ -282,6 +292,7 @@ async def update_user_vehicle(
         updates["vehicle_number"] = normalise_vehicle_number(payload.vehicle_number)
 
     if not updates:
+        await db.rollback()          # releases the lock, if one was taken
         return vehicle
 
     try:
@@ -292,6 +303,34 @@ async def update_user_vehicle(
     except SQLAlchemyError as exc:
         await db.rollback()
         raise InternalError("Could not update vehicle") from exc
+
+
+def service_updates(vehicle, payload: VehicleUpdateRequest) -> dict:
+    """ADR-066: the three service numbers an owner may type. The odometer only
+    goes up (a lower reading is a typo or a swapped meter, and accepting it
+    would quietly move the next service). Setting an interval for the first
+    time with no last service counts from the current reading, so the badge
+    starts at "not due" rather than "overdue since 0 km"."""
+    sent = payload.model_fields_set
+    odo = vehicle.odometer_km
+    out: dict = {}
+    if "odometer_km" in sent and payload.odometer_km is not None:
+        if odo is not None and payload.odometer_km < odo:
+            raise BadRequestError(ErrorCode.ODOMETER_WENT_DOWN,
+                                  f"The odometer can only go up. It already reads {odo} km.")
+        odo = out["odometer_km"] = payload.odometer_km
+    interval = vehicle.service_interval_km
+    if "service_interval_km" in sent:
+        interval = out["service_interval_km"] = payload.service_interval_km
+    last = vehicle.last_service_km
+    if "last_service_km" in sent and payload.last_service_km is not None:
+        last = out["last_service_km"] = payload.last_service_km
+    elif interval is not None and last is None and odo is not None:
+        last = out["last_service_km"] = odo
+    if last is not None and odo is not None and last > odo:
+        raise BadRequestError(ErrorCode.ODOMETER_WENT_DOWN,
+                              "The last service cannot be at more km than the odometer shows.")
+    return out
 
 
 async def delete_user_vehicle(

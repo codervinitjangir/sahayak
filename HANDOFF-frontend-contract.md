@@ -2616,3 +2616,20 @@ Off until `FLEET_ENABLED` / `FLEET_PROOF_ENABLED` are set. `GET /fleets/me` alwa
 - New codes: `FLEET_DISABLED`, `FLEET_NOT_FOUND`, `FLEET_CODE_INVALID`, `FLEET_MEMBER_NOT_FOUND`, `PROOF_ATTEMPT_NOT_FOUND` (404); `FLEET_ALREADY_MEMBER`, `FLEET_FULL`, `FLEET_LAST_MANAGER`, `PROOF_REQUIRED`, `PROOF_NOT_OPEN`, `PROOF_TOO_MANY_TRIES` (409); `FLEET_MANAGER_DECIDES` (403); `PROOF_PHOTO_TOO_LARGE` (413).
 - New owner notification events (no `job_id`; open `/owner/fleet`): `fleet_breakdown_reported`, `fleet_price_requested`, `fleet_proof_review`.
 - Route fixtures re-exported (127 routes).
+
+## 33. Vehicle history, service due, rental hand-over (2026-12-03, ADR-065, 066, 067)
+
+UI tasks: [docs/UI-PLAN-NEXT-ADARSH.md](docs/UI-PLAN-NEXT-ADARSH.md). Needs alembic/0027 on the database first.
+
+- **Vehicle fields** (every vehicle response, `/fleets/me/members` too): `odometer_km`, `service_interval_km`, `last_service_km`, `next_service_km`, `service_due` (`true|false|null`; null = not enough numbers). Members also get `vehicle_id`.
+- `PATCH /vehicles/{id}` also takes `odometer_km` (only up; 400 `ODOMETER_WENT_DOWN`), `service_interval_km` (500-20000, `null` switches the reminder off), `last_service_km` ("mark serviced" = send the current odometer). The first interval with no last service counts from the current odometer.
+- **History:** `GET /vehicles/{id}/history?limit=20&before=<iso>` (owner) and `GET /fleets/me/vehicles/{id}/history` (manager; only a current member's fleet vehicle, else 404 `VEHICLE_NOT_FOUND`) → `{vehicle, viewer, items, next_before}`.
+  - Item: `{kind: repair|handover_out|handover_in, at, job_id, handover_id, status, service_name, partner_name, rider_name, completed_at, price_estimate, price_final, odometer_km, is_fleet_job, proof: not_required|waiting|needs_review|proven|not_proven, photos: [{stage: before|after|pickup|drop, photo_id}], has_photo}`.
+  - Job photos: `GET /jobs/{job_id}/photos/{photo_id}/url` (existing). Hand-over photo: `GET /fleets/me/handovers/{id}/photo-url`.
+  - Next page: send `next_before` back as `before` (URL-encode the `+`).
+- **Hand-over** (404 `FLEET_DISABLED` unless both fleet switches are on):
+  - Manager: `POST /fleets/me/handovers {member_id, direction: out|in}` (201), `POST /fleets/me/handovers/{id}/photo?odometer_km=&note=` with raw JPEG bytes → `{accepted, result, message, warnings, handover}` (refused = 200 with `accepted: false`), `POST /fleets/me/handovers/{id}/cancel`.
+  - Rider: `POST /fleets/me/handovers/{id}/code` → `{qr, refresh_in}` (same rules as the job code: remove the QR at once if a refresh fails).
+  - Both: `GET /fleets/me/handovers?open_only=true|false&limit` → `{items, proof_enabled}`; item `{id, member_id, rider_name, vehicle_id, vehicle_number, direction, state: open|done|cancelled, started_at, done_at, odometer_km, note, warnings, tries, has_photo, viewer: manager|rider, can_show_code}`. The rider polls this; there is no notification.
+- New codes: `HANDOVER_NOT_FOUND` (404), `HANDOVER_NOT_OPEN`, `HANDOVER_ALREADY_OPEN`, `HANDOVER_NO_VEHICLE` (409), `ODOMETER_WENT_DOWN` (400). Reused: `PROOF_TOO_MANY_TRIES`, `PROOF_PHOTO_TOO_LARGE`, `FLEET_MEMBER_NOT_FOUND`.
+- Route fixtures re-exported (135 routes).
