@@ -37,6 +37,7 @@ Backend (see `backend/.env.example` for the full list):
 | `SHARE_LINK_SECRET` | 32+ random bytes. Rotating it revokes every share link already sent |
 | `PUSH_ENABLED`, `EXPO_ACCESS_TOKEN` | `true`; token only with Expo enhanced push security |
 | `DISPATCH_WORKER_ENABLED`, `DISPATCH_WORKER_INTERVAL_S` | `true`, `15` (ADR-032). The worker runs in every API process; overlap is safe |
+| `FLEET_ENABLED`, `FLEET_PROOF_ENABLED` | `false`, `false` (ADR-062, ADR-063). Order: apply alembic/0025, deploy, then `FLEET_ENABLED`; `FLEET_PROOF_ENABLED` only after the phone test passes |
 
 Web build: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`,
 optional `VITE_ERROR_REPORT_URL`. `VITE_DEMO_MODE` and `VITE_PARTNER_API_MOCK` must be unset.

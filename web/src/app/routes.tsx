@@ -13,6 +13,7 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { TermsPage, PrivacyPage, AccountDeletionPage } from '../pages/legal/LegalPage';
 import { OwnerSignup } from '../pages/owner/OwnerSignup';
 import { PublicTrackPage } from '../pages/public/PublicTrackPage';
+const FleetPage = lazy(() => import('../pages/owner/FleetPage').then((m) => ({ default: m.FleetPage })));
 const PartnerSignup = lazy(() => import('../pages/partner/PartnerSignup').then((m) => ({ default: m.PartnerSignup })));
 const PartnerConsole = lazy(() => import('../pages/partner/PartnerConsole').then((m) => ({ default: m.PartnerConsole })));
 const OffersPage = lazy(() => import('../pages/partner/OffersPage').then((m) => ({ default: m.OffersPage })));
@@ -45,6 +46,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/owner" element={<OwnerHome />} />
         <Route path="/owner/vehicles" element={<OwnerVehiclesPage />} />
         <Route path="/owner/account" element={<OwnerAccountPage />} />
+        <Route path="/owner/fleet" element={<FleetPage />} />
         <Route path="/owner/jobs/:jobId" element={<JobTrackingPage />} />
       </Route>
 

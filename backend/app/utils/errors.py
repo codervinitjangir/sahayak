@@ -124,6 +124,21 @@ class ErrorCode:
     JOB_PHOTO_NOT_FOUND = "JOB_PHOTO_NOT_FOUND"                    # 404
     JOB_PHOTO_NOT_UPLOADED = "JOB_PHOTO_NOT_UPLOADED"              # 409
 
+    # Sahayak Fleet (ADR-062) and Proof (ADR-063)
+    FLEET_DISABLED = "FLEET_DISABLED"                              # 404, the feature is switched off
+    FLEET_NOT_FOUND = "FLEET_NOT_FOUND"                            # 404, not in a fleet / not its manager
+    FLEET_CODE_INVALID = "FLEET_CODE_INVALID"                      # 404, no fleet with this join code
+    FLEET_ALREADY_MEMBER = "FLEET_ALREADY_MEMBER"                  # 409, one fleet at a time
+    FLEET_FULL = "FLEET_FULL"                                      # 409
+    FLEET_LAST_MANAGER = "FLEET_LAST_MANAGER"                      # 409, hand over first
+    FLEET_MEMBER_NOT_FOUND = "FLEET_MEMBER_NOT_FOUND"              # 404
+    FLEET_MANAGER_DECIDES = "FLEET_MANAGER_DECIDES"                # 403, the rider cannot approve a fleet price
+    PROOF_REQUIRED = "PROOF_REQUIRED"                              # 409, completing without the proof photos
+    PROOF_NOT_OPEN = "PROOF_NOT_OPEN"                              # 409, no proof step is open on this job now
+    PROOF_ATTEMPT_NOT_FOUND = "PROOF_ATTEMPT_NOT_FOUND"            # 404
+    PROOF_TOO_MANY_TRIES = "PROOF_TOO_MANY_TRIES"                  # 409, ask the manager
+    PROOF_PHOTO_TOO_LARGE = "PROOF_PHOTO_TOO_LARGE"                # 413
+
     # Ratings
     #
     # The job is not in a state where rating it means anything. Only a

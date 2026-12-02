@@ -45,6 +45,19 @@ async def signed_upload_url(object_path: str) -> str:
     return f"{base}{r.json()['url']}"
 
 
+async def upload(object_path: str, data: bytes, content_type: str) -> None:
+    """Store bytes the server already holds (a proof photo it has just checked, ADR-063)."""
+    base, headers = _base()
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            r = await client.post(f"{base}/object/{BUCKET}/{object_path}", content=data,
+                                  headers={**headers, "Content-Type": content_type})
+    except httpx.HTTPError as exc:
+        raise StorageError(type(exc).__name__) from exc
+    if r.status_code != 200:
+        raise StorageError(f"upload {r.status_code}")
+
+
 async def object_info(object_path: str) -> Optional[dict]:
     """The stored object's metadata, or None if nothing was uploaded."""
     r = await _call("GET", f"/object/info/{BUCKET}/{object_path}")
