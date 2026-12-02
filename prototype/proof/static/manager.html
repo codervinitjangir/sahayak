@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sahayak Proof: manager</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/static/proof.css"></head>
+<body><header class="top"><b>Sahayak Proof</b><span class="soft small">Manager</span><span class="sp"></span><a class="btn tiny" href="/verify">Check a file</a></header>
+<div class="grid"><aside class="col">
+<form class="card" id="new"><h2>New breakdown</h2><label for="veh">Vehicle number<input id="veh" maxlength="20" required autocomplete="off"></label>
+<label for="prob">Problem<input id="prob" maxlength="120" required autocomplete="off"></label><button class="btn main wide">Create job</button></form>
+<section class="card"><h2>Jobs</h2><div id="jobs" class="col"></div></section>
+<section class="card"><h2>Drill score</h2><div id="drills" class="col"></div></section></aside>
+<main class="col"><div role="status"><p class="msg bad" id="err" hidden></p></div><div id="job" class="col"></div></main></div>
+<dialog id="zoom"><img alt="Photo"><form method="dialog"><button class="btn tiny">Close</button></form></dialog>
+<script type="module" src="/static/manager.js"></script></body></html>
