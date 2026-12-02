@@ -69,10 +69,10 @@ export const ReportedMessagesPanel: React.FC = () => {
     <section aria-label="Reported chat messages" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-[#1B1712]">Reported chat messages</h2>
-        <div role="tablist" aria-label="Filter reports" className="flex gap-1">
+        <div role="tablist" aria-label="Filter reports" className="inline-flex gap-1 rounded-[12px] border border-[#F0EADB] bg-white p-1">
           {[{ v: true, l: 'Open' }, { v: false, l: 'All' }].map((o) => (
             <button key={o.l} role="tab" aria-selected={open === o.v} onClick={() => setOpen(o.v)}
-              className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${open === o.v ? 'bg-[#1B1712] text-white' : 'border border-[#F0EADB] bg-white text-[#1B1712]'}`}>
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors ${open === o.v ? 'bg-[#111111] text-white' : 'text-[#5B5346] hover:text-[#1B1712] hover:bg-[#FAF7F0]'}`}>
               {o.l}
             </button>
           ))}

@@ -2602,11 +2602,11 @@ Route fixtures re-exported (97 routes).
 
 ## 32. Sahayak Fleet and Sahayak Proof (2026-12-01, ADR-062 and ADR-063)
 
-Off until `FLEET_ENABLED` / `FLEET_PROOF_ENABLED` are set. `GET /fleets/me` always answers 200; hide every fleet screen when `enabled` is false. The web has these screens (`/owner/fleet`, the owner and partner job pages); mobile does not.
+Off until `FLEET_ENABLED` / `FLEET_PROOF_ENABLED` are set. `GET /fleets/me` always answers 200; hide every fleet screen when `enabled` is false. The web has these screens (`/owner/fleet`, the owner and partner job pages). Mobile (2026-12-02) has the rider's join sheet (Account, Fleet), the rider's live code, the mechanic's proof photo and the fleet price wording; manager screens stay on the web.
 
 - `GET /fleets/me` returns `{enabled, proof_enabled, fleet: {id, name, join_code (managers only), proof_required} | null, role: manager|rider|null, vehicle_id}`.
 - Owner login: `POST /fleets {name}` (201), `POST /fleets/join {code, vehicle_id}`, `PUT /fleets/me/vehicle {vehicle_id|null}`, `POST /fleets/me/leave`.
-- Manager (404 `FLEET_NOT_FOUND` for others): `POST /fleets/me/join-code`, `PATCH /fleets/me {proof_required}`, `GET /fleets/me/members`, `DELETE /fleets/me/members/{id}`, `PUT /fleets/me/members/{id}/role {role}`, `GET /fleets/me/jobs?state=live|past|all&limit&offset` → `{items, has_more}`, `GET /fleets/me/jobs/{id}` → `{job, timeline, revisions, price_allowed_max, proof}`, `GET /fleets/me/report?days`.
+- Manager (404 `FLEET_NOT_FOUND` for others): `POST /fleets/me/join-code`, `PATCH /fleets/me {proof_required}`, `GET /fleets/me/members`, `DELETE /fleets/me/members/{id}`, `PUT /fleets/me/members/{id}/role {role}`, `GET /fleets/me/jobs?state=live|past|all&limit&offset` → `{items, has_more}`, `GET /fleets/me/jobs/{id}` → `{job, timeline, revisions, price_allowed_max, proof}`, `GET /fleets/me/report?days` (2026-12-02: adds `daily: [{day, breakdowns, fixed, fixed_median_min}]`, one row per India calendar day that had a breakdown, oldest first; the web draws the "fixed in" chart from it).
 - Price: `GET /jobs/{id}/safeguards` adds `price_decided_by: owner|fleet_manager`. On a fleet job the manager uses the existing `POST /jobs/{id}/price-revisions/{rid}/decision`; the rider gets 403 `FLEET_MANAGER_DECIDES`.
 - Proof: `GET /jobs/{id}/proof` (owner, accepted partner, manager, staff) → `{required, state: not_required|waiting|needs_review|proven|not_proven, viewer, next_stage, can_send_now, attempts, override_reason, override_at}`.
   - Owner: `POST /jobs/{id}/proof/code` → `{stage, qr (data URI), refresh_in}`. Ask again after `refresh_in` seconds and remove the old code if that fails.

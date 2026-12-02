@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogoMark } from '../../components/Logo';
 import { LogOut } from 'lucide-react';
 import { useOptionalAuth } from '../../app/AuthProvider';
+import { SidebarToggle, useSidebarCollapsed } from '../../components/SidebarCollapse';
 import {
   ChevronRight,
   AlertTriangle,
@@ -113,6 +114,7 @@ export const PartnerSidebar: React.FC<{
   const { data: today } = usePartnerEarnings('today');
   const { privacyMode } = useConsoleSettings();
   const auth = useOptionalAuth();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
 
   const renderNav = (group: 'main' | 'settings') =>
     CONSOLE_NAV.filter((item) => item.group === group).map(({ view, label, Icon, path }) => {
@@ -135,14 +137,15 @@ export const PartnerSidebar: React.FC<{
           aria-current={isActive ? 'page' : undefined}
           onClick={() => onNavigate(view)}
           className={className}
+          title={label}
         >
           {icon}
-          <span>{label}</span>
+          <span className="sb-text">{label}</span>
         </button>
       ) : (
-        <Link key={view} to={path} aria-current={isActive ? 'page' : undefined} className={className}>
+        <Link key={view} to={path} aria-current={isActive ? 'page' : undefined} className={className} title={label}>
           {icon}
-          <span>{label}</span>
+          <span className="sb-text">{label}</span>
         </Link>
       );
     });
@@ -150,11 +153,11 @@ export const PartnerSidebar: React.FC<{
   return (
     <aside
       aria-label="Partner Navigation Sidebar"
-      className="partner-sidebar"
+      className={`partner-sidebar ${collapsed ? 'partner-sidebar--collapsed' : ''}`}
     >
       <div>
-        {/* Brand header */}
-        <div className="mb-6 pb-4 border-b border-[#F0EADB]">
+        {/* Brand header + collapse toggle */}
+        <div className="sb-brand mb-6 pb-4 border-b border-[#F0EADB] flex items-center justify-between gap-2">
           <Link
             to="/partner/dashboard"
             onClick={(e) => {
@@ -167,7 +170,7 @@ export const PartnerSidebar: React.FC<{
           >
             <span className="flex items-center gap-2.5">
               <LogoMark className="w-9 h-9 shrink-0" />
-              <span className="min-w-0">
+              <span className="sb-text min-w-0">
                 <span className="font-display font-medium text-xl tracking-tight text-[#1B1712] block leading-tight">
                   Sahayak
                 </span>
@@ -177,6 +180,7 @@ export const PartnerSidebar: React.FC<{
               </span>
             </span>
           </Link>
+          <SidebarToggle collapsed={collapsed} onToggle={toggleCollapsed} />
         </div>
 
         {/* Section 1: MAIN MENU */}
@@ -198,7 +202,7 @@ export const PartnerSidebar: React.FC<{
           Today
         </div>
 
-        <div className="max-lg:hidden rounded-card bg-white border border-line px-3.5 py-3">
+        <div className="sb-hide max-lg:hidden rounded-card bg-white border border-line px-3.5 py-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-xl font-semibold text-[#1B1712] tabular-nums leading-none">
@@ -225,7 +229,7 @@ export const PartnerSidebar: React.FC<{
       </div>
 
       {/* Partner Profile Badge Card at bottom of sidebar */}
-      <div className="max-lg:hidden p-3 rounded-card bg-white border border-line flex items-center gap-3 mt-6">
+      <div className="sb-card max-lg:hidden p-3 rounded-card bg-white border border-line flex items-center gap-3 mt-6">
         <div className="relative shrink-0">
           <span aria-hidden="true" className="w-10 h-10 rounded-full flex items-center justify-center bg-brand-700 text-white font-semibold">{profile.name.trim().charAt(0).toUpperCase()}</span>
           <span
@@ -234,7 +238,7 @@ export const PartnerSidebar: React.FC<{
             }`}
           />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="sb-text min-w-0 flex-1">
           <div className="font-bold text-xs text-[#1B1712] truncate leading-tight">
             {profile.name}
           </div>
@@ -500,7 +504,7 @@ const LiveZoneMap: React.FC<LiveZoneMapProps> = ({
             <p className="text-sm font-mono text-ink-soft">{offer.vehicleNumber}</p>
 
             {offer.payoutEstimate !== undefined && (
-              <div className="mt-3 p-3 rounded-control bg-slate-50 border border-line flex items-center justify-between">
+              <div className="mt-3 p-3 rounded-card bg-slate-50 border border-line flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Est. payout</span>
                 <span className="text-lg font-bold tnum">{formatRupees(offer.payoutEstimate)}</span>
               </div>

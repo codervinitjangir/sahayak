@@ -517,7 +517,10 @@ export const AuditPanel: React.FC = () => {
                 <span className="font-semibold text-[#1B1712]">{ACTION_LABELS[a.action] ?? a.action}</span>
                 <time className="text-xs text-slate-500" dateTime={a.created_at}>{when(a.created_at)}</time>
               </div>
-              <div className="text-xs text-slate-500 font-mono">{a.target_type} {a.target_id ? a.target_id.slice(0, 8) : String(a.details?.service_code ?? '')}</div>
+              <div className="text-xs text-slate-500">
+                {a.target_type ? a.target_type.charAt(0).toUpperCase() + a.target_type.slice(1) : ''}{' '}
+                {a.target_id ? `#${a.target_id.slice(0, 8)}` : String(a.details?.service_code ?? '').replace(/_/g, ' ')}
+              </div>
               {a.reason && <p className="mt-0.5 text-slate-700">{a.reason}</p>}
             </li>
           ))}
@@ -618,9 +621,7 @@ export const CataloguePanel: React.FC = () => {
           <li key={item.code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <div className="font-semibold text-[#1B1712]">{item.name}</div>
-              <div className="text-xs text-slate-500 font-mono break-all">
-                {item.code}{item.category_name ? ` · ${item.category_name}` : ''}
-              </div>
+              {item.category_name && <div className="text-xs text-slate-500">{item.category_name}</div>}
             </div>
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold tnum text-[#1B1712]">

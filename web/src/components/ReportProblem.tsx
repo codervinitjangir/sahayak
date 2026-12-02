@@ -50,7 +50,7 @@ export const ReportProblem: React.FC<{ jobId: string; cancelled?: boolean }> = (
       </h3>
 
       {(reports.data ?? []).map((d) => (
-        <div key={d.id} className="rounded-control border border-line p-3 text-sm">
+        <div key={d.id} className="rounded-card border border-line p-3 text-sm">
           <p className="font-semibold text-ink">{DISPUTE_REASONS.find((r) => r.value === d.reason)?.label ?? d.reason}</p>
           <p className="text-ink-soft">{DISPUTE_STATUS_LABEL[d.status]}</p>
           {d.resolution_note && <p className="mt-1 text-ink-soft">Our team: {d.resolution_note}</p>}

@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   slot: { flex: 1, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", gap: 2 },
   slotOn: { backgroundColor: "#EEF0F3" },
-  label: { fontSize: 11.5, fontFamily: Typography.fontFamily.medium, color: "#4B5563" },
+  label: { fontSize: 12, fontFamily: Typography.fontFamily.medium, color: "#4B5563" },
   labelOn: { color: Colors.textPrimary, fontFamily: Typography.fontFamily.bold },
   sosIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.emergency, alignItems: "center", justifyContent: "center" },
   badge: {
@@ -112,5 +112,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { color: "#fff", fontSize: 11, fontFamily: Typography.fontFamily.bold },
+  badgeText: { color: "#fff", fontSize: 12, fontFamily: Typography.fontFamily.bold },
 });

@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { FleetPage } from '../../src/pages/owner/FleetPage';
 import { FleetLink } from '../../src/components/FleetLink';
-import { ManagerProof, PartnerProof, RiderProof } from '../../src/components/Proof';
+import { ManagerProof, PartnerProof, RiderProof, StaffProof } from '../../src/components/Proof';
+import { FleetHeroLine } from '../../src/pages/landing/Hero';
 import { EstimateRule, OwnerSafeguards, PartnerPriceRequest } from '../../src/components/JobSafeguards';
 import { fleetService, jobsCsv, minutesText, type FleetJob, type JobProof, type MyFleet } from '../../src/services/fleet.service';
 import { safeguardsService } from '../../src/services/safeguards.service';
@@ -121,7 +122,34 @@ describe('FleetPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Report' }));
     expect(await screen.findByText('Counted from requests.')).toBeTruthy();
     expect(screen.getAllByText('no breakdowns to measure yet')).toHaveLength(3);
-    expect(screen.getAllByText('—')).toHaveLength(3);
+    // Three medians plus the empty per-day chart.
+    expect(screen.getAllByText('—')).toHaveLength(4);
+    expect(screen.queryByTestId('fixed-in-chart')).toBeNull();
+  });
+
+  it('shows how it works before anyone has joined, and on an empty live list', async () => {
+    svc.me.mockResolvedValue(none);
+    wrap(<FleetPage />);
+    expect(await screen.findByRole('region', { name: 'How it works' })).toBeTruthy();
+    expect(screen.getByText('Riders join with your code')).toBeTruthy();
+  });
+
+  it('report draws one bar per day with the counts beside it', async () => {
+    svc.me.mockResolvedValue(manager);
+    svc.jobs.mockResolvedValue({ items: [], has_more: false });
+    const zero = { count: 0, median_min: null, slowest_min: null };
+    svc.report.mockResolvedValue({
+      days: 7, from_at: '', breakdowns: 3, completed: 2, cancelled: 1, no_mechanic: 0, live: 0, to_accept: zero, to_start: zero, to_fixed: zero,
+      total_cost: '0', average_cost: null, repeat_vehicles: [], proven: 0, not_proven: 0, photos_refused: 0, truncated: false, note: 'n',
+      daily: [{ day: '2026-11-30', breakdowns: 2, fixed: 1, fixed_median_min: 42 }, { day: '2026-12-01', breakdowns: 1, fixed: 0, fixed_median_min: null }],
+    });
+    wrap(<FleetPage />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Report' }));
+    const chart = await screen.findByTestId('fixed-in-chart');
+    expect(chart.querySelectorAll('li')).toHaveLength(2);
+    expect(chart.textContent).toContain('42 min');
+    expect(chart.textContent).toContain('1/2 fixed');
+    expect(chart.textContent).toContain('0/1 fixed');
   });
 });
 
@@ -177,6 +205,14 @@ describe('PartnerProof', () => {
 });
 
 describe('ManagerProof', () => {
+  it('shows a large preview that opens the photo full size', async () => {
+    vi.mocked(safeguardsService.photoUrl).mockResolvedValue('https://img.test/p1.jpg');
+    wrap(<ManagerProof proof={{ ...proof, state: 'needs_review', attempts: [attempt] }} live onChanged={() => {}} />);
+    const img = await screen.findByAltText('After proof photo');
+    expect(img.getAttribute('src')).toBe('https://img.test/p1.jpg');
+    expect(screen.getByRole('button', { name: 'Open the after photo full size' })).toBeTruthy();
+  });
+
   it('answers a warning', async () => {
     svc.review.mockResolvedValue(proof);
     const changed = vi.fn();
@@ -238,5 +274,27 @@ describe('helpers', () => {
     const csv = jobsCsv([{ ...job, rider_name: '=HYPERLINK("x")', vehicle_number: 'KA,01' }]);
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
     expect(csv).toContain('"KA,01"');
+  });
+});
+
+describe('StaffProof', () => {
+  it('shows a fleet job proof read-only, and nothing on an ordinary job', async () => {
+    svc.proof.mockResolvedValue({ ...proof, viewer: 'staff', state: 'needs_review', attempts: [attempt] });
+    const { unmount } = wrap(<StaffProof jobId="j1" />);
+    expect(await screen.findByText(/Fleet proof · Speedy Riders/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Photo is fine' })).toBeNull();
+    unmount();
+    svc.proof.mockResolvedValue({ ...proof, required: false, attempts: [] });
+    const { container } = wrap(<StaffProof jobId="j2" />);
+    await waitFor(() => expect(svc.proof).toHaveBeenCalledWith('j2'));
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('FleetHeroLine', () => {
+  it('stays hidden and calls nothing for a visitor', () => {
+    const { container } = wrap(<FleetHeroLine />);
+    expect(container.textContent).toBe('');
+    expect(svc.me).not.toHaveBeenCalled();
   });
 });

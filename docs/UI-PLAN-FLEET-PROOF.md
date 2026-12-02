@@ -18,6 +18,8 @@ The demo **does not need** any mobile task. Do W1 first if the demo is in less t
 
 ## 1. Mobile tasks (Expo app, `mobile/`)
 
+**Status 2026-12-02:** M1 to M4 are built (`FleetModal.tsx`, `RiderProofCard.tsx`, `PartnerProofCard.tsx`, the two safeguards files; tests in `mobile/tests/components/fleet-proof.test.tsx`). Not yet tried on a real phone. M5 is not built. W2's `rounded-control` sweep and W3's staff proof panel (dispute detail) are done; the 375 px / 1280 px check and the real-phone QR test are still open.
+
 Common to all: hide everything when `GET /fleets/me` returns `enabled: false`. Add the new error codes to the message map. Follow `docs/DESIGN-SYSTEM.md`. Minimum touch target 48 px. English text plus the Hindi line already used on the web.
 
 ### M1. Join a fleet (owner Account tab)
@@ -66,10 +68,10 @@ Copy the web `FleetPage.tsx` tabs: Live, History, Report, People, and a job deta
 
 ### W1. Demo polish (do first)
 
-- [ ] Home page: one line under the hero for fleets, linking to `/owner/fleet` when signed in.
-- [ ] `/owner/fleet` empty state: a short "How it works" (3 steps with icons) instead of plain text.
-- [ ] Fleet report: a small bar or dot chart of "fixed in" times per day. Keep the counts beside it; show "—" when there is no data.
-- [ ] Proof photos in the manager view: a bigger preview (tap to open full size).
+- [x] Home page: one line under the hero for fleets, linking to `/owner/fleet` when signed in.
+- [x] `/owner/fleet` empty state: a short "How it works" (3 steps with icons) instead of plain text.
+- [x] Fleet report: a small bar or dot chart of "fixed in" times per day. Keep the counts beside it; show "—" when there is no data.
+- [x] Proof photos in the manager view: a bigger preview (tap to open full size).
 - [ ] Check every fleet page at 375 px and 1280 px wide; no sideways scrolling.
 - [ ] Rider's QR: test on a real phone at full brightness. If it fails to scan, make it larger, not denser.
 

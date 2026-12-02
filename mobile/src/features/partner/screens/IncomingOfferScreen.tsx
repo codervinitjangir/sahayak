@@ -93,7 +93,10 @@ export default function IncomingOfferScreen() {
     setAccepting(true);
     try {
       await jobsApi.respondToAssignment(assignmentId, "accept");
-      nav.replace("ActiveJob", { jobId: offer.job_id });
+      nav.replace("ActiveJob", {
+        jobId: offer.job_id,
+        preview: { service: job.service_name, address: job.pickup_address_text, plate: job.vehicle_number, price: job.price_estimate },
+      });
     } catch (err: any) {
       const code = err?.response?.data?.error?.code;
       if (code === "PARTNER_AT_CAPACITY") {

@@ -1,6 +1,6 @@
 """Schemas for Sahayak Fleet and Proof (ADR-062, ADR-063)."""
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -170,6 +170,14 @@ class ProofPhotoResponse(BaseModel):
     proof: JobProofResponse
 
 
+class DayStat(BaseModel):
+    """One India calendar day of the report, for the "fixed in" chart. Only days with a breakdown."""
+    day: date
+    breakdowns: int
+    fixed: int
+    fixed_median_min: Optional[float] = None
+
+
 class TimeStat(BaseModel):
     """Median over `count` breakdowns that have both times. Null with none."""
     count: int
@@ -200,5 +208,6 @@ class FleetReport(BaseModel):
     proven: int
     not_proven: int
     photos_refused: int
+    daily: list[DayStat] = []
     truncated: bool = False
     note: str

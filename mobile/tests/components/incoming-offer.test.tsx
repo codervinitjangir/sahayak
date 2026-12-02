@@ -48,7 +48,7 @@ describe("IncomingOfferScreen", () => {
     respond.mockResolvedValue({});
     render(<IncomingOfferScreen />);
     fireEvent.click(screen.getByText(/Accept job/i));
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("ActiveJob", { jobId: "j1" }));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("ActiveJob", expect.objectContaining({ jobId: "j1", preview: expect.any(Object) })));
     expect(respond).toHaveBeenCalledWith("a1", "accept");
   });
 

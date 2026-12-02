@@ -32,6 +32,8 @@ export interface JobSafeguards {
   photos: JobPhoto[];
   new_partner_available_at?: string | null;
   can_request_new_partner: boolean;
+  /** ADR-062: on a fleet job the fleet manager approves price changes, not the rider. */
+  price_decided_by?: "owner" | "fleet_manager";
 }
 
 export interface PhotoUploadTicket {

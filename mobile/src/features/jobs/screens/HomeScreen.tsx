@@ -27,6 +27,7 @@ import { QK, useMyJobs, useMyVehicles, useUnreadCount } from "../../shared/owner
 import ActiveRequestBar from "../../home/ActiveRequestBar";
 import { useFocusEffect } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
+import { formatPhone } from "../../../utils/formatPhone";
 
 type TabKey = "home" | "services" | "activity" | "account";
 
@@ -91,7 +92,7 @@ export default function HomeScreen() {
             {(me.data?.phone ?? user?.phone) ? (
               <View style={styles.acctRow}>
                 <Ionicons name="call" size={14} color="rgba(255,255,255,0.75)" />
-                <Text style={styles.acctPhone}>{me.data?.phone ?? user?.phone}</Text>
+                <Text style={styles.acctPhone}>{formatPhone(me.data?.phone ?? user?.phone)}</Text>
               </View>
             ) : null}
           </View>
@@ -124,7 +125,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <HeroShell hero={hero} left={<LogoMark size={28} />} right={bell} resetKey={tab}>
+      <HeroShell hero={hero} left={<LogoMark size={36} />} right={bell} resetKey={tab}>
 
       <View style={styles.body}>
         {tab === "home" && (

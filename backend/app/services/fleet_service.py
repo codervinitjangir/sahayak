@@ -23,6 +23,7 @@ from app.models.fleet import Fleet, FleetJob, FleetMember
 from app.repositories import fleet_repository as repo
 from app.repositories import vehicle_repository
 from app.schemas.fleet import (
+    DayStat,
     FleetInfo,
     FleetJobDetail,
     FleetJobItem,
@@ -377,6 +378,22 @@ def time_stat(pairs) -> TimeStat:
     return TimeStat(count=len(mins), median_min=round(median(mins), 1), slowest_min=round(max(mins), 1))
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def daily_stats(items: list[FleetJobItem]) -> list[DayStat]:
+    """Per India day: breakdowns reported, how many were fixed, and the fixed-in median."""
+    days: dict = {}
+    for i in items:
+        days.setdefault(i.requested_at.astimezone(IST).date(), []).append(i)
+    out = []
+    for day in sorted(days):
+        done = [i for i in days[day] if i.status == "completed"]
+        out.append(DayStat(day=day, breakdowns=len(days[day]), fixed=len(done),
+                           fixed_median_min=time_stat((i.requested_at, i.completed_at) for i in done).median_min))
+    return out
+
+
 def build_report(items: list[FleetJobItem], *, days: int, from_at: datetime, refused: int, truncated: bool) -> FleetReport:
     done = [i for i in items if i.status == "completed"]
     costs = [i.price_final for i in done if i.price_final is not None]
@@ -406,7 +423,7 @@ def build_report(items: list[FleetJobItem], *, days: int, from_at: datetime, ref
         repeat_vehicles=repeats[:20],
         proven=sum(i.proof == "proven" for i in done),
         not_proven=sum(i.proof == "not_proven" for i in done),
-        photos_refused=refused, truncated=truncated, note=REPORT_NOTE,
+        photos_refused=refused, daily=daily_stats(items), truncated=truncated, note=REPORT_NOTE,
     )
 
 

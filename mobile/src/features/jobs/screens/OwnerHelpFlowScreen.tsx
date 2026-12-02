@@ -23,6 +23,7 @@ import Button from "../../../components/ui/Button";
 import RealMap from "../../../components/map/RealMap";
 import SafetyActions from "../../../components/ui/SafetyActions";
 import OwnerJobSafeguards from "../../../components/ui/OwnerJobSafeguards";
+import RiderProofCard from "../../../components/ui/RiderProofCard";
 import { RetryStopped, isNoSignal, sendWithRetry } from "../sendRetry";
 import { Chip, EmptyState, ErrorState, Skeleton, StatusChip, TERMINAL_STATUSES, type BackendJobStatus } from "../../../components/ui/kit";
 import { jobsApi, type BackendJob, type SearchStatus } from "../../../services/api/jobs";
@@ -45,7 +46,7 @@ import { slotLabel, type ScheduleSlot } from "../schedule";
 import { ANSWER_LABEL, EMPTY_WASH, SIZE_LABEL, withWashNote, type Answer, type CarSize, type WashAnswers } from "../washDetails";
 
 type Nav = NativeStackNavigationProp<OwnerStackParamList, "OwnerFlow">;
-type Phase = "details" | "searching" | "matched" | "done";
+type Phase = "loading" | "details" | "searching" | "matched" | "done";
 
 // Where the map looks before a fix exists. It is NEVER sent as a pickup.
 const MAP_FALLBACK: LatLng = { latitude: 12.9716, longitude: 77.5946 };
@@ -159,7 +160,7 @@ export default function OwnerHelpFlowScreen() {
   const idempotencyKey = useRef(newIdempotencyKey());
 
   // ── Active request ──
-  const [phase, setPhase] = useState<Phase>(resumeJobId ? "searching" : "details");
+  const [phase, setPhase] = useState<Phase>(resumeJobId ? "loading" : "details");
   const [jobId, setJobId] = useState<string | null>(resumeJobId);
   const [job, setJob] = useState<BackendJob | null>(null);
   const [pollFailed, setPollFailed] = useState(false);
@@ -787,6 +788,14 @@ export default function OwnerHelpFlowScreen() {
             </>
           )}
 
+          {/* ───────── LOADING (opened an existing request) ───────── */}
+          {phase === "loading" && (
+            <View style={{ gap: Spacing.md }} accessibilityLabel="Loading your request">
+              <Skeleton height={56} />
+              <Skeleton height={48} />
+            </View>
+          )}
+
           {/* ───────── SEARCHING ───────── */}
           {phase === "searching" && (
             <ScrollView style={{ maxHeight: sheetMax }} showsVerticalScrollIndicator={false}>
@@ -919,7 +928,8 @@ export default function OwnerHelpFlowScreen() {
                 <FamilySharePrompt jobId={job.id} shareToken={job.share_token} status={job.status} />
               </View>
 
-              <View style={{ marginTop: Spacing.base }}>
+              <View style={{ marginTop: Spacing.base, gap: Spacing.md }}>
+                <RiderProofCard jobId={job.id} />
                 <OwnerJobSafeguards jobId={job.id} />
               </View>
 

@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   title: { fontSize: Typography.fontSize.md, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },
   badge: {
-    fontSize: 10,
+    fontSize: 12,
     fontFamily: Typography.fontFamily.bold,
     letterSpacing: 0.6,
     color: Colors.textSecondary,

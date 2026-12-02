@@ -128,7 +128,7 @@ export const PublicTrackPage: React.FC = () => {
           </div>
 
           {/* Status Message & ETA */}
-          <div className="p-4 rounded-control bg-slate-50 border border-line space-y-2">
+          <div className="p-4 rounded-card bg-slate-50 border border-line space-y-2">
             {tracking.status === 'matching' && (
               <div className="flex items-center gap-3">
                 <span className="relative flex h-3 w-3">

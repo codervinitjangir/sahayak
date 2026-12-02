@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
+import { StaffProof } from '../../components/Proof';
 import { ApiError } from '../../services/api';
 import { adminService, AdminDispute, DisputeReason, DisputeStatus } from '../../services/admin.service';
 import { amountOf, inr, safeguardsService } from '../../services/safeguards.service';
@@ -161,6 +162,7 @@ const DisputeDialog: React.FC<{ dispute: AdminDispute; onClose: () => void }> = 
               ) : null}
             </>
           )}
+          <div className="pt-2"><StaffProof jobId={dispute.job_id} /></div>
         </div>
 
         {isOpen ? (

@@ -11,7 +11,7 @@ import ServiceArt, { type ArtName } from "../../components/illustrations/Service
 import BrandLogo, { hasBrandLogo } from "../../components/brand/BrandLogo";
 import VehiclePhoto from "../../components/illustrations/VehiclePhoto";
 import SafetyActions from "../../components/ui/SafetyActions";
-import { SectionHeader, StatusChip, Skeleton, EmptyState } from "../../components/ui/kit";
+import { SectionHeader, StatusChip, Skeleton, EmptyState, ListRow } from "../../components/ui/kit";
 import { useMyJobs, useMyVehicles, isActiveStatus, formatWhen } from "../shared/ownerData";
 
 type Nav = NativeStackNavigationProp<OwnerStackParamList>;
@@ -95,50 +95,33 @@ export default function HomeTab({
       </View>
 
 
-      {/* Instant help strip */}
-      <Pressable
-        onPress={() => startFlow("mechanic")}
-        accessibilityRole="button"
-        accessibilityLabel="Need help now? Get a mechanic"
-        style={({ pressed }) => [styles.strip, pressed && { opacity: 0.9 }]}
-      >
-        <View style={styles.stripArt}><ServiceArt name="partner" fill /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.stripKicker}>Need help now?</Text>
-          <Text style={styles.stripTitle}>Get a mechanic</Text>
-        </View>
-        <View style={styles.stripGo}><Ionicons name="arrow-forward" size={20} color="#065F46" /></View>
-      </Pressable>
-
-      {/* ADR-056: car wash, booking only */}
-      <Pressable
-        onPress={() => nav.navigate("OwnerFlow", { initialStep: "service_select", serviceType: "wash", bookLater: true })}
-        accessibilityRole="button"
-        accessibilityLabel="Book a car wash at your place"
-        style={({ pressed }) => [styles.strip, styles.washStrip, pressed && { opacity: 0.9 }]}
-      >
-        <View style={styles.stripArt}><Ionicons name="water-outline" size={32} color="#0369A1" /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.stripKicker}>At your doorstep</Text>
-          <Text style={styles.stripTitle}>Book a car wash</Text>
-        </View>
-        <View style={styles.stripGo}><Ionicons name="arrow-forward" size={20} color="#065F46" /></View>
-      </Pressable>
-
-      {/* ADR-050: book a time instead of help now */}
-      <Pressable
-        onPress={() => nav.navigate("OwnerFlow", { initialStep: "service_select", bookLater: true })}
-        accessibilityRole="button"
-        accessibilityLabel="Book a time for service"
-        style={({ pressed }) => [styles.strip, styles.bookStrip, pressed && { opacity: 0.9 }]}
-      >
-        <View style={styles.stripArt}><Ionicons name="calendar-outline" size={32} color={Colors.info} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.stripKicker}>Not urgent?</Text>
-          <Text style={styles.stripTitle}>Book a time</Text>
-        </View>
-        <View style={styles.stripGo}><Ionicons name="arrow-forward" size={20} color="#065F46" /></View>
-      </Pressable>
+      {/* More ways to get help: one grouped list, not three loud banners. */}
+      <View>
+        <SectionHeader title="More ways to get help" />
+        <Card noPad>
+          <ListRow
+            icon="construct-outline"
+            title="Get a mechanic now"
+            subtitle="A verified mechanic comes to you"
+            onPress={() => startFlow("mechanic")}
+          />
+          {/* ADR-056: car wash, booking only */}
+          <ListRow
+            icon="water-outline"
+            title="Book a car wash"
+            subtitle="At your doorstep, at a time you pick"
+            onPress={() => nav.navigate("OwnerFlow", { initialStep: "service_select", serviceType: "wash", bookLater: true })}
+          />
+          {/* ADR-050: book a time instead of help now */}
+          <ListRow
+            icon="calendar-outline"
+            title="Book a time"
+            subtitle="Not urgent? Schedule a service"
+            onPress={() => nav.navigate("OwnerFlow", { initialStep: "service_select", bookLater: true })}
+            last
+          />
+        </Card>
+      </View>
 
       {/* Vehicles */}
       <View>

@@ -172,7 +172,11 @@ export type OwnerStackParamList = {
 export type PartnerStackParamList = {
   PartnerHome: undefined;
   IncomingOffer: { jobId: string; assignmentId?: string; offerData?: any };
-  ActiveJob: { jobId: string };
+  ActiveJob: {
+    jobId: string;
+    /** What the offer already showed, so the screen is not blank while the job loads. */
+    preview?: { service?: string | null; address?: string | null; plate?: string | null; price?: number | null };
+  };
   PartnerJobDone: { jobId: string };
   PartnerServices: undefined;
   PartnerVerification: undefined;

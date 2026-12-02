@@ -317,7 +317,7 @@ export const JobTrackingPage: React.FC = () => {
           )}
 
           {partnerLocationQuery.data?.latitude && partnerLocationQuery.data?.longitude && (
-            <div className="flex items-center gap-2.5 p-3 rounded-control bg-slate-50 border border-slate-200 text-slate-900 text-sm">
+            <div className="flex items-center gap-2.5 p-3 rounded-card bg-slate-50 border border-slate-200 text-slate-900 text-sm">
               <span className="relative flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-[#111111]"></span>
@@ -329,7 +329,7 @@ export const JobTrackingPage: React.FC = () => {
           )}
 
           {(job.status === 'assigned' || job.status === 'partner_en_route') && job.start_code && (
-            <div className="rounded-control border-2 border-brand-700 bg-white px-4 py-3" aria-label="Start code">
+            <div className="rounded-card border-2 border-brand-700 bg-white px-4 py-3" aria-label="Start code">
               <span className="block text-xs font-bold uppercase tracking-wide text-ink-muted">Your start code</span>
               <span className="block text-3xl font-bold tracking-[0.4em] text-ink tnum">{job.start_code}</span>
               <span className="block text-sm text-ink-soft mt-1">
@@ -449,14 +449,14 @@ export const JobTrackingPage: React.FC = () => {
             </div>
 
             {paymentQuery.data.status === 'paid' ? (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-control flex items-center gap-2 text-emerald-900 text-sm font-medium">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-card flex items-center gap-2 text-emerald-900 text-sm font-medium">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
                   Bill settled (₹{Number(paymentQuery.data.amount || job.price_final || 0)} via {paymentQuery.data.payment_method?.toUpperCase() || 'UPI'}). Confirmed by your mechanic.
                 </span>
               </div>
             ) : (
-              <div className="p-4 bg-slate-50 border border-line rounded-control space-y-3">
+              <div className="p-4 bg-slate-50 border border-line rounded-card space-y-3">
                 <p className="text-xs text-ink-soft">
                   The partner has completed the work. Please settle the final amount:
                 </p>
@@ -486,7 +486,7 @@ export const JobTrackingPage: React.FC = () => {
                 </p>
 
                 {showQrModal && paymentQuery.data.upi_intent && (
-                  <div className="p-4 bg-white border border-line rounded-control text-center space-y-2 mt-2">
+                  <div className="p-4 bg-white border border-line rounded-card text-center space-y-2 mt-2">
                     <p className="text-xs font-bold text-ink">Scan with any UPI App (GPay / PhonePe / Paytm)</p>
                     <img
                       src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(paymentQuery.data.upi_intent)}`}

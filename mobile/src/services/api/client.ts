@@ -24,8 +24,19 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (__DEV__) (config as { _t0?: number })._t0 = Date.now();
   return config;
 });
+
+/** Dev only: name any request slower than this, so slow screens point at a cause. */
+const SLOW_MS = 1500;
+function logSlow(config: unknown, status: number | string) {
+  if (!__DEV__) return;
+  const c = config as { _t0?: number; method?: string; url?: string } | undefined;
+  if (!c?._t0) return;
+  const ms = Date.now() - c._t0;
+  if (ms >= SLOW_MS) console.warn(`[API slow] ${c.method?.toUpperCase()} ${c.url} ${status} ${ms}ms`);
+}
 
 // ─── Response envelope unwrapping ─────────────────────────────────────────────
 // The backend wraps every success as `{ data: ..., meta: { request_id } }`.
@@ -36,6 +47,7 @@ apiClient.interceptors.request.use((config) => {
 // contract boundary, so the call sites in jobs.ts stay as they are.
 apiClient.interceptors.response.use(
   (res) => {
+    logSlow(res.config, res.status);
     const body: unknown = res.data;
     // Guarded rather than unconditional: anything that is not an envelope
     // (a proxy error page, a third-party endpoint) passes through untouched
@@ -53,6 +65,7 @@ apiClient.interceptors.response.use(
   (error) => {
     // Failures use a different envelope — `{ error: { code, message },
     // request_id }` — so they are left intact for the caller to read.
+    logSlow(error?.config, error?.response?.status ?? "network");
     const isSilent = Boolean((error?.config as { silent?: boolean } | undefined)?.silent);
 
     if (__DEV__ && !isSilent) {

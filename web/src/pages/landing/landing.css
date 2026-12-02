@@ -2230,3 +2230,19 @@
 
 
 
+
+/* Sahayak Fleet line under the hero buttons (signed in, Fleet on) */
+.hero__fleet {
+  margin: 20px auto 0 auto;
+  max-width: 560px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(3, 3, 2, 0.75);
+  font-family: var(--font-body);
+}
+.hero__fleet a {
+  color: #1B1712;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

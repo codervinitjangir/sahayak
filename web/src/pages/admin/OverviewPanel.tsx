@@ -6,9 +6,9 @@ import {
   DataTable,
   HBars,
   HeroFigure,
-  NotesList,
   RangeStrip,
   StatTile,
+  STAT_GROUP,
 } from '../../features/admin/viz/primitives';
 import { SERIES, compact, dur, pct } from '../../features/admin/viz/tokens';
 
@@ -46,13 +46,13 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
             value={pct(conversion.rate)}
             caption={`${compact(conversion.completed)} of ${compact(
               conversion.total
-            )} jobs completed · ${compact(conversion.still_open)} still open`}
+            )} jobs completed · ${compact(conversion.still_open)} still in progress`}
           />
           <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-right sm:grid-cols-3">
             {[
-              ['Jobs in window', compact(jobs.total)],
+              ['Jobs in this period', compact(jobs.total)],
               ['Cancelled', compact(jobs.cancelled)],
-              ['No match found', compact(jobs.no_match_found)],
+              ['No partner found', compact(jobs.no_match_found)],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-[#5B5346] font-medium">{label}</dt>
@@ -68,12 +68,11 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
         </div>
       </section>
 
-      <NotesList notes={data.notes} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <ChartCard
           title="Jobs by status"
-          subtitle="Pipeline order, not sorted by size — the sequence is the information."
+          subtitle="Where every job in this period ended up, in the order jobs move through."
           empty={jobs.total === 0}
           table={
             <DataTable
@@ -87,7 +86,7 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
 
         <ChartCard
           title="Time from request to work starting"
-          subtitle={`${compact(work.count)} jobs that ever reached in_progress, including finished ones.`}
+          subtitle={`${compact(work.count)} jobs where work started, including finished ones.`}
           empty={work.count === 0}
           emptyLabel="No job reached in_progress in this window."
           table={
@@ -96,8 +95,8 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
               rows={[
                 ['Jobs measured', compact(work.count)],
                 ['Minimum', dur(num(work.min), work.unit)],
-                ['Median (p50)', dur(num(work.p50), work.unit)],
-                ['p95', dur(num(work.p95), work.unit)],
+                ['Typical (median)', dur(num(work.p50), work.unit)],
+                ['Slowest 5% start at', dur(num(work.p95), work.unit)],
                 ['Maximum', dur(num(work.max), work.unit)],
                 ['Mean', dur(num(work.mean), work.unit)],
               ]}
@@ -115,8 +114,8 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
           />
           <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-slate-100 pt-3">
             {[
-              ['Median', dur(num(work.p50), work.unit)],
-              ['p95', dur(num(work.p95), work.unit)],
+              ['Typical', dur(num(work.p50), work.unit)],
+              ['Slowest 5% start at', dur(num(work.p95), work.unit)],
               ['Mean', dur(num(work.mean), work.unit)],
             ].map(([label, value]) => (
               <div key={label}>
@@ -141,26 +140,26 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
       <section>
         <h3 className="mb-1 text-sm font-semibold text-slate-900">Partner supply, right now</h3>
         <p className="mb-3 text-xs text-slate-500">
-          A snapshot of the current roster — not scoped to the window above, and never was.
+          Live numbers for right now. The date range above does not change these.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Partners registered" value={compact(partners.partners_total)} />
+        <div className={`${STAT_GROUP} sm:grid-cols-2 lg:grid-cols-4`}>
+          <StatTile label="Registered partners" value={compact(partners.partners_total)} />
           <StatTile
             label="Verified"
             value={compact(partners.verified)}
-            hint="Eligible for dispatch at all"
+            hint="Allowed to receive jobs"
           />
           <StatTile
-            label="Dispatchable now"
+            label="Ready for jobs now"
             value={compact(partners.dispatchable_now)}
-            hint="Verified, on shift, and with a live location"
+            hint="Verified, on duty and sharing location"
           />
           <StatTile
             label="Busy now"
             value={compact(partners.busy_now)}
             hint={`${compact(partners.live_assignments)} live assignments`}
           />
-          <StatTile label="Available (on shift)" value={compact(partners.available_now)} />
+          <StatTile label="On duty" value={compact(partners.available_now)} />
           <StatTile
             label="Rated partners"
             value={compact(partners.rated)}
@@ -173,12 +172,12 @@ export const OverviewPanel: React.FC<{ data: AnalyticsOverview }> = ({ data }) =
                 ? '—'
                 : num(partners.mean_rating)!.toFixed(2)
             }
-            hint="Across rated partners only"
+            hint="Average of rated partners"
           />
           <StatTile
-            label="ETA accuracy"
+            label="Arrival-time accuracy"
             value="—"
-            hint="Not computable: no arrival estimate is ever written"
+            hint="Not tracked yet"
           />
         </div>
       </section>
