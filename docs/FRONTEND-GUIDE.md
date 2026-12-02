@@ -874,7 +874,7 @@ Sections 1 to 6 describe the contract as of 2026-10-08. Everything since is in
 
 | Topic | Where |
 |---|---|
-| UI redesign (one design system for web and mobile) | `docs/REDESIGN-2026-11-13.md`, `docs/DESIGN-SYSTEM.md` |
+| UI redesign (one design system for web and mobile) | `docs/DESIGN-SYSTEM.md` |
 | Live partner location, vehicle edit/delete, public tracking, payments | HANDOFF section 17 |
 | Extended search (`retry-search`), admin back office, profile, export, deletion, push | HANDOFF 17.5 to 17.8 |
 | Receipts and disputes | HANDOFF section 18 |

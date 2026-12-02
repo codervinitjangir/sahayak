@@ -1,7 +1,7 @@
 # Sahayak: next steps
 
-Status as of 2026-11-13. Written after the UI redesign (see
-[REDESIGN-2026-11-13.md](REDESIGN-2026-11-13.md)). Effort is rough working days for one
+Status as of 2026-11-13. Written after the UI redesign of 2026-11-13 (design rules:
+[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md)). Effort is rough working days for one
 developer. Items marked **[backend]** need new endpoints or tables; the UI alone cannot ship them.
 
 ## 1. Where Sahayak sits among similar apps
@@ -271,5 +271,5 @@ boundary, deployment runbook. Regression: backend 596 unit, web 145, mobile 27, 
 harnesses (906 checks).
 
 What is not started, what each item is waiting for, the loose ends and the ordered next steps
-are in [REMAINING-WORK.md](REMAINING-WORK.md) sections E, F and G. That file is the current list;
+are in [LAUNCH-READINESS](LAUNCH-READINESS-2026-11-21.md) and [PRODUCT-GUIDE](PRODUCT-GUIDE.md) section 16;
 the tables above in this section are kept for history.
