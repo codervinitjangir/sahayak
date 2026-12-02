@@ -17,7 +17,7 @@ Judges will ask five things: **Is it good? Does it help a real person? Is it nee
 | 1:10-2:40 | **Live demo 1, the job.** Rider asks for help. The best mechanic is offered the job (not only the nearest). The manager sees it live. The mechanic asks ₹450; only the manager can approve. | Three screens: rider phone, mechanic phone, manager laptop |
 | 2:40-4:10 | **Live demo 2, cheat us.** Hand the mechanic phone to a judge. "Try to get paid without doing the work." Old photo: refused. Photo with no code: refused. A code from a minute ago: refused. Same photo twice: refused. A screenshot: sent to the manager. Each answer gives the reason. | Mechanic phone, refusal messages |
 | 4:10-4:50 | **Report.** "Every breakdown timed: accept, start, fixed. Total cost, scooters that stop again, proven and not proven." | Report tab, CSV download |
-| 4:50-5:40 | **Engineering.** One slide: the 4-part matching score, row locks with 0 deadlocks under load, 64 recorded decisions, 2,000+ automated checks. "And this week our own release check found a database hole, before anyone else did. We fixed it and wrote a test that proves it is closed." | Architecture slide |
+| 4:50-5:40 | **Engineering.** One slide: the 4-part matching score, row locks with 0 deadlocks under load, 67 recorded decisions, 2,500+ automated checks. "And this week our own release check found a database hole, before anyone else did. We fixed it and wrote a test that proves it is closed." | Architecture slide |
 | 5:40-6:20 | **Chalega?** Who pays, how much, first customer plan (section 5). | One slide |
 | 6:20-7:00 | **Honest limits** (section 7), then "Thank you." | One slide |
 
@@ -35,6 +35,21 @@ Judges will ask five things: **Is it good? Does it help a real person? Is it nee
 | 6 | One old photo and one screenshot saved on the mechanic phone for the "cheat us" part |
 | 7 | **Backup video** of the whole flow, recorded on the real phones, on the laptop and a USB stick |
 | 8 | Printed one-page summary for each judge |
+
+**Checked on 3 December 2026 (the day before the demo)**
+
+| Item | State |
+|---|---|
+| Live API `/health` | 200, database connected, answers in under 1 s once awake |
+| API docs page `/docs` | 404, so it is hidden as it should be |
+| Website `yoursahayak.pages.dev` | 200 on `/`, `/login`, `/fleet` |
+| Production database | Migrations up to 0027; all 24 live test scripts passed (1,327 of 1,327) and removed their test data |
+| Accounts in production | 2 owners (numbers ending 0001 and 0901), 1 **verified** mechanic (ending 0902), **no fleet yet** |
+| Mechanic | **Off duty** right now. Turn on duty near the demo spot before starting, or no one gets the offer |
+| Fleet | Create the demo fleet once `FLEET_ENABLED=true` is on Render: manager on 0001, add the rider 0901 with a scooter |
+| Not checkable from outside | Render switches. Sign in as the manager and open Fleet: if it says not available, the switch is off |
+| Mobile | The fleet and Proof screens are on the website; the APK on the phones must be the latest build (see `mobile/BUILD-APK.md`) |
+| Newest features (history, service due, hand-over) | Server only; the screens are Adarsh's next work |
 
 **If Proof is not switched on** (phone test failed): show Fleet live, and show Proof from the video plus the refusal list. Say honestly: "Proof is built and tested in software; real-light testing is in progress."
 
@@ -71,12 +86,13 @@ Judges will ask five things: **Is it good? Does it help a real person? Is it nee
 | Claim | Evidence to show |
 |---|---|
 | Working product | Live API on Render, production database, real sign-in by phone OTP |
-| Real engineering | 821 unit tests, 23 live test scripts with 1,147 checks, 119 fleet checks run on the real database |
+| Real engineering | 855 unit tests, 24 live test scripts with 1,327 checks run on the real database (3 December 2026), plus 231 web and 149 mobile tests |
 | Tests catch mistakes | 21 of 21 deliberate faults caught |
 | Concurrency | Two mechanics accepting at once, one code in two photos: exactly one wins; 0 deadlocks in load runs |
 | Measured, not claimed | Matching differs from nearest-only in 70% of first offers (controlled test); one server handles 2 new jobs per second cleanly, and we say that number, not a bigger one |
-| Security | Found and closed a database hole ourselves, with a test that went from 7 of 79 to 94 of 94 |
-| Decisions | 64 written decision records (ADRs) |
+| Security | Found and closed a database hole ourselves, with a test that went from 7 of 79 to 94 of 94 (now 100 of 100) |
+| Decisions | 67 written decision records (ADRs) |
+| Newest (3 December) | Vehicle history, service-due reminder, rental hand-out/return photo with a live QR (ADR-065 to 067). **Server only:** the screens are Adarsh's next work, so show these only if his UI is ready; otherwise one slide |
 
 Open the GitHub repo and the test output if a judge asks. Keep a screenshot ready.
 
