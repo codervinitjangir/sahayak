@@ -14,6 +14,7 @@ import { TermsPage, PrivacyPage, AccountDeletionPage } from '../pages/legal/Lega
 import { OwnerSignup } from '../pages/owner/OwnerSignup';
 import { PublicTrackPage } from '../pages/public/PublicTrackPage';
 const FleetPage = lazy(() => import('../pages/owner/FleetPage').then((m) => ({ default: m.FleetPage })));
+const VehicleHistoryPage = lazy(() => import('../pages/owner/VehicleHistoryPage').then((m) => ({ default: m.VehicleHistoryPage })));
 const PartnerSignup = lazy(() => import('../pages/partner/PartnerSignup').then((m) => ({ default: m.PartnerSignup })));
 const PartnerConsole = lazy(() => import('../pages/partner/PartnerConsole').then((m) => ({ default: m.PartnerConsole })));
 const OffersPage = lazy(() => import('../pages/partner/OffersPage').then((m) => ({ default: m.OffersPage })));
@@ -46,7 +47,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="/owner" element={<OwnerHome />} />
         <Route path="/owner/vehicles" element={<OwnerVehiclesPage />} />
         <Route path="/owner/account" element={<OwnerAccountPage />} />
+        <Route path="/owner/vehicles/:vehicleId/history" element={<VehicleHistoryPage scope="owner" />} />
         <Route path="/owner/fleet" element={<FleetPage />} />
+        <Route path="/owner/fleet/vehicles/:vehicleId" element={<VehicleHistoryPage scope="fleet" />} />
         <Route path="/owner/jobs/:jobId" element={<JobTrackingPage />} />
       </Route>
 

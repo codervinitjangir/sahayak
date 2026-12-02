@@ -40,6 +40,14 @@ interface CallSite {
   path: string;
 }
 
+/**
+ * Routes the UI calls before the backend serves them, on purpose: docs/UI-PLAN-NEXT-ADARSH.md
+ * says build U1 against mocks while part 1 is built. Each entry must leave this list the day
+ * the backend serves it (the last test here fails until it does). Never add anything else.
+ */
+// Routes the frontend calls before the backend serves them. Empty: vehicle history landed (section 33).
+const PLANNED = new Set<string>([]);
+
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
@@ -137,7 +145,8 @@ describe('every apiClient path exists on the backend', () => {
       // (nothing does today); skip rather than mis-report them.
       if (site.path.startsWith('http')) return false;
       const full = site.path.startsWith(API_PREFIX) ? site.path : `${API_PREFIX}${site.path}`;
-      return !servedShapes.has(`${site.method} ${normalise(full)}`);
+      const shape = `${site.method} ${normalise(full)}`;
+      return !servedShapes.has(shape) && !PLANNED.has(shape);
     });
 
     expect(
@@ -187,5 +196,14 @@ describe('every apiClient path exists on the backend', () => {
       }
     }
     expect(concatenated, 'Build request paths as template literals, not with "+"').toEqual([]);
+  });
+
+  it('keeps only not-yet-served routes in PLANNED', () => {
+    const servedShapes = new Set([...SERVED].map((route) => {
+      const [method, path] = route.split(' ');
+      return `${method} ${normalise(path)}`;
+    }));
+    const landed = [...PLANNED].filter((r) => servedShapes.has(r));
+    expect(landed, 'The backend serves these now: remove them from PLANNED.').toEqual([]);
   });
 });

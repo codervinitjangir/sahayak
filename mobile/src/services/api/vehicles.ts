@@ -9,7 +9,21 @@ export interface MobileVehicle {
   vehicle_number: string;
   vehicle_type: "two_wheeler" | "four_wheeler";
   created_at: string;
+  /** Service due (ADR-066, HANDOFF §33). service_due null = not enough numbers. */
+  odometer_km?: number | null;
+  service_interval_km?: number | null;
+  last_service_km?: number | null;
+  next_service_km?: number | null;
+  service_due?: boolean | null;
 }
+
+/** PATCH body: the edit form's fields plus the two service fields. */
+export type UpdateVehiclePayload = Partial<CreateVehiclePayload> & {
+  odometer_km?: number;
+  service_interval_km?: number | null;
+  /** "Mark serviced": the current odometer. */
+  last_service_km?: number;
+};
 
 export interface CreateVehiclePayload {
   make: string;
@@ -42,7 +56,7 @@ export const vehiclesApi = {
       .then((r) => r.data),
 
   /** Update vehicle details (PATCH /api/v1/vehicles/{id}) */
-  updateVehicle: (vehicleId: string, payload: Partial<CreateVehiclePayload>) =>
+  updateVehicle: (vehicleId: string, payload: UpdateVehiclePayload) =>
     apiClient
       .patch<MobileVehicle>(`/vehicles/${vehicleId}`, payload)
       .then((r) => r.data),

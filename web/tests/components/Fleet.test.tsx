@@ -298,3 +298,20 @@ describe('FleetHeroLine', () => {
     expect(svc.me).not.toHaveBeenCalled();
   });
 });
+
+describe('FleetPage People: vehicle history and service due', () => {
+  it('links each member vehicle to its history and shows the server-sent Service due badge', async () => {
+    svc.me.mockResolvedValue(manager);
+    svc.jobs.mockResolvedValue({ items: [], has_more: false });
+    svc.members.mockResolvedValue([
+      { id: 'm1', role: 'rider', name: 'Arun', phone: '+919000000002', vehicle_number: 'KA01FL0001', vehicle_name: 'Ola S1', vehicle_id: 'v1', service_due: true, joined_at: '2026-11-01T00:00:00Z', is_me: false },
+      { id: 'm2', role: 'rider', name: 'Old app', phone: '+919000000003', vehicle_number: 'KA01FL0002', vehicle_name: null, joined_at: '2026-11-01T00:00:00Z', is_me: false },
+    ]);
+    wrap(<FleetPage />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'People' }));
+    const link = await screen.findByRole('link', { name: 'History of KA01FL0001' });
+    expect(link).toHaveAttribute('href', '/owner/fleet/vehicles/v1');
+    expect(screen.getAllByText('Service due')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'History of KA01FL0002' })).not.toBeInTheDocument();
+  });
+});

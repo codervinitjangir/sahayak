@@ -157,6 +157,7 @@ export type OwnerStackParamList = {
   OwnerSettings: undefined;
   Receipt: { jobId: string };
   ReportProblem: { jobId: string; title?: string; cancelled?: boolean };
+  FleetManager: undefined;
   BecomePartner?: undefined;
   OwnerFlow?: {
     initialStep?: FlowStep;

@@ -23,6 +23,7 @@ import FleetModal from "../FleetModal";
 import { fleetApi } from "../../../services/api/fleet";
 import EditVehicleModal from "../EditVehicleModal";
 import VehicleHistoryModal from "../VehicleHistoryModal";
+import { ServiceDueBadge } from "../../../components/ui/HistoryBadges";
 import BrandLogo from "../../../components/brand/BrandLogo";
 import VehiclePhoto from "../../../components/illustrations/VehiclePhoto";
 import type { MobileVehicle } from "../../../services/api/vehicles";
@@ -176,14 +177,15 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
                     <View style={{ position: "absolute", left: 3, bottom: 3 }}><BrandLogo make={v.make} size={22} round color={Colors.brand700} /></View>
                   </View>
                   <Pressable style={{ flex: 1, gap: 2, minHeight: 48, justifyContent: "center" }} onPress={() => setHistoryOf(v)}
-                    accessibilityRole="button" accessibilityLabel={`Service history of ${v.make} ${v.model}`}>
+                    accessibilityRole="button" accessibilityLabel={`History of ${v.make} ${v.model}${v.service_due ? ". Service due" : ""}`}>
                     <Text style={styles.vehicleName}>
                       {v.make} {v.model}
                     </Text>
                     <View style={styles.plateBadge}>
                       <Text style={styles.plateText}>{v.vehicle_number}</Text>
                     </View>
-                    <Text style={styles.historyLink}>Service history ›</Text>
+                    <ServiceDueBadge due={v.service_due} />
+                    <Text style={styles.historyLink}>History ›</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => setEditing(v)}
@@ -300,7 +302,7 @@ const styles = StyleSheet.create({
   garageThumb: { width: 76, height: 54, borderRadius: Radius.lg, overflow: "hidden", backgroundColor: Colors.surface },
   garageHead: { flexDirection: "row", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.md },
   garageSub: { marginTop: 2, fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.regular, color: Colors.textMuted },
-  garageAdd: { flexDirection: "row", alignItems: "center", gap: 4, height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: Colors.textPrimary },
+  garageAdd: { flexDirection: "row", alignItems: "center", gap: 4, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: Colors.textPrimary },
   garageAddText: { color: "#fff", fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.bold },
   countBadge: { backgroundColor: Colors.brand700Light, paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
   countBadgeText: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.bold, color: Colors.brand700Dark },
@@ -309,13 +311,13 @@ const styles = StyleSheet.create({
   addBtn: { flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: 4 },
   addBtnText: { fontSize: Typography.fontSize.sm, fontFamily: Typography.fontFamily.bold, color: Colors.brand700 },
 
-  vehicleRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: Spacing.base, paddingVertical: Spacing.md, gap: Spacing.md },
+  vehicleRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: Spacing.base, paddingVertical: Spacing.md, gap: Spacing.sm },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.borderLight },
   vehicleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.brand700Light, alignItems: "center", justifyContent: "center" },
   vehicleName: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },
   plateBadge: { backgroundColor: "#F8FAFC", borderWidth: 1, borderColor: Colors.border, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm, alignSelf: "flex-start", marginTop: 2 },
   plateText: { fontSize: Typography.fontSize.xs, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, letterSpacing: 0.5 },
-  deleteVehicleBtn: { padding: Spacing.xs },
+  deleteVehicleBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
 
   settingsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.base, paddingVertical: Spacing.base, gap: Spacing.md },
   settingsLabel: { fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.semiBold, color: Colors.textPrimary },

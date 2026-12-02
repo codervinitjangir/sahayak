@@ -1,9 +1,11 @@
 // Sahayak Fleet (ADR-062), rider side: join with the manager's code, pick the vehicle
-// the fleet may see, change it, or leave. Starting and managing a fleet is on the website.
+// the fleet may see, change it, or leave. A manager opens the fleet desk (FleetManagerScreen);
+// starting a fleet is still on the website.
 import React, { useEffect, useState } from "react";
 import { Modal, View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, Linking, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
 import { Colors, Typography, Radius, Spacing } from "../../constants/theme";
 import Button from "../../components/ui/Button";
 import { showDialog } from "../../components/ui/AppDialog";
@@ -26,6 +28,8 @@ export default function FleetModal({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const navigation = useNavigation<any>();
+  const isManager = fleet?.role === "manager";
   const [code, setCode] = useState("");
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [busy, setBusy] = useState<"join" | "vehicle" | "leave" | null>(null);
@@ -148,12 +152,16 @@ export default function FleetModal({
             {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
 
             <View style={{ marginTop: Spacing.md, gap: Spacing.sm }}>
+              {isManager ? (
+                <Button label="Open fleet desk" onPress={() => { onClose(); navigation.navigate("FleetManager"); }}
+                  icon={<Ionicons name="speedometer-outline" size={18} color={Colors.onPrimary} />} />
+              ) : null}
               {member ? (
                 <Button label="Leave fleet" variant="outline" onPress={leave} loading={busy === "leave"} disabled={busy !== null} />
               ) : (
                 <Button label="Join fleet" onPress={() => void join()} loading={busy === "join"} disabled={busy !== null} />
               )}
-              {WEB_URL ? (
+              {WEB_URL && !isManager ? (
                 <Button
                   label="Manage your fleet on the website"
                   variant="ghost"
