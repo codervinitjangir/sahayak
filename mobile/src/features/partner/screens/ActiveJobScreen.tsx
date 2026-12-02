@@ -6,6 +6,7 @@
 // requires the partner to enter the amount actually charged.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import PartnerJobSafeguards from "../components/PartnerJobSafeguards";
+import PartnerProofCard from "../components/PartnerProofCard";
 import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar, Animated, Linking, Pressable, TextInput, ActivityIndicator, Keyboard, ScrollView } from "react-native";
 import { showDialog } from "../../../components/ui/AppDialog";
@@ -302,6 +303,8 @@ export default function ActiveJobScreen() {
           "The owner has not approved this price",
           "This is above what the owner agreed. Use \"Ask owner to approve\" above, or enter the agreed price."
         );
+      } else if (codeName === "PROOF_REQUIRED") {
+        showDialog("Proof photos needed", err?.response?.data?.error?.message ?? "Take the before and after proof photos first.");
       } else if (codeName === "JOB_PHOTOS_REQUIRED") {
         showDialog("Photos needed", "Add a photo of the vehicle before towing and one at the drop point, then complete.");
       } else if (codeName === "PRICE_FINAL_OUT_OF_RANGE") {
@@ -582,6 +585,9 @@ export default function ActiveJobScreen() {
             </View>
           ) : null}
         </View>
+
+        {/* ── Fleet job proof photos (ADR-063): renders nothing on an ordinary job ── */}
+        {(step === "en_route" || step === "arrived" || step === "in_progress") && <PartnerProofCard jobId={job.id} />}
 
         {/* ── En route: navigate, then confirm arrival ── */}
         {step === "en_route" && (

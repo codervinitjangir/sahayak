@@ -19,6 +19,8 @@ import { vehiclesApi } from "../../../services/api/vehicles";
 import { usersApi, type OwnerProfile } from "../../../services/api/users";
 import CareCard from "../../care/CareCard";
 import EditProfileModal from "../EditProfileModal";
+import FleetModal from "../FleetModal";
+import { fleetApi } from "../../../services/api/fleet";
 import EditVehicleModal from "../EditVehicleModal";
 import VehicleHistoryModal from "../VehicleHistoryModal";
 import BrandLogo from "../../../components/brand/BrandLogo";
@@ -36,6 +38,9 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
   const me = useQuery({ queryKey: ["owner", "me"], queryFn: usersApi.getMe });
   const care = useQuery({ queryKey: ["owner", "care"], queryFn: usersApi.getMyCare });
   const [editOpen, setEditOpen] = useState(false);
+  // Sahayak Fleet (ADR-062): hidden entirely while the backend says it is off.
+  const fleet = useQuery({ queryKey: ["fleet", "me"], queryFn: fleetApi.me, retry: false });
+  const [fleetOpen, setFleetOpen] = useState(false);
   // The hero's "Edit profile" button bumps editSignal.
   useEffect(() => {
     if (editSignal > 0) setEditOpen(true);
@@ -237,6 +242,14 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
       </View>
 
       <Card noPad>
+        {fleet.data?.enabled ? (
+          <ListRow
+            icon="people-outline"
+            title="Fleet"
+            subtitle={fleet.data.fleet ? `You ride for ${fleet.data.fleet.name}` : "Join with your manager's code"}
+            onPress={() => setFleetOpen(true)}
+          />
+        ) : null}
         <ListRow icon="create-outline" title="Edit profile" subtitle="Name and email" onPress={() => setEditOpen(true)} />
         <ProfileSwitchRow />
         <ListRow icon="settings-outline" title="Settings" subtitle="Notifications, help, your data" onPress={() => nav.navigate("OwnerSettings")} last />
@@ -253,6 +266,7 @@ export default function AccountTab({ onAddVehicle, editSignal = 0 }: { onAddVehi
       </Pressable>
       <EditVehicleModal vehicle={editing} onClose={() => setEditing(null)} />
       <VehicleHistoryModal vehicle={historyOf} onClose={() => setHistoryOf(null)} />
+      <FleetModal visible={fleetOpen} fleet={fleet.data} vehicles={vehicles.data ?? []} onClose={() => setFleetOpen(false)} />
       <EditProfileModal
         visible={editOpen}
         profile={me.data ?? null}

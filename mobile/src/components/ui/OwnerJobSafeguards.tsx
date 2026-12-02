@@ -69,6 +69,7 @@ export default function OwnerJobSafeguards({ jobId, onPartnerReleased }: { jobId
     ]);
 
   const pending = data?.pending_revision;
+  const byManager = data?.price_decided_by === "fleet_manager";
   const waitMin = minutesUntil(data?.new_partner_available_at);
 
   return (
@@ -77,21 +78,27 @@ export default function OwnerJobSafeguards({ jobId, onPartnerReleased }: { jobId
         <View style={[styles.card, styles.attention]} accessibilityLiveRegion="polite">
           <View style={styles.row}>
             <Ionicons name="pricetag" size={20} color={Colors.warning} />
-            <Text style={styles.title}>Your partner asks for a higher price</Text>
+            <Text style={styles.title}>
+              {byManager ? "Your partner asked your fleet manager for a higher price" : "Your partner asks for a higher price"}
+            </Text>
           </View>
           <Text style={styles.body}>
             New price {inr(amountOf(pending.proposed_amount))} · estimate was {inr(amountOf(data?.price_estimate))}
           </Text>
           <Text style={styles.reason}>“{pending.reason}”</Text>
-          <Text style={styles.muted}>Nothing above the estimate can be charged unless you approve it here.</Text>
-          <View style={styles.actions}>
+          {byManager ? (
+            <Text style={styles.muted}>Your fleet manager decides this price. Anything above the estimate needs your fleet manager's approval.</Text>
+          ) : (
+            <Text style={styles.muted}>Nothing above the estimate can be charged unless you approve it here.</Text>
+          )}
+          {byManager ? null : <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button label="Reject" variant="outline" onPress={() => void decide(false)} loading={busy === "reject"} disabled={busy !== null} />
             </View>
             <View style={{ flex: 1 }}>
               <Button label="Approve" onPress={() => void decide(true)} loading={busy === "approve"} disabled={busy !== null} />
             </View>
-          </View>
+          </View>}
         </View>
       ) : null}
 

@@ -504,7 +504,7 @@ const LiveZoneMap: React.FC<LiveZoneMapProps> = ({
             <p className="text-sm font-mono text-ink-soft">{offer.vehicleNumber}</p>
 
             {offer.payoutEstimate !== undefined && (
-              <div className="mt-3 p-3 rounded-control bg-slate-50 border border-line flex items-center justify-between">
+              <div className="mt-3 p-3 rounded-card bg-slate-50 border border-line flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Est. payout</span>
                 <span className="text-lg font-bold tnum">{formatRupees(offer.payoutEstimate)}</span>
               </div>

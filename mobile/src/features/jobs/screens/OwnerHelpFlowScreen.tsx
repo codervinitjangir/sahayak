@@ -23,6 +23,7 @@ import Button from "../../../components/ui/Button";
 import RealMap from "../../../components/map/RealMap";
 import SafetyActions from "../../../components/ui/SafetyActions";
 import OwnerJobSafeguards from "../../../components/ui/OwnerJobSafeguards";
+import RiderProofCard from "../../../components/ui/RiderProofCard";
 import { RetryStopped, isNoSignal, sendWithRetry } from "../sendRetry";
 import { Chip, EmptyState, ErrorState, Skeleton, StatusChip, TERMINAL_STATUSES, type BackendJobStatus } from "../../../components/ui/kit";
 import { jobsApi, type BackendJob, type SearchStatus } from "../../../services/api/jobs";
@@ -927,7 +928,8 @@ export default function OwnerHelpFlowScreen() {
                 <FamilySharePrompt jobId={job.id} shareToken={job.share_token} status={job.status} />
               </View>
 
-              <View style={{ marginTop: Spacing.base }}>
+              <View style={{ marginTop: Spacing.base, gap: Spacing.md }}>
+                <RiderProofCard jobId={job.id} />
                 <OwnerJobSafeguards jobId={job.id} />
               </View>
 

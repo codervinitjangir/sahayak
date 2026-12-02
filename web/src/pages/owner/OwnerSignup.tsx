@@ -120,7 +120,7 @@ export const OwnerSignup: React.FC = () => {
 
         <div className="mt-6 bg-white border border-line rounded-sheet p-6">
           {error && (
-            <div role="alert" className="mb-5 p-3 bg-emergency-50 border border-emergency-100 rounded-control flex items-start gap-2 text-emergency-700 text-sm">
+            <div role="alert" className="mb-5 p-3 bg-emergency-50 border border-emergency-100 rounded-card flex items-start gap-2 text-emergency-700 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>

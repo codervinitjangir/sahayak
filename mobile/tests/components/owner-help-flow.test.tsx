@@ -11,6 +11,7 @@ vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQue
 vi.mock("../../src/components/map/RealMap", () => ({ default: () => null }));
 vi.mock("../../src/components/ui/SafetyActions", () => ({ default: () => null }));
 vi.mock("../../src/components/ui/OwnerJobSafeguards", () => ({ default: () => null }));
+vi.mock("../../src/components/ui/RiderProofCard", () => ({ default: () => null }));
 vi.mock("../../src/features/account/AddVehicleModal", () => ({ default: () => null }));
 vi.mock("../../src/features/shared/ownerData", () => ({ QK: { jobs: ["owner", "jobs"] } }));
 vi.mock("../../src/store/jobStore", () => ({ useJobStore: () => ({ setStartCode: vi.fn() }) }));

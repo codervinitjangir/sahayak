@@ -193,7 +193,16 @@ export const PartnerProof: React.FC<{ jobId: string }> = ({ jobId }) => {
 const AttemptRow: React.FC<{ jobId: string; a: ProofAttempt; onChanged: () => void }> = ({ jobId, a, onChanged }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const accepted = a.result === 'ACCEPTED';
+
+  // A large preview in the row, so the manager can judge the photo without a new tab.
+  useEffect(() => {
+    if (!a.photo_id) return;
+    let alive = true;
+    safeguardsService.photoUrl(jobId, a.photo_id).then((u) => alive && setPreview(u)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [jobId, a.photo_id]);
 
   const see = async () => {
     // Opened inside the click, so the browser does not block it as a pop-up.
@@ -233,6 +242,13 @@ const AttemptRow: React.FC<{ jobId: string; a: ProofAttempt; onChanged: () => vo
         <time className="text-sm text-ink-muted tnum" dateTime={a.created_at}>{new Date(a.created_at).toLocaleTimeString('en-IN')}</time>
         {a.photo_id && <button type="button" onClick={() => void see()} className="min-h-[44px] text-sm font-semibold underline">See photo</button>}
       </div>
+      {preview && (
+        <button type="button" onClick={() => void see()} className="block overflow-hidden rounded-card border border-line"
+          aria-label={`Open the ${STAGE[a.stage].toLowerCase()} photo full size`}>
+          <img src={preview} alt={`${STAGE[a.stage]} proof photo`} loading="lazy"
+            className="h-56 w-full max-w-sm object-cover sm:h-64" onError={() => setPreview(null)} />
+        </button>
+      )}
       {!accepted && <p className="text-sm text-ink-soft">{a.message}</p>}
       {a.warnings.map((w) => <p key={w} className="flex items-center gap-1.5 text-sm text-[#92400E]"><AlertTriangle className="h-4 w-4" aria-hidden /> {w}</p>)}
       {a.review === 'pending' && (
@@ -294,6 +310,50 @@ export const ManagerProof: React.FC<{ proof: JobProof; live: boolean; onChanged:
         ) : <button type="button" className="min-h-[44px] text-sm font-semibold underline" onClick={() => setAsking(true)}>Photos not possible? Continue without proof</button>
       )}
       {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
+    </section>
+  );
+};
+
+/** Staff (support): a read-only look at a fleet job's proof. Renders nothing on an ordinary job. */
+export const StaffProof: React.FC<{ jobId: string }> = ({ jobId }) => {
+  const q = useProof(jobId, false);
+  const proof = q.data;
+  const [error, setError] = useState<string | null>(null);
+  if (!proof || (!proof.required && proof.attempts.length === 0)) return null;
+  const open = async (photoId: string) => {
+    const tab = window.open('', '_blank');
+    setError(null);
+    try {
+      const url = await safeguardsService.photoUrl(jobId, photoId);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else window.location.assign(url);
+    } catch {
+      tab?.close();
+      setError('Could not open the photo. Photos are deleted 90 days after the job.');
+    }
+  };
+  return (
+    <section aria-label="Fleet proof" className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Fleet proof{proof.fleet_name ? ` · ${proof.fleet_name}` : ''}</h3>
+        <ProofBadge state={proof.state} />
+      </div>
+      {proof.override_at && <p className="text-red-800">Continued without proof: “{proof.override_reason}”</p>}
+      {proof.attempts.length === 0 ? <p className="text-slate-500">No proof photos yet.</p> : (
+        <ul className="space-y-1">
+          {proof.attempts.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-x-3">
+              <span className="font-semibold">{STAGE[a.stage]}</span>
+              <span>{a.review === 'rejected' ? 'Rejected by manager' : a.result === 'ACCEPTED' ? 'Accepted' : `Refused: ${a.message}`}</span>
+              {a.warnings.length > 0 && <span className="text-[#92400E]">{a.warnings.join(', ')}</span>}
+              {a.photo_id && <button type="button" className="min-h-[44px] font-semibold underline" onClick={() => void open(a.photo_id!)}>See photo</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p role="alert" className="font-semibold text-red-700">{error}</p>}
     </section>
   );
 };

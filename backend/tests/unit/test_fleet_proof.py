@@ -279,6 +279,18 @@ def test_report_uses_the_median_and_says_how_many():
     assert (r.to_accept.count, r.to_start.count, r.to_fixed.count, r.live) == (2, 1, 1, 1)
 
 
+def test_report_has_one_row_per_india_day_with_the_fixed_in_median():
+    # 20:00 UTC is 01:30 the next morning in India: it belongs to that India day.
+    late = NOW.replace(hour=20, minute=0)
+    r = rep([item(mins=(5, 20, 40), req=NOW.replace(hour=6)), item(mins=(5, 20, 60), req=NOW.replace(hour=7), plate="X1"),
+             item(status="cancelled", mins=(None, None, None), price=None, req=NOW.replace(hour=8), plate="X2"),
+             item(mins=(5, 20, 30), req=late, plate="X3")])
+    rows = [(d.day.isoformat(), d.breakdowns, d.fixed, d.fixed_median_min) for d in r.daily]
+    first = (NOW.replace(hour=6) + timedelta(hours=5, minutes=30)).date()
+    assert rows == [(first.isoformat(), 3, 2, 50.0), ((first + timedelta(days=1)).isoformat(), 1, 1, 30.0)]
+    assert rep([]).daily == []
+
+
 def test_repeat_scooters_join_spellings_and_skip_cancelled():
     r = rep([item(plate="KA01AB1234"), item(plate="ka 01-ab 1234", price="200"),
              item(plate="KA02", status="cancelled", price=None), item(plate="KA02")])

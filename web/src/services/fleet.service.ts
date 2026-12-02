@@ -86,6 +86,9 @@ export interface FleetJobDetail {
 
 export interface TimeStat { count: number; median_min: number | null; slowest_min: number | null }
 
+/** One India day with at least one breakdown. */
+export interface DayStat { day: string; breakdowns: number; fixed: number; fixed_median_min: number | null }
+
 export interface FleetReport {
   days: number;
   from_at: string;
@@ -103,6 +106,8 @@ export interface FleetReport {
   proven: number;
   not_proven: number;
   photos_refused: number;
+  /** Absent on an older backend: the chart then shows nothing. */
+  daily?: DayStat[];
   truncated: boolean;
   note: string;
 }

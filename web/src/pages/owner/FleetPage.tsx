@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Download, Phone, Tag } from 'lucide-react';
+import { ArrowLeft, Download, KeyRound, Phone, ShieldCheck, Tag, Wrench } from 'lucide-react';
 import { AddVehicleModal } from '../../components/AddVehicleModal';
 import { ManagerProof, ProofBadge } from '../../components/Proof';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { useMyFleet } from '../../features/fleet/hooks';
 import { useVehicles } from '../../features/vehicles/hooks';
 import { ApiError } from '../../services/api';
-import { fleetService, jobsCsv, minutesText, type FleetJob, type MyFleet, type TimeStat } from '../../services/fleet.service';
+import { fleetService, jobsCsv, minutesText, type DayStat, type FleetJob, type MyFleet, type TimeStat } from '../../services/fleet.service';
 import { amountOf, inr, safeguardsService } from '../../services/safeguards.service';
 import type { JobStatus } from '../../types/jobs';
 
@@ -60,12 +60,39 @@ const VehiclePick: React.FC<{ value: string; onChange: (id: string) => void }> =
   );
 };
 
+const HOW = [
+  { Icon: KeyRound, title: 'Riders join with your code', text: 'Each rider types your fleet code and picks the scooter they ride.' },
+  { Icon: Wrench, title: 'A breakdown comes to you', text: 'The nearest mechanic goes to the rider. You approve any price above the estimate.' },
+  { Icon: ShieldCheck, title: 'Every repair is timed and proven', text: 'Before and after photos with a live code, and a report of how fast each fix was.' },
+] as const;
+
+export const HowItWorks: React.FC = () => (
+  <section aria-label="How it works" className="rounded-card border border-line bg-white p-5 sm:p-6">
+    <h2 className="text-lg mb-4">How it works</h2>
+    <ol className="grid gap-5 sm:grid-cols-3">
+      {HOW.map(({ Icon, title, text }, i) => (
+        <li key={title} className="flex gap-3 sm:flex-col">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden>
+            <Icon className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-semibold"><span className="text-ink-muted tnum">{i + 1}. </span>{title}</p>
+            <p className="text-sm text-ink-soft">{text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
+
 const JoinOrStart: React.FC = () => {
   const { busy, error, run, setError } = useAction();
   const [code, setCode] = useState('');
   const [vehicle, setVehicle] = useState('');
   const [name, setName] = useState('');
   return (
+    <div className="space-y-10">
+    <HowItWorks />
     <div className="grid gap-10 md:grid-cols-2">
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault();
@@ -97,6 +124,7 @@ const JoinOrStart: React.FC = () => {
         <Button type="submit" variant="outline" isLoading={busy === 'start'} disabled={busy !== null}>Start a fleet</Button>
       </form>
       <div className="md:col-span-2"><ErrorLine text={error} /></div>
+    </div>
     </div>
   );
 };
@@ -144,7 +172,14 @@ const JobList: React.FC<{ state: 'live' | 'past'; onOpen: (id: string) => void }
   };
   if (q.isLoading) return <p role="status" className="text-ink-soft">Loading…</p>;
   if (q.isError) return <ErrorLine text={messageOf(q.error)} />;
-  if (items.length === 0 && offset === 0) return <p className="text-ink-soft py-6">{state === 'live' ? 'No scooter is stopped right now.' : 'No finished breakdowns yet.'}</p>;
+  if (items.length === 0 && offset === 0) {
+    return (
+      <div className="space-y-6 py-6">
+        <p className="text-ink-soft">{state === 'live' ? 'No scooter is stopped right now.' : 'No finished breakdowns yet.'}</p>
+        {state === 'live' && <HowItWorks />}
+      </div>
+    );
+  }
   return (
     <div>
       <ul className="divide-y divide-line border-y border-line">{items.map((j) => <JobRow key={j.id} job={j} onOpen={() => onOpen(j.id)} />)}</ul>
@@ -216,6 +251,43 @@ const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: string }> =
 );
 const timeHint = (t: TimeStat) => (t.count ? `middle of ${t.count}, slowest ${minutesText(t.slowest_min)}` : 'no breakdowns to measure yet');
 
+const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+/** "Fixed in" per day: one bar per India day the server reports, the counts beside each. */
+export const FixedInChart: React.FC<{ days: DayStat[] | undefined }> = ({ days }) => {
+  const rows = (days ?? []).slice(-31);
+  const top = Math.max(0, ...rows.map((d) => d.fixed_median_min ?? 0));
+  return (
+    <section aria-label="Fixed in, per day" className="space-y-3">
+      <h3 className="text-lg">Fixed in, per day</h3>
+      {rows.length === 0 ? (
+        <p className="text-ink-soft">—</p>
+      ) : (
+        <>
+          <ul className="space-y-1.5" data-testid="fixed-in-chart">
+            {rows.map((d) => {
+              const w = d.fixed_median_min != null && top > 0 ? Math.max(2, (d.fixed_median_min / top) * 100) : 0;
+              return (
+                <li key={d.day} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
+                  <time dateTime={d.day} className="tnum text-ink-muted">{dayLabel(d.day)}</time>
+                  <span className="relative h-5 rounded-sm bg-[#F1EEE8]" aria-hidden>
+                    {w > 0 && <span className="absolute inset-y-0 left-0 rounded-sm bg-brand-700" style={{ width: `${w}%` }} />}
+                  </span>
+                  <span className="tnum whitespace-nowrap">
+                    <strong>{minutesText(d.fixed_median_min)}</strong>
+                    <span className="text-ink-muted"> · {d.fixed}/{d.breakdowns} fixed</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm text-ink-muted">Bar: middle time from report to fixed that day. Days with no breakdown are left out.</p>
+        </>
+      )}
+    </section>
+  );
+};
+
 const Report: React.FC = () => {
   const [days, setDays] = useState(30);
   const q = useQuery({ queryKey: ['fleet', 'report', days], queryFn: () => fleetService.report(days) });
@@ -239,6 +311,7 @@ const Report: React.FC = () => {
             <Stat label="Not proven" value={r.not_proven} />
             <Stat label="Photos refused" value={r.photos_refused} />
           </dl>
+          <FixedInChart days={r.daily} />
           <section aria-label="Scooters that stop again">
             <h3 className="text-lg mb-2">Scooters that stop again</h3>
             {r.repeat_vehicles.length === 0 ? <p className="text-ink-soft">No scooter stopped twice in this time.</p> : (

@@ -23,8 +23,14 @@ export function useSafeguards(jobId: string) {
 export function allowedHint(data: JobSafeguards | undefined): string {
   const max = amountOf(data?.price_allowed_max);
   if (!data) return "";
-  if (max == null) return "This job has no estimate: ask the owner to approve the price before completing.";
-  return `You can charge up to ${inr(max)} without asking. Above that, ask the owner first.`;
+  const who = approverOf(data);
+  if (max == null) return `This job has no estimate: ask the ${who} to approve the price before completing.`;
+  return `You can charge up to ${inr(max)} without asking. Above that, ask the ${who} first.`;
+}
+
+/** ADR-062: on a fleet job the fleet manager approves price changes. */
+export function approverOf(data: JobSafeguards | undefined): string {
+  return data?.price_decided_by === "fleet_manager" ? "fleet manager" : "owner";
 }
 
 export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
@@ -42,7 +48,7 @@ export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
     setError(null);
     const n = Number(amount);
     if (!Number.isFinite(n) || n <= 0) return setError("Enter the new total price.");
-    if (reason.trim().length < 5) return setError("Tell the owner why, for example \"new battery needed\".");
+    if (reason.trim().length < 5) return setError(`Tell the ${approverOf(data)} why, for example "new battery needed".`);
     setAsking(true);
     try {
       await safeguardsApi.proposePrice(jobId, Math.round(n), reason.trim());
@@ -56,7 +62,7 @@ export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
           : c === "PRICE_FINAL_OUT_OF_RANGE"
             ? "That is above the most this job can be billed. Call Sahayak support."
             : c === "PRICE_REVISION_PENDING"
-              ? "You already asked. Wait for the owner's answer."
+              ? `You already asked. Wait for the ${approverOf(data)}'s answer.`
               : "Could not send. Check your signal and try again."
       );
     } finally {
@@ -135,14 +141,14 @@ export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
         {pending ? (
           <View style={styles.row}>
             <Ionicons name="hourglass-outline" size={18} color={Colors.warning} />
-            <Text style={styles.body}>Waiting for the owner to approve {inr(amountOf(pending.proposed_amount))}</Text>
+            <Text style={styles.body}>Waiting for the {approverOf(data)} to approve {inr(amountOf(pending.proposed_amount))}</Text>
           </View>
         ) : (
           <>
             {last?.status === "rejected" ? (
               <View style={styles.row}>
                 <Ionicons name="close-circle" size={18} color={Colors.error} />
-                <Text style={styles.body}>The owner did not approve {inr(amountOf(last.proposed_amount))}.</Text>
+                <Text style={styles.body}>The {approverOf(data)} did not approve {inr(amountOf(last.proposed_amount))}.</Text>
               </View>
             ) : last?.status === "approved" ? (
               <View style={styles.row}>
@@ -172,7 +178,7 @@ export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
               maxLength={500}
               accessibilityLabel="Reason for the new price"
             />
-            <Button label="Ask owner to approve" variant="outline" onPress={() => void ask()} loading={asking} disabled={asking} />
+            <Button label={approverOf(data) === "owner" ? "Ask owner to approve" : "Ask fleet manager to approve"} variant="outline" onPress={() => void ask()} loading={asking} disabled={asking} />
           </>
         )}
       </View>

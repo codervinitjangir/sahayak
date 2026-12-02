@@ -1,6 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { RoadStrip, RoadsideScene } from './HeroCollageEnhancements';
+import { useOptionalAuth } from '../../app/AuthProvider';
+import { fleetService } from '../../services/fleet.service';
+
+/** One line for fleets (ADR-062), only for a signed-in user while Fleet is switched on. */
+export const FleetHeroLine: React.FC = () => {
+  const auth = useOptionalAuth();
+  return auth?.user ? <FleetHeroLineSignedIn /> : null;
+};
+
+const FleetHeroLineSignedIn: React.FC = () => {
+  const q = useQuery({ queryKey: ['fleet', 'me'], queryFn: () => fleetService.me(), retry: false, staleTime: 60_000 });
+  if (!q.data?.enabled) return null;
+  return (
+    <p className="hero__fleet">
+      Run scooters for deliveries?{' '}
+      <Link to="/owner/fleet">Sahayak Fleet</Link> times every breakdown and proves every repair.
+    </p>
+  );
+};
 
 export const Hero: React.FC = () => {
   return (
@@ -51,6 +71,7 @@ export const Hero: React.FC = () => {
             Become a partner
           </Link>
         </div>
+        <FleetHeroLine />
       </div>
     </section>
   );
