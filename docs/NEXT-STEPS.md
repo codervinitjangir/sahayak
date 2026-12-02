@@ -309,7 +309,7 @@ the tables above in this section are kept for history.
 
 **Part 2, Adarsh (web and mobile UI).** The screens for items 1, 2 and 3, and item 4 (mobile manager screens). His file, with the API shapes to mock against: [UI-PLAN-NEXT-ADARSH.md](UI-PLAN-NEXT-ADARSH.md).
 
-**Part 1 status (2026-12-03):** backend for items 1, 2 and 3 is built (ADR-065, 066, 067; alembic/0027; HANDOFF section 33): 33 unit tests, live harness `check_vehicle_history.py` 74/74 and `check_fleet` 119/119 on a local Postgres. Still open: apply 0027 to production **before** deploying (the code reads the new vehicle columns), then the live regression there; the Proof phone test; the production switches; the 5 calls. Item 2 was built before the 10.4 gate at the team's request, and stays behind the fleet switches.
+**Part 1 status (2026-12-03):** backend for items 1, 2 and 3 is built (ADR-065, 066, 067; alembic/0027; HANDOFF section 33): 33 unit tests, live harness `check_vehicle_history.py` 74/74 and `check_fleet` 119/119 on a local Postgres. **Live 2026-12-03:** 0027 applied to production, PR #14 merged and deployed, full live regression on production 24 harnesses 1,327/1,327 (`check_vehicle_history` 74, `check_data_exposure` 100 with the new tables). Still open: the Proof phone test; the production switches (`FLEET_ENABLED`, `FLEET_PROOF_ENABLED`, `API_DOCS_ENABLED=false` on Render); the 5 calls; Adarsh's UI. Item 2 was built before the 10.4 gate at the team's request, and stays behind the fleet switches.
 
 Order: Part 1 item 1 backend first, so Part 2 item 1 can switch from mocks to the live API early. Item 2 waits for the 10.4 gate on both sides.
 
