@@ -171,11 +171,27 @@ scheduled → requested → matching → assigned → partner_en_route → in_pr
 
 **Related folder:** [prototype/proof](../prototype/proof/README.md) is the earlier laptop-only prototype. The product version is the one described here.
 
-## 11. Notifications
+## 11. Rented vehicle (new, ADR-068)
+
+**The problem.** A renter's bike breaks down; the shop is not on Sahayak, nobody recorded its state at pick-up, and the repair bill is the renter's word against the shop's.
+
+| Step | What happens |
+|---|---|
+| 1 | Home → **Rented a vehicle?** → pick the vehicle, type the shop's name and number, the return time |
+| 2 | Pick-up check: four photos with the camera, eight items OK or Problem, fuel, odometer; then it locks |
+| 3 | Breakdown → **Get breakdown help** opens the normal request with this vehicle picked |
+| 4 | **Tell the rental shop**: WhatsApp with the live tracking link, from the renter's own phone |
+| 5 | Bills on that vehicle during the rental are listed; the renter marks each one "paid back" |
+| 6 | Return check, then a comparison: new problems since pick-up, km driven; then **End rental** |
+
+- A shop that is on Sahayak gives a code instead, which uses the fleet path (section 9).
+- It is the renter's own record, not the shop's agreement. Off unless `RENTALS_ENABLED`.
+
+## 12. Notifications
 
 In-app list for everyone, plus phone push through Expo after the transaction commits (ADR-026). Events cover: offer, accepted, on the way, started, completed, cancelled, reassigned, no match, price request and answer, booking starting, new message, skill approved, document expiring, and three for fleet managers (breakdown, price, photo to check). Message text is never put in a notification. **Push has not been proven on a real device.**
 
-## 12. Privacy and safety
+## 13. Privacy and safety
 
 | Rule | How |
 |---|---|
@@ -190,7 +206,7 @@ In-app list for everyone, plus phone push through Expo after the transaction com
 
 Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written from product behaviour and **not reviewed by a lawyer**. See [DPDP-READINESS](DPDP-READINESS.md).
 
-## 13. How it is built
+## 14. How it is built
 
 | Part | Technology |
 |---|---|
@@ -208,7 +224,7 @@ Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written fr
 - **Locks:** rows are locked in one order (job → partner → assignment). **0 deadlocks** in every load run.
 - **Decisions:** 64 records in [ADR.md](adr/ADR.md). Frontend contract: [HANDOFF-frontend-contract.md](../HANDOFF-frontend-contract.md).
 
-## 14. Tests (run on 1 December 2026)
+## 15. Tests (run on 1 December 2026)
 
 | Test | Result |
 |---|---|
@@ -223,7 +239,7 @@ Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written fr
 
 **Load (measured 27 Sep 2026, one worker):** **2 new jobs per second without errors.** At 3 per second errors appear. The limit is database connections, not the matching. Do not quote 10 per second.
 
-## 15. Words to use in the viva
+## 16. Words to use in the viva
 
 - **Why not just nearest?** Nearest ignores skill, load and rating. We measured that our choice differs in 70% of first offers in a controlled test.
 - **Why is the code on the rider's phone?** If it were on the mechanic's phone, the person being checked would hold the check.
@@ -233,9 +249,9 @@ Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written fr
 - **What is stored?** Only a SHA-256 of each code, so a database leak shows no usable code.
 - **What was hard?** Two people acting at once: two mechanics accepting, cancel against complete, one code in two photos. Each is settled under a row lock and tested by real races.
 
-## 16. What is NOT there (be honest)
+## 17. What is NOT there (be honest)
 
-**Open security hole:** see section 12. Fix before anything else.
+**Open security hole:** see section 13. Fix before anything else.
 
 **Not tested**
 - Fleet and Proof on **real phones** (sunlight, night, cracked glass). Target before switching Proof on: 16 of 20 photos accepted.
@@ -255,7 +271,7 @@ Legal pages exist (`/terms`, `/privacy`, `/delete-account`). They are written fr
 - The 12 interviews are not confirmed. Do not cite them.
 - Only test data is in production: 2 owners, 1 partner, 19 jobs, none of them customers.
 
-## 17. Where to read more
+## 18. Where to read more
 
 | Topic | File |
 |---|---|

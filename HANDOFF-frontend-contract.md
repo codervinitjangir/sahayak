@@ -2633,3 +2633,18 @@ UI tasks: [docs/UI-PLAN-NEXT-ADARSH.md](docs/UI-PLAN-NEXT-ADARSH.md). Needs alem
   - Both: `GET /fleets/me/handovers?open_only=true|false&limit` → `{items, proof_enabled}`; item `{id, member_id, rider_name, vehicle_id, vehicle_number, direction, state: open|done|cancelled, started_at, done_at, odometer_km, note, warnings, tries, has_photo, viewer: manager|rider, can_show_code}`. The rider polls this; there is no notification.
 - New codes: `HANDOVER_NOT_FOUND` (404), `HANDOVER_NOT_OPEN`, `HANDOVER_ALREADY_OPEN`, `HANDOVER_NO_VEHICLE` (409), `ODOMETER_WENT_DOWN` (400). Reused: `PROOF_TOO_MANY_TRIES`, `PROOF_PHOTO_TOO_LARGE`, `FLEET_MEMBER_NOT_FOUND`.
 - Route fixtures re-exported (135 routes).
+
+## 34. Rented vehicle (2026-12-10, ADR-068)
+
+Mobile only (owner app); web does not use these. Needs alembic/0028 on the database and `RENTALS_ENABLED=true`; otherwise every route answers 404 `RENTALS_DISABLED` and the app hides the Rented tile.
+
+- **Start:** `POST /rentals {vehicle_id, shop_name (1-80), shop_phone?, return_by?}` (201). The vehicle is one of the user's own, added through `POST /vehicles` as before. `shop_phone` is an Indian mobile in any common format (stored `+91…`); `return_by` needs a time zone, after now, within 60 days.
+- **Read:** `GET /rentals/active` → `{rental: Rental|null}`; `GET /rentals?limit=1..50` → `[{id, state, vehicle_number, shop_name, starts_at, return_by, ended_at}]`; `GET /rentals/{id}` → `Rental`.
+- **Rental:** `{id, state: active|ended, vehicle_id (null after the vehicle is deleted), vehicle_number, shop_name, shop_phone, starts_at, return_by, ended_at, overdue, checks: {pickup: Check|null, return: Check|null}, comparison: {new_problems, fixed, km_driven, level_change}|null, bills: [{job_id, service_name, requested_at, completed_at, price_final, paid, reimbursed_at}], bills_total, not_reimbursed_total, check_items}`.
+- **Check:** `{stage, state: open|done, photos: [{side: front|back|left|right, taken_at, warnings, has_photo}], missing_sides, items: {tyres..seat: ok|problem}|null, level_pct, odometer_km, note, done_at}`.
+- **Change:** `PATCH /rentals/{id}` with any of `shop_name`, `shop_phone`, `return_by` (`null` clears). `POST /rentals/{id}/end` (no body; a missing return check is allowed, the app warns).
+- **Photos:** `POST /rentals/{id}/checks/{pickup|return}/photos/{side}` with raw JPEG bytes (`Content-Type: image/jpeg`, max 5 MB, 20 a minute) → `Rental`. Sending a side again replaces it while the check is open. Warning `WARN_SAME_AS_PICKUP` when a return photo is byte-identical to a pick-up photo. View: `GET …/photos/{side}/url` → `{url, expires_in}`.
+- **Submit:** `POST /rentals/{id}/checks/{stage}/submit {items (all eight keys), level_pct?, odometer_km?, note?}` → `Rental`; the check is then locked.
+- **Paid back:** `PUT /rentals/{id}/bills/{job_id}/reimbursed {reimbursed: bool}` → `Rental` (also after the end).
+- New codes: `RENTALS_DISABLED`, `RENTAL_NOT_FOUND`, `RENTAL_PHOTO_NOT_FOUND`, `RENTAL_BILL_NOT_FOUND` (404); `RENTAL_ALREADY_ACTIVE`, `RENTAL_NOT_ACTIVE`, `RENTAL_CHECK_LOCKED`, `RENTAL_CHECK_INCOMPLETE` (409); `RENTAL_BAD_PHOTO` (422). Reused: `ODOMETER_WENT_DOWN` (400), `PROOF_PHOTO_TOO_LARGE` (413), `DOCUMENT_STORAGE_UNAVAILABLE` (503), `VALIDATION_ERROR` (422), `RATE_LIMITED`.
+- `OwnerFlow` route params gained `vehicleId?` (preselects the vehicle). Route fixtures re-exported (145 routes).

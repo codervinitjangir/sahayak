@@ -167,7 +167,11 @@ export type OwnerStackParamList = {
     jobId?: string;
     /** ADR-050: open with "Book a time" selected. */
     bookLater?: boolean;
+    /** ADR-068: preselect this vehicle (breakdown help for a rented vehicle). */
+    vehicleId?: string;
   };
+  /** ADR-068: no rentalId = the active rental (or the start screen); a rentalId = that one, read-only once ended. */
+  Rented?: { rentalId?: string };
 };
 
 export type PartnerStackParamList = {

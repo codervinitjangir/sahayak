@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     # FLEET_PROOF_ENABLED needs FLEET_ENABLED.
     FLEET_ENABLED: bool = False
     FLEET_PROOF_ENABLED: bool = False
+    # Rented vehicles (ADR-068). Off until alembic/0028 is applied; with
+    # RENTALS_ENABLED=false no rental table is read and every route answers 404.
+    RENTALS_ENABLED: bool = False
 
     @property
     def SUPABASE_JWT_ISSUER(self) -> str:

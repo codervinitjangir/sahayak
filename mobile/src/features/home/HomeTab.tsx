@@ -12,6 +12,7 @@ import BrandLogo, { hasBrandLogo } from "../../components/brand/BrandLogo";
 import VehiclePhoto from "../../components/illustrations/VehiclePhoto";
 import SafetyActions from "../../components/ui/SafetyActions";
 import { RiderHandoverCard } from "../fleet/Handover";
+import RentedHomeCard from "../rental/RentedHomeCard";
 import { SectionHeader, StatusChip, Skeleton, EmptyState, ListRow } from "../../components/ui/kit";
 import { useMyJobs, useMyVehicles, isActiveStatus, formatWhen } from "../shared/ownerData";
 
@@ -60,6 +61,7 @@ export default function HomeTab({
     >
       <SafetyActions />
       <RiderHandoverCard />
+      <RentedHomeCard />
 
       {/* Quick services */}
       <View>

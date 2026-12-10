@@ -34,6 +34,7 @@ import AddVehicleModal from "../../account/AddVehicleModal";
 import { QK } from "../../shared/ownerData";
 import SlotPicker from "../components/SlotPicker";
 import FamilySharePrompt from "../components/FamilySharePrompt";
+import RentalShopPrompt from "../../rental/RentalShopPrompt";
 import JobChatModal from "../contact/JobChatModal";
 import { isActiveStatus, useJobChat, useShareOwnerLocation } from "../contact/useJobContact";
 import ServiceTiles from "../components/ServiceTiles";
@@ -195,7 +196,8 @@ export default function OwnerHelpFlowScreen() {
   // shown in the summary with a Change button, so the owner sees which car the
   // request is for; in an emergency one step fewer matters more than a choice.
   useEffect(() => {
-    if (!vehicleId && vehicles.length > 0) setVehicleId(vehicles[0].id);
+    // ADR-068: "Get breakdown help" on a rented vehicle opens with that vehicle picked.
+    if (!vehicleId && vehicles.length > 0) setVehicleId(vehicles.find((v) => v.id === route.params?.vehicleId)?.id ?? vehicles[0].id);
   }, [vehicles, vehicleId]);
 
   // ── Location ──
@@ -926,6 +928,7 @@ export default function OwnerHelpFlowScreen() {
 
               <View style={{ marginTop: Spacing.base }}>
                 <FamilySharePrompt jobId={job.id} shareToken={job.share_token} status={job.status} />
+                <RentalShopPrompt jobId={job.id} shareToken={job.share_token} status={job.status} vehicleId={job.vehicle_id} />
               </View>
 
               <View style={{ marginTop: Spacing.base, gap: Spacing.md }}>

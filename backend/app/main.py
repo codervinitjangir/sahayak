@@ -26,6 +26,7 @@ from app.api.service_requests import partner_router as service_requests_partner_
 from app.api.payments import router as payments_router
 from app.api.devices import router as devices_router
 from app.api.ratings import router as ratings_router
+from app.api.rentals import router as rentals_router
 from app.api.services import router as services_router
 from app.api.users import router as users_router
 from app.api.vehicles import router as vehicles_router
@@ -119,6 +120,7 @@ app.include_router(jobs_router)
 app.include_router(job_safeguards_router)
 app.include_router(fleets_router)   # ADR-062
 app.include_router(proof_router)    # ADR-063
+app.include_router(rentals_router)  # ADR-068
 app.include_router(job_contact_router)
 app.include_router(job_contact_admin_router)
 

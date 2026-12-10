@@ -14,6 +14,7 @@ from app.models.fleet import (  # noqa: F401
     Fleet, FleetHandover, FleetHandoverCode, FleetJob, FleetMember, FleetProofAttempt, FleetProofCode
 )
 from app.models.care import CareMembership, CarePlan  # noqa: F401
+from app.models.rental import Rental, RentalCheck, RentalCheckPhoto, RentalReimbursement  # noqa: F401
 from app.models.partner import (
     Partner, PartnerService, PartnerEquipment, PartnerDocument
 )

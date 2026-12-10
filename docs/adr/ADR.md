@@ -2106,3 +2106,37 @@ The mobile owner screen and the web tracking page show "About 7 min · 2.3 km".
 **Residual risk.** Same as ADR-063: QR reading off phone screens in real light is not measured yet. The rider needs data. No notification tells the rider a hand-over has started; the app must poll `GET /fleets/me/handovers?open_only=true`.
 
 **Tests.** Unit: the verdicts, prefix, open-check, switches. Live: sections 4 to 7 of `check_vehicle_history.py` (74/74 on a local Postgres with alembic/0025 and 0027 each run twice). Mutations: removing the rider check and the manager scope were caught; removing the single-use UPDATE was not, because the row lock and the done state already stop a second photo (it stays as defence in depth).
+
+# ADR-068: A rented vehicle is a rental record beside the renter's own vehicle row; the renter's own check is evidence, not proof
+
+**Date.** 2026-12-10. **Status.** Accepted; off unless `RENTALS_ENABLED`; alembic/0028.
+
+**Context.** The mobile app is for individual owners (B2C). Many of them ride a rented bike or scooter, usually from a shop that does not use Sahayak. When it breaks down, the renter asks for help like anyone else, but three things go wrong: the shop hears nothing, the renter pays the mechanic and has to claim it back from memory, and at return the shop and the renter argue about whether a scratch or a flat tyre was already there. The fleet hand-over (ADR-067) solves the last one only when the shop is on Sahayak and runs the check itself.
+
+**Decision.**
+- **A rental is its own row (`rentals`), pointing at a vehicle the renter added through the normal vehicles API.** The vehicles table, its API and job creation are unchanged, so breakdown help on a rented bike is the same request as on any other bike. The vehicle number is copied in (like `jobs.vehicle_number`), so deleting the vehicle after the rental keeps the record.
+- **One active rental per person** (partial unique index): 409 `RENTAL_ALREADY_ACTIVE`. A person rides one rented vehicle at a time; a second active one is far more likely a forgotten "End rental".
+- **The shop is not an account.** Name (required) and phone (optional, Indian mobile) are stored only for the renter's own Call and WhatsApp buttons. Nobody else can read them.
+- **Pick-up and return checks.** Each has four photos (front, back, left, right), a fixed checklist of eight items (tyres, brakes, lights, horn, mirrors, indicators, body, seat), each `ok` or `problem`, plus optional fuel/battery %, odometer and a note. Photos go to the server as raw bytes, not to a signed upload URL, because the server must re-encode them (no EXIF, so no hidden GPS), hash them and stamp the time it received them. That server time is the evidence. A side can be retaken until the check is submitted; submitting needs all four sides; after that the check never changes (409 `RENTAL_CHECK_LOCKED`). Checks only while the rental is active (409 `RENTAL_NOT_ACTIVE`). A return odometer below the pick-up one is 400 `ODOMETER_WENT_DOWN` (reused from ADR-066). A return photo identical to a pick-up photo is kept with a warning.
+- **The comparison is computed on read, never stored** (CLAUDE.md principle 1): an item `ok` at pick-up and `problem` at return is a *new problem*; kilometres driven is return minus pick-up odometer.
+- **Bills are derived, reimbursement is stored.** A rental's bills are the renter's completed jobs on that vehicle number from the start to the end (no upper bound while the rental is active). Only "the shop paid me back" is stored (`rental_reimbursements`), and only the renter marks it, because the renter is the one who received the money: the same rule as ADR-022 (a payment is marked by the side that received it). It can still be marked after the rental ends, since shops pay back later.
+- **Telling the shop is the renter's own message.** The app opens WhatsApp or the share sheet with the existing live tracking link (ADR-013). No server SMS.
+- **Lock order** for every change: `rentals` row, then `rental_checks` row. Ending a rental and submitting a check at the same time cannot both half-succeed.
+- **Retention.** Check photos are deleted 90 days after the rental ends, like hand-over and job photos (ADR-055, ADR-067); the record and each photo's SHA-256 stay.
+- **Switch.** `RENTALS_ENABLED` (default off): 404 `RENTALS_DISABLED`. The app hides the Rented tile when the server answers 404, so a new app works against an old server.
+- **A shop on Sahayak** uses the fleet path instead (join code, ADR-062; hand-over, ADR-067). The Rented screen links to it rather than duplicating it.
+
+**What it proves.** The photos came through this login, unchanged, at the server time shown, and the check was locked after that. **Not:** that the shop saw or agreed to them, that the photos show the right vehicle (no plate is read), or that a camera was used: the app opens only the camera, but a modified client could send any image. It is the renter's own record, better than memory in an argument, weaker than the two-phone hand-over.
+
+**Rejected.**
+- A `vehicles.is_rented` column: it changes every vehicle read (the model selects every column, so it would need the migration before the deploy everywhere), and a rental has a start and an end while a vehicle does not.
+- Signed direct uploads (ADR-042 style): the server would never see the bytes, so it could not strip GPS or vouch for the time.
+- An SMS to the shop from the server: needs a paid gateway and, in India, sender registration on the operators' DLT platform; and the renter's own WhatsApp is what a shop actually answers.
+- Payments or deposits in the app: the same reason as every other payment decision (no gateway yet).
+- Push reminders before the return time: needs a scheduler entry per rental; the countdown on screen is enough for now.
+
+**Residual risk.** Not tested on a real phone yet. The checklist items are fixed in code; a car renter sees "seat" and "mirrors" too. Account deletion during an active rental removes the rental (cascade) and its photos are then orphaned in storage until the hourly sweep cannot find them; acceptable for a first version, noted for the deletion task.
+
+**Clock.** `starts_at` comes from the database default and `ended_at` from `clock_timestamp()`, never from the app server, because bills compare them with `jobs.requested_at` (also database time); the two clocks were measured about 0.6 s apart, which was enough to drop a job booked just after the start. A duplicate-start race is recognised by the constraint name `uq_rentals_active`; any other integrity error is a 422, not "already active".
+
+**Tests.** Unit: `test_rentals.py` (54: phone, return time, checklist, comparison, odometer, overdue, the error mapping). Live: `check_rentals.py` (71/71, four runs in a row, local Postgres with alembic/0028 run twice): switch, start, both checks, bills, change, comparison, races (two ends, three starts, submit against retake, no orphan file), after end, vehicle deleted, retention, RLS and privileges, cascade. It found three bugs the unit suite could not: a `jobs.created_at` column that does not exist, an ORM read after rollback, and the clock difference above. Mobile: `rentals.test.ts` (12) and `components/rented.test.tsx` (17).

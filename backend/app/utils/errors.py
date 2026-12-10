@@ -144,6 +144,16 @@ class ErrorCode:
     HANDOVER_NOT_OPEN = "HANDOVER_NOT_OPEN"                        # 409, already done or cancelled
     HANDOVER_ALREADY_OPEN = "HANDOVER_ALREADY_OPEN"                # 409, one open hand-over per person
     HANDOVER_NO_VEHICLE = "HANDOVER_NO_VEHICLE"                    # 409, the person has no fleet vehicle set
+    # ADR-068 rented vehicles
+    RENTALS_DISABLED = "RENTALS_DISABLED"                          # 404, the feature is switched off
+    RENTAL_NOT_FOUND = "RENTAL_NOT_FOUND"                          # 404, missing or someone else's
+    RENTAL_ALREADY_ACTIVE = "RENTAL_ALREADY_ACTIVE"                # 409, one active rental per person
+    RENTAL_NOT_ACTIVE = "RENTAL_NOT_ACTIVE"                        # 409, the rental has ended
+    RENTAL_CHECK_LOCKED = "RENTAL_CHECK_LOCKED"                    # 409, a submitted check never changes
+    RENTAL_CHECK_INCOMPLETE = "RENTAL_CHECK_INCOMPLETE"            # 409, a side photo is missing
+    RENTAL_PHOTO_NOT_FOUND = "RENTAL_PHOTO_NOT_FOUND"              # 404
+    RENTAL_BILL_NOT_FOUND = "RENTAL_BILL_NOT_FOUND"                # 404, not a completed job of this rental
+    RENTAL_BAD_PHOTO = "RENTAL_BAD_PHOTO"                          # 422, not a readable photo
 
     # Ratings
     #

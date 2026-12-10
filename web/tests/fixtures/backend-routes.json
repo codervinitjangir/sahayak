@@ -56,6 +56,10 @@
     "GET /api/v1/partners/me/stats",
     "GET /api/v1/payments/job/{job_id}",
     "GET /api/v1/payments/{payment_id}/receipt",
+    "GET /api/v1/rentals",
+    "GET /api/v1/rentals/active",
+    "GET /api/v1/rentals/{rental_id}",
+    "GET /api/v1/rentals/{rental_id}/checks/{stage}/photos/{side}/url",
     "GET /api/v1/services",
     "GET /api/v1/users/me",
     "GET /api/v1/users/me/care",
@@ -75,6 +79,7 @@
     "PATCH /api/v1/jobs/{job_id}/schedule",
     "PATCH /api/v1/partners/me",
     "PATCH /api/v1/partners/{partner_id}/availability",
+    "PATCH /api/v1/rentals/{rental_id}",
     "PATCH /api/v1/users/me",
     "PATCH /api/v1/vehicles/{vehicle_id}",
     "POST /api/v1/admin/invites",
@@ -130,11 +135,16 @@
     "POST /api/v1/partners/{partner_id}/services",
     "POST /api/v1/payments",
     "POST /api/v1/payments/{payment_id}/confirm",
+    "POST /api/v1/rentals",
+    "POST /api/v1/rentals/{rental_id}/checks/{stage}/photos/{side}",
+    "POST /api/v1/rentals/{rental_id}/checks/{stage}/submit",
+    "POST /api/v1/rentals/{rental_id}/end",
     "POST /api/v1/users",
     "POST /api/v1/users/{user_id}/link-auth",
     "POST /api/v1/vehicles",
     "PUT /api/v1/fleets/me/members/{member_id}/role",
     "PUT /api/v1/fleets/me/vehicle",
-    "PUT /api/v1/jobs/{job_id}/owner-location"
+    "PUT /api/v1/jobs/{job_id}/owner-location",
+    "PUT /api/v1/rentals/{rental_id}/bills/{job_id}/reimbursed"
   ]
 }
