@@ -54,7 +54,7 @@ class RentalCheckPhoto(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     check_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("rental_checks.id", ondelete="CASCADE"), nullable=False)
-    side: Mapped[str] = mapped_column(String(5), nullable=False)
+    side: Mapped[str] = mapped_column(String(8), nullable=False)
     photo_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     photo_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -178,7 +178,7 @@ scheduled → requested → matching → assigned → partner_en_route → in_pr
 | Step | What happens |
 |---|---|
 | 1 | Home → **Rented a vehicle?** → pick the vehicle, type the shop's name and number, the return time |
-| 2 | Pick-up check: four photos with the camera, eight items OK or Problem, fuel, odometer; then it locks |
+| 2 | Pick-up check: four photos with the camera (plus an odometer photo when a reading is typed), eight items OK or Problem, fuel, odometer; then it locks. Photos open inside the app |
 | 3 | Breakdown → **Get breakdown help** opens the normal request with this vehicle picked |
 | 4 | **Tell the rental shop**: WhatsApp with the live tracking link, from the renter's own phone |
 | 5 | Bills on that vehicle during the rental are listed; the renter marks each one "paid back" |

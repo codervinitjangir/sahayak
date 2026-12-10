@@ -3,11 +3,11 @@
 // checklist), get breakdown help and tell the shop, keep the bills, check it again at return.
 // A shop that uses Sahayak has the fleet path instead (join code, two-phone hand-over).
 // Camera only, never the gallery: the server stamps the time a photo arrived.
-import React, { useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet, TextInput, Linking, RefreshControl, Share } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { View, Text, ScrollView, Pressable, StyleSheet, TextInput, Linking, RefreshControl, Share, Modal, Image, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Colors, Radius, Spacing, Typography } from "../../constants/theme";
@@ -25,7 +25,7 @@ import { jobsApi } from "../../services/api/jobs";
 import { useMyJobs, useMyVehicles, isActiveStatus, formatWhen } from "../shared/ownerData";
 import { RENTAL_KEYS, useActiveRental } from "./useRental";
 import {
-  rentalsApi, rentalErrorText, isRentalsOff, SIDES, SIDE_LABEL, STAGE_LABEL, itemLabel, RETURN_CHOICES,
+  rentalsApi, rentalErrorText, isRentalsOff, PHOTO_SLOTS, SIDE_LABEL, STAGE_LABEL, itemLabel, RETURN_CHOICES,
   returnByFromHours, returnText, formatShopPhone, cleanPhoneInput, shopMessage, whatsAppLink, telLink, money, nextStep,
   type Rental, type RentalStage, type RentalSide, type ItemState, type RentalCheck,
 } from "../../services/api/rentals";
@@ -43,6 +43,13 @@ export default function RentedScreen() {
   const one = useQuery({ queryKey: ["rentals", rentalId], queryFn: () => rentalsApi.get(rentalId!), enabled: !!rentalId, retry: false });
   const q = rentalId ? one : active;
   const rental = rentalId ? one.data : active.data;
+  // Coming back from the help flow must show the new bill at once, not at the next 60 s poll.
+  const refetch = q.refetch;
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    void refetch();
+  }, [refetch]));
 
   return (
     <View style={styles.root}>
@@ -107,11 +114,13 @@ function StartView() {
         <>
           <Text style={styles.lead}>Rented a scooter, bike or car? Keep a record so a breakdown or a scratch is not argued about later.</Text>
           <Choice icon="storefront-outline" title="The shop is not on Sahayak"
-            body="Note the shop, take four photos at pick-up, keep your bills, check it again at return."
+            body="Note the shop, take photos at pick-up, keep your bills, check it again at return."
             onPress={() => setMode("form")} />
-          <Choice icon="qr-code-outline" title="The shop gave me a Sahayak code"
-            body="Join the shop's fleet with its code. The shop then sees breakdowns and hand-overs itself."
-            onPress={() => setFleetOpen(true)} />
+          {fleet.data?.enabled ? (
+            <Choice icon="qr-code-outline" title="The shop gave me a Sahayak code"
+              body="Join the shop's fleet with its code. The shop then sees breakdowns and hand-overs itself."
+              onPress={() => setFleetOpen(true)} />
+          ) : null}
           {past.length ? (
             <View style={{ gap: Spacing.sm }}>
               <Text style={styles.h3} accessibilityRole="header">Past rentals</Text>
@@ -225,7 +234,7 @@ function RentalView({ rental: r, refreshing, onRefresh }: { rental: Rental; refr
         if (j.share_token) url = trackingUrl(j.id, j.share_token);
       } catch { /* the message still goes, without the link */ }
     }
-    const text = shopMessage(r, url);
+    const text = shopMessage(r, url, !!liveJob);
     if (r.shop_phone) {
       try { await Linking.openURL(whatsAppLink(r.shop_phone, text)); return; } catch { /* no WhatsApp: share sheet */ }
     }
@@ -319,9 +328,15 @@ function CheckCard({ rental: r, stage, onChange, highlight }: { rental: Rental; 
     try { onChange(await rentalsApi.sendPhoto(r.id, stage, side, picked.assets[0].uri)); } catch (e) { setError(rentalErrorText(e)); } finally { setBusy(null); }
   };
 
+  const [viewing, setViewing] = useState<{ side: RentalSide; url: string | null } | null>(null);
+  // Shown inside the app: the signed storage link is never put in front of the user.
   const view = async (side: RentalSide) => {
-    try { await Linking.openURL(await rentalsApi.photoUrl(r.id, stage, side)); } catch (e) { setError(rentalErrorText(e)); }
+    setError(null);
+    setViewing({ side, url: null });
+    try { setViewing({ side, url: await rentalsApi.photoUrl(r.id, stage, side) }); } catch (e) { setViewing(null); setError(rentalErrorText(e)); }
   };
+  const typedKm = odo.trim();
+  const missing = (check?.missing_sides.length ?? 4) + (typedKm && !photos.has("odometer") ? 1 : 0);
 
   const submit = async () => {
     setError(null);
@@ -346,15 +361,15 @@ function CheckCard({ rental: r, stage, onChange, highlight }: { rental: Rental; 
       </View>
       {!done && !locked ? (
         <Text style={styles.muted}>
-          {stage === "pickup" ? "Before you ride off, with the shop person there: one photo of each side, then tick anything already wrong."
-            : "When you give it back: the same four photos, so the two can be compared."}
+          {stage === "pickup" ? "Before you ride off, with the shop person there: one photo of each side and one of the odometer, then tick anything already wrong."
+            : "When you give it back: the same photos, so the two can be compared."}
         </Text>
       ) : null}
       {!check && locked ? <Text style={styles.muted}>Not done.</Text> : null}
 
       {check || !locked ? (
         <View style={styles.grid}>
-          {SIDES.map((side) => {
+          {PHOTO_SLOTS.map((side) => {
             const p = photos.get(side);
             const canTake = !locked;
             const canView = !!p?.has_photo;
@@ -367,7 +382,7 @@ function CheckCard({ rental: r, stage, onChange, highlight }: { rental: Rental; 
                 <Ionicons name={busy === side ? "hourglass-outline" : p ? "checkmark-circle" : "camera-outline"} size={26}
                   color={p ? Colors.success : Colors.brand700} />
                 <Text style={styles.tileText}>{SIDE_LABEL[side]}</Text>
-                <Text style={styles.tileSub}>{busy === side ? "Sending…" : p ? (canTake ? "Retake" : canView ? "View" : "Deleted") : canTake ? "Take photo" : "None"}</Text>
+                <Text style={styles.tileSub}>{busy === side ? "Sending…" : p ? (canTake ? "Retake" : canView ? "View" : "Deleted") : canTake ? (side === "odometer" ? "Needed with a reading" : "Take photo") : "None"}</Text>
               </Pressable>
             );
           })}
@@ -377,7 +392,7 @@ function CheckCard({ rental: r, stage, onChange, highlight }: { rental: Rental; 
 
       {done ? <DoneSummary check={check!} /> : !locked ? (
         <>
-          <Text style={styles.label}>Anything already wrong?</Text>
+          <Text style={styles.label}>{stage === "pickup" ? "Anything already wrong?" : "Anything wrong now?"}</Text>
           {r.check_items.map((k) => (
             <View key={k} style={styles.itemRow}>
               <Text style={[styles.body, { flex: 1 }]}>{itemLabel(k)}</Text>
@@ -389,17 +404,30 @@ function CheckCard({ rental: r, stage, onChange, highlight }: { rental: Rental; 
           <View style={styles.chips}>
             {LEVELS.map((l) => <Chip key={l.pct} label={l.label} selected={level === l.pct} onPress={() => setLevel(level === l.pct ? null : l.pct)} />)}
           </View>
-          <Text style={styles.label}>Odometer, km (optional)</Text>
+          <Text style={styles.label}>Odometer, km (optional, with the odometer photo)</Text>
           <TextInput value={odo} onChangeText={setOdo} keyboardType="number-pad" maxLength={7} placeholder="12000" style={styles.input}
             accessibilityLabel="Odometer in kilometres" placeholderTextColor={Colors.textMuted} />
           <Text style={styles.label}>Note (optional)</Text>
           <TextInput value={note} onChangeText={setNote} maxLength={300} placeholder="e.g. scratch on the left mirror" style={styles.input}
             accessibilityLabel="Note" placeholderTextColor={Colors.textMuted} />
-          <Button label={check?.missing_sides.length === 0 ? `Save ${STAGE_LABEL[stage].toLowerCase()}` : `Take ${check ? check.missing_sides.length : 4} more photo${check?.missing_sides.length === 1 ? "" : "s"} first`}
-            onPress={confirmSubmit} loading={busy === "submit"} disabled={busy !== null || check?.missing_sides.length !== 0} fullWidth />
+          <Button label={missing === 0 ? `Save ${STAGE_LABEL[stage].toLowerCase()}` : `Take ${missing} more photo${missing === 1 ? "" : "s"} first`}
+            onPress={confirmSubmit} loading={busy === "submit"} disabled={busy !== null || missing !== 0} fullWidth />
         </>
       ) : null}
       {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
+      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
+        <View style={styles.viewer}>
+          {viewing?.url ? (
+            <Image source={{ uri: viewing.url }} style={styles.viewerImg} resizeMode="contain"
+              accessibilityLabel={`${STAGE_LABEL[stage]}: ${SIDE_LABEL[viewing.side]} photo`}
+              onError={() => { setViewing(null); setError("Could not load the photo. Try again."); }} />
+          ) : <ActivityIndicator color="#fff" size="large" />}
+          <Text style={styles.viewerCaption}>{viewing ? `${STAGE_LABEL[stage]} · ${SIDE_LABEL[viewing.side]}` : ""}</Text>
+          <Pressable onPress={() => setViewing(null)} accessibilityRole="button" accessibilityLabel="Close photo" style={styles.viewerClose} hitSlop={8}>
+            <Ionicons name="close" size={28} color="#fff" />
+          </Pressable>
+        </View>
+      </Modal>
     </Card>
   );
 }
@@ -463,6 +491,10 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.surface },
   pad: { padding: Spacing.screenHorizontal },
   content: { padding: Spacing.screenHorizontal, gap: Spacing.base, paddingBottom: Spacing["3xl"] },
+  viewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.94)", alignItems: "center", justifyContent: "center", padding: Spacing.base },
+  viewerImg: { width: "100%", height: "80%" },
+  viewerCaption: { color: "#fff", fontSize: Typography.fontSize.base, fontFamily: Typography.fontFamily.medium, marginTop: Spacing.md },
+  viewerClose: { position: "absolute", top: 48, right: 16, width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.15)" },
   lead: { fontSize: Typography.fontSize.md, fontFamily: Typography.fontFamily.medium, color: Colors.textSecondary },
   h3: { fontSize: Typography.fontSize.lg, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary, flexShrink: 1 },
   h4: { fontSize: Typography.fontSize.md, fontFamily: Typography.fontFamily.bold, color: Colors.textPrimary },

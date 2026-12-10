@@ -38,7 +38,13 @@ const ZOOM = 15;
 // Keeps the pin in the upper third of the screen, clear of the bottom sheet.
 const SHEET_PADDING = { top: 40, right: 40, bottom: 260, left: 40 };
 
+// Below about 400 m apart, centre on both at street zoom instead of fitting them.
+const MIN_FIT_SPAN = 0.004;
+const CLOSE_ZOOM = 16;
+
 const toLngLat = (p: LatLng): LngLat => [p.longitude, p.latitude];
+export const spanDegrees = (a: LatLng, b: LatLng): number =>
+  Math.max(Math.abs(a.latitude - b.latitude), Math.abs(a.longitude - b.longitude));
 
 export default function RealMap({
   userLocation,
@@ -56,7 +62,14 @@ export default function RealMap({
   useEffect(() => {
     const cam = cameraRef.current;
     if (!cam) return;
-    if (partnerLocation) {
+    // fitBounds has no zoom cap: two points a few metres apart (partner arrived) zoom
+    // the map past its tiles, which shows a blank map or giant 3D buildings.
+    if (partnerLocation && spanDegrees(userLocation, partnerLocation) < MIN_FIT_SPAN) {
+      cam.easeTo({
+        center: [(userLocation.longitude + partnerLocation.longitude) / 2, (userLocation.latitude + partnerLocation.latitude) / 2],
+        zoom: CLOSE_ZOOM, padding: SHEET_PADDING, duration: 400,
+      });
+    } else if (partnerLocation) {
       const lngs = [userLocation.longitude, partnerLocation.longitude];
       const lats = [userLocation.latitude, partnerLocation.latitude];
       cam.fitBounds(

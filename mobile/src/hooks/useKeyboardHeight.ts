@@ -51,3 +51,33 @@ export function useKeyboardHeight(): number {
 
   return height;
 }
+
+/**
+ * Close the keyboard and wait until it is really gone (at most `timeoutMs`).
+ *
+ * Call it before a change that removes the focused field (a step change, a screen
+ * replace). Removing a focused field with the keyboard open can lose the hide event
+ * on some Android phones: the screen then stays keyboard-short, with black or a stale
+ * map below, until the app is restarted. Seen on the partner start code and reported
+ * on 2026-12-11. Blurring first and waiting for `keyboardDidHide` lets the window
+ * grow back while the field still exists.
+ */
+export function closeKeyboard(timeoutMs = 500): Promise<void> {
+  const focused = TextInput.State.currentlyFocusedInput();
+  if (!focused && !Keyboard.isVisible()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sub = Keyboard.addListener("keyboardDidHide", () => finish());
+    function finish() {
+      if (done) return;
+      done = true;
+      sub.remove();
+      if (timer) clearTimeout(timer);
+      resolve();
+    }
+    timer = setTimeout(finish, timeoutMs);
+    if (focused) TextInput.State.blurTextInput(focused);
+    Keyboard.dismiss();
+  });
+}

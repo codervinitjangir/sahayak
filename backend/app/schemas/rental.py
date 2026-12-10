@@ -8,11 +8,14 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Stage = Literal["pickup", "return"]
-Side = Literal["front", "back", "left", "right"]
+Side = Literal["front", "back", "left", "right", "odometer"]
+BodySide = Literal["front", "back", "left", "right"]
 ItemState = Literal["ok", "problem"]
 RentalState = Literal["active", "ended"]
 
-SIDES: tuple[str, ...] = ("front", "back", "left", "right")
+SIDES: tuple[str, ...] = ("front", "back", "left", "right")    # always required
+# The odometer photo is required only when a reading is typed (submit_check).
+PHOTO_SLOTS: tuple[str, ...] = SIDES + ("odometer",)
 # Fixed in code so a pick-up and a return always compare item by item.
 CHECK_ITEMS: tuple[str, ...] = ("tyres", "brakes", "lights", "horn", "mirrors", "indicators", "body", "seat")
 
@@ -116,7 +119,7 @@ class RentalCheckOut(BaseModel):
     stage: Stage
     state: Literal["open", "done"]
     photos: list[CheckPhoto]
-    missing_sides: list[Side]
+    missing_sides: list[BodySide]
     items: Optional[dict[str, ItemState]] = None
     level_pct: Optional[int] = None
     odometer_km: Optional[int] = None

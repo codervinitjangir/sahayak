@@ -23,7 +23,7 @@ export default function RentalShopPrompt({ jobId, shareToken, status, vehicleId 
   const rental = q.data;
   if (!shouldPromptRentalShop(rental, status, jobId, vehicleId)) return null;
   const close = () => { answered.add(jobId!); rerender((n) => n + 1); };
-  const text = shopMessage(rental!, shareToken ? trackingUrl(jobId!, shareToken) : null);
+  const text = shopMessage(rental!, shareToken ? trackingUrl(jobId!, shareToken) : null, true);
   const send = async () => {
     try {
       if (rental!.shop_phone) {

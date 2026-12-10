@@ -381,6 +381,31 @@ async def test_submit_needs_all_four_sides(on, detail, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_a_typed_odometer_reading_needs_the_odometer_photo(on, detail, monkeypatch):
+    c = check()
+    _patch_checks(monkeypatch, rental(), {"pickup": c}, [photo_row(c.id, s) for s in svc.SIDES])
+    with pytest.raises(AppError) as exc:
+        await svc.submit_check(FakeDB(), uuid.uuid4(), ME, "pickup", CheckSubmit(items=ALL_OK, odometer_km=1200))
+    assert exc.value.code == ErrorCode.RENTAL_CHECK_INCOMPLETE and "odometer" in str(exc.value.detail)
+    assert c.state == "open"
+
+
+@pytest.mark.asyncio
+async def test_no_reading_means_no_odometer_photo_needed(on, detail, monkeypatch):
+    c = check()
+    _patch_checks(monkeypatch, rental(), {"pickup": c}, [photo_row(c.id, s) for s in svc.SIDES])
+    await svc.submit_check(FakeDB(), uuid.uuid4(), ME, "pickup", CheckSubmit(items=ALL_OK, level_pct=50))
+    assert c.state == "done" and c.odometer_km is None
+
+
+def test_check_out_shows_the_odometer_photo_but_never_lists_it_missing():
+    c = check()
+    out = svc.check_out(c, [photo_row(c.id, "odometer"), photo_row(c.id, "front")])
+    assert [p.side for p in out.photos] == ["front", "odometer"]
+    assert out.missing_sides == ["back", "left", "right"]
+
+
+@pytest.mark.asyncio
 async def test_submit_with_no_photos_at_all_is_incomplete(on, detail, monkeypatch):
     _patch_checks(monkeypatch, rental(), {}, [])
     with pytest.raises(AppError) as exc:
@@ -391,7 +416,7 @@ async def test_submit_with_no_photos_at_all_is_incomplete(on, detail, monkeypatc
 @pytest.mark.asyncio
 async def test_submit_locks_the_check(on, detail, monkeypatch):
     c = check()
-    _patch_checks(monkeypatch, rental(), {"pickup": c}, [photo_row(c.id, s) for s in svc.SIDES])
+    _patch_checks(monkeypatch, rental(), {"pickup": c}, [photo_row(c.id, s) for s in svc.PHOTO_SLOTS])
     db = FakeDB()
     await svc.submit_check(db, uuid.uuid4(), ME, "pickup",
                            CheckSubmit(items={**ALL_OK, "horn": "problem"}, odometer_km=1200, level_pct=60))
@@ -420,7 +445,7 @@ async def test_no_pickup_check_after_the_return_check(on, detail, monkeypatch):
 @pytest.mark.asyncio
 async def test_return_odometer_below_pickup_is_refused(on, detail, monkeypatch):
     p, ret = check("pickup", "done", items=ALL_OK, odo=1000), check("return")
-    _patch_checks(monkeypatch, rental(), {"pickup": p, "return": ret}, [photo_row(ret.id, s) for s in svc.SIDES])
+    _patch_checks(monkeypatch, rental(), {"pickup": p, "return": ret}, [photo_row(ret.id, s) for s in svc.PHOTO_SLOTS])
     with pytest.raises(AppError) as exc:
         await svc.submit_check(FakeDB(), uuid.uuid4(), ME, "return", CheckSubmit(items=ALL_OK, odometer_km=990))
     assert exc.value.code == ErrorCode.ODOMETER_WENT_DOWN and ret.state == "open"

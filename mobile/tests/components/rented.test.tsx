@@ -14,9 +14,10 @@ vi.mock("../../src/services/api/rentals", async (orig) => {
   const real: any = await orig();
   return { ...real, rentalsApi: api };
 });
+const fleetMe = vi.hoisted(() => vi.fn(async () => ({ enabled: false, fleet: null, role: null })));
 vi.mock("../../src/services/api/fleet", async (orig) => {
   const real: any = await orig();
-  return { ...real, fleetApi: { me: vi.fn(async () => ({ enabled: false, fleet: null, role: null })) } };
+  return { ...real, fleetApi: { me: fleetMe } };
 });
 const jobsApi = vi.hoisted(() => ({ getJob: vi.fn() }));
 vi.mock("../../src/services/api/jobs", () => ({ jobsApi }));
@@ -43,7 +44,8 @@ const picker = vi.hoisted(() => ({
 vi.mock("expo-image-picker", () => picker);
 const nav = vi.hoisted(() => ({ navigate: vi.fn(), goBack: vi.fn(), push: vi.fn() }));
 const route = vi.hoisted(() => ({ params: undefined as any }));
-vi.mock("@react-navigation/native", () => ({ useNavigation: () => nav, useRoute: () => route }));
+const focus = vi.hoisted(() => ({ cb: null as null | (() => void) }));
+vi.mock("@react-navigation/native", () => ({ useNavigation: () => nav, useRoute: () => route, useFocusEffect: (cb: () => void) => { focus.cb = cb; } }));
 
 import RentedScreen from "../../src/features/rental/RentedScreen";
 import RentedHomeCard from "../../src/features/rental/RentedHomeCard";
@@ -103,7 +105,15 @@ describe("Start", () => {
     wrap(<RentedScreen />);
     expect(await screen.findByText("Not available yet")).toBeTruthy();
   });
-  it("two choices; the Sahayak-code one opens the fleet join", async () => {
+  it("fleets off: no Sahayak-code choice, since it could only say 'not switched on'", async () => {
+    api.active.mockResolvedValue(null);
+    wrap(<RentedScreen />);
+    expect(await screen.findByLabelText(/The shop is not on Sahayak/)).toBeTruthy();
+    await waitFor(() => expect(fleetMe).toHaveBeenCalled());
+    expect(screen.queryByLabelText(/The shop gave me a Sahayak code/)).toBeNull();
+  });
+  it("fleets on: two choices; the Sahayak-code one opens the fleet join", async () => {
+    fleetMe.mockResolvedValueOnce({ enabled: true, fleet: null, role: null } as any);
     api.active.mockResolvedValue(null);
     wrap(<RentedScreen />);
     fireEvent.click(await screen.findByLabelText(/The shop gave me a Sahayak code/));
@@ -152,7 +162,7 @@ describe("An active rental", () => {
     expect(await screen.findByText("Take 2 more photos first")).toBeTruthy();
   });
   it("saves the check only after the user confirms, with the problems ticked", async () => {
-    api.active.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "open", ["front", "back", "left", "right"]), return: null } }));
+    api.active.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "open", ["front", "back", "left", "right", "odometer"]), return: null } }));
     api.submit.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "done", ["front", "back", "left", "right"]), return: null } }));
     wrap(<RentedScreen />);
     await screen.findByText("Save pick-up check");
@@ -169,6 +179,37 @@ describe("An active rental", () => {
     expect(body.items.seat).toBe("problem");
     expect(body.items.tyres).toBe("ok");
     expect(body.odometer_km).toBe(12000);
+  });
+  it("a typed odometer reading asks for the odometer photo first", async () => {
+    api.active.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "open", ["front", "back", "left", "right"]), return: null } }));
+    wrap(<RentedScreen />);
+    expect(await screen.findByText("Save pick-up check")).toBeTruthy();
+    expect(screen.getByLabelText("Odometer: take photo")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Odometer in kilometres"), { target: { value: "12000" } });
+    expect(screen.getByText("Take 1 more photo first")).toBeTruthy();
+  });
+  it("View opens the photo inside the app, never the storage link in a browser", async () => {
+    api.active.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "done", ["front", "back", "left", "right"]), return: null } }));
+    api.photoUrl.mockResolvedValue("https://storage.test/signed/front.jpg");
+    const { Linking } = await import("react-native");
+    const open = vi.spyOn(Linking, "openURL").mockResolvedValue(true as any);
+    wrap(<RentedScreen />);
+    fireEvent.click(await screen.findByLabelText("Front: tap to view"));
+    await waitFor(() => expect(api.photoUrl).toHaveBeenCalledWith("r1", "pickup", "front"));
+    expect(await screen.findByLabelText("Pick-up check: Front photo")).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Close photo"));
+    await waitFor(() => expect(screen.queryByLabelText("Pick-up check: Front photo")).toBeNull());
+  });
+  it("coming back to the screen reloads it, so a new bill shows at once", async () => {
+    api.active.mockResolvedValue(rental());
+    wrap(<RentedScreen />);
+    await screen.findByText("Get breakdown help");
+    const before = api.active.mock.calls.length;
+    focus.cb?.();   // the first focus is the mount, which already loaded
+    expect(api.active.mock.calls.length).toBe(before);
+    focus.cb?.();
+    await waitFor(() => expect(api.active.mock.calls.length).toBe(before + 1));
   });
   it("a saved check shows its photos as View, not Retake", async () => {
     api.active.mockResolvedValue(rental({ checks: { pickup: chk("pickup", "done", ["front", "back", "left", "right"]), return: null } }));

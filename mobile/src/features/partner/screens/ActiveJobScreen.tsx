@@ -7,8 +7,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import PartnerJobSafeguards from "../components/PartnerJobSafeguards";
 import PartnerProofCard from "../components/PartnerProofCard";
-import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
-import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar, Animated, Linking, Pressable, TextInput, ActivityIndicator, Keyboard, ScrollView } from "react-native";
+import { closeKeyboard, useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
+import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar, Animated, Linking, Pressable, TextInput, ActivityIndicator, ScrollView } from "react-native";
 import { showDialog } from "../../../components/ui/AppDialog";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -251,9 +251,11 @@ export default function ActiveJobScreen() {
     }
     setVerifying(true);
     setActionError(null);
+    // The code field unmounts on success: close the keyboard first and wait for it,
+    // or some Android phones keep the screen keyboard-short until a restart.
+    await closeKeyboard();
     try {
       const updated = await jobsApi.startJob(job.id, code);
-      Keyboard.dismiss();
       setJob((prev) => (prev ? { ...prev, status: updated.status } : prev));
       setStep("in_progress");
     } catch (err: any) {
@@ -293,6 +295,7 @@ export default function ActiveJobScreen() {
     }
     setCompleting(true);
     setActionError(null);
+    await closeKeyboard();   // the amount field leaves with the screen
     try {
       await jobsApi.updateJobStatus(job.id, "completed", Math.round(amount));
       nav.replace("PartnerJobDone", { jobId: job.id });

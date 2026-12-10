@@ -57,8 +57,9 @@ describe("return time", () => {
 describe("message to the shop", () => {
   it("names the shop and the vehicle, and adds the live link only when there is one", () => {
     const r = rental();
-    expect(shopMessage(r)).toMatch(/^Hello Ravi Rentals, .*KA01AB1234.*broke down/);
-    expect(shopMessage(r)).not.toMatch(/http/);
+    expect(shopMessage(r)).toMatch(/^Hello Ravi Rentals, .*KA01AB1234/);
+    expect(shopMessage(r)).not.toMatch(/broke down|http/);   // no breakdown claimed on a fine day
+    expect(shopMessage(r, null, true)).toMatch(/broke down and I have booked help on Sahayak\.$/);
     expect(shopMessage(r, "https://sahayak.test/track/j1?t=abc")).toMatch(/follow the help live here: https:\/\/sahayak\.test\/track\/j1\?t=abc$/);
   });
 });

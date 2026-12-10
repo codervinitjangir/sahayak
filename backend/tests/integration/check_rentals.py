@@ -257,6 +257,14 @@ async def main():
         bad_items.pop("horn")
         st, d, e = await c("renter", "POST", f"/rentals/{rid}/checks/pickup/submit", {"items": bad_items})
         check("a checklist missing an item: 422", st == 422, (st, e))
+        st, d, e = await c("renter", "POST", f"/rentals/{rid}/checks/pickup/submit",
+                           {"items": ALL_OK, "odometer_km": 12000})
+        check("a typed reading without the odometer photo: 409 naming it",
+              st == 409 and e == "RENTAL_CHECK_INCOMPLETE", (st, e))
+        st, r, e = await send("renter", rid, "pickup", "odometer", photo(7))
+        check("odometer photo kept, never counted as a missing side",
+              st == 200 and r["checks"]["pickup"]["missing_sides"] == []
+              and [p["side"] for p in r["checks"]["pickup"]["photos"]][-1] == "odometer", (st, e))
         st, r, e = await c("renter", "POST", f"/rentals/{rid}/checks/pickup/submit",
                            {"items": {**ALL_OK, "seat": "problem"}, "level_pct": 80, "odometer_km": 12000,
                             "note": "  seat torn   at back "})
@@ -318,6 +326,7 @@ async def main():
               st == 200 and rt["photos"][0]["warnings"] == [rental_service.WARN_SAME_AS_PICKUP], (st, e, rt))
         for i, side in enumerate(SIDES, start=20):
             st, r, e = await send("renter", rid, "return", side, photo(i))
+        st, r, e = await send("renter", rid, "return", "odometer", photo(27))
         check("retaking with a new photo clears the warning", st == 200
               and all(p["warnings"] == [] for p in r["checks"]["return"]["photos"]), (st, e))
         st, d, e = await c("renter", "POST", f"/rentals/{rid}/checks/return/submit",
@@ -400,8 +409,8 @@ async def main():
             n = await rental_service.sweep_photo_retention(db)
         left = rows("SELECT p.photo_path, p.photo_deleted_at, p.photo_sha256 FROM rental_check_photos p "
                     "JOIN rental_checks c ON c.id=p.check_id WHERE c.rental_id=%(r)s", {"r": rid})
-        check("91 days after the end: 8 photos deleted, rows and hashes kept",
-              n == 8 and len(left) == 8 and all(x["photo_path"] is None and x["photo_deleted_at"] and x["photo_sha256"]
+        check("91 days after the end: 10 photos (8 sides, 2 odometer) deleted, rows and hashes kept",
+              n == 10 and len(left) == 10 and all(x["photo_path"] is None and x["photo_deleted_at"] and x["photo_sha256"]
                                                  for x in left)
               and not any(k.startswith(f"rentals/{rid}/") for k in STORE), (n, len(left)))
         check("the racer's active rental kept its photos",

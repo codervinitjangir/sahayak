@@ -28,6 +28,7 @@ from app.repositories import rental_repository as repo
 from app.repositories import vehicle_repository
 from app.schemas.rental import (
     CHECK_ITEMS,
+    PHOTO_SLOTS,
     SIDES,
     CheckPhoto,
     CheckSubmit,
@@ -53,7 +54,7 @@ from app.utils.errors import (
 from app.utils.logging import log_event
 
 PHOTO_MAX_BYTES = 5 * 1024 * 1024
-PHOTOS_PER_MINUTE = 20          # four sides, retakes included
+PHOTOS_PER_MINUTE = 20          # four sides and the odometer, retakes included
 PHOTO_RETENTION = timedelta(days=90)
 MAX_RENTAL_DAYS = 60            # a return time further away is a typo
 STORE_SIDE = 1600
@@ -132,7 +133,7 @@ def check_out(check: Optional[RentalCheck], photos: list[RentalCheckPhoto]) -> O
     return RentalCheckOut(
         stage=check.stage, state=check.state,
         photos=[CheckPhoto(side=s, taken_at=mine[s].taken_at, warnings=list(mine[s].warnings or []),
-                           has_photo=mine[s].photo_path is not None) for s in SIDES if s in mine],
+                           has_photo=mine[s].photo_path is not None) for s in PHOTO_SLOTS if s in mine],
         missing_sides=[s for s in SIDES if s not in mine],
         items=check.items, level_pct=check.level_pct, odometer_km=check.odometer_km,
         note=check.note, done_at=check.done_at)
@@ -379,6 +380,8 @@ async def submit_check(db: AsyncSession, rental_id: uuid.UUID, user_id: uuid.UUI
         await _check_open_for_change(db, r, stage, check)
         have = {p.side for p in await repo.get_photos(db, [check.id])} if check else set()
         missing = [s for s in SIDES if s not in have]
+        if payload.odometer_km is not None and "odometer" not in have:
+            missing.append("odometer")  # a typed reading needs the photo behind it
         if missing:
             raise ConflictError(ErrorCode.RENTAL_CHECK_INCOMPLETE,
                                 f"Take the {', '.join(missing)} photo{'s' if len(missing) > 1 else ''} first.")

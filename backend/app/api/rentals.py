@@ -91,7 +91,7 @@ async def send_check_photo(rental_id: uuid.UUID, stage: Stage, side: Side, reque
              summary="Submit a check: checklist, readings, note; it never changes after")
 async def submit_check(rental_id: uuid.UUID, stage: Stage, payload: CheckSubmit, identity: Identity = User,
                        db: AsyncSession = Db) -> ApiResponse[RentalDetail]:
-    """409 RENTAL_CHECK_INCOMPLETE until all four sides are in; 400 ODOMETER_WENT_DOWN."""
+    """409 RENTAL_CHECK_INCOMPLETE until all four sides are in, plus the odometer photo when a reading is typed; 400 ODOMETER_WENT_DOWN."""
     return envelope(await rental_service.submit_check(db, rental_id, identity.local_id, stage, payload))
 
 

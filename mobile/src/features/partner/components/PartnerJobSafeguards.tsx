@@ -11,6 +11,7 @@ import Button from "../../../components/ui/Button";
 import { amountOf, safeguardsApi, type JobSafeguards } from "../../../services/api/safeguards";
 import { putFile, uploadContentType } from "../documents";
 import JobPhotoStrip from "../../jobs/photos/JobPhotoStrip";
+import { closeKeyboard } from "../../../hooks/useKeyboardHeight";
 
 const inr = (v: number | null) => (v == null ? "—" : `₹${Math.round(v).toLocaleString("en-IN")}`);
 const errCode = (e: any): string | undefined => e?.response?.data?.error?.code;
@@ -50,6 +51,7 @@ export default function PartnerJobSafeguards({ jobId }: { jobId: string }) {
     if (!Number.isFinite(n) || n <= 0) return setError("Enter the new total price.");
     if (reason.trim().length < 5) return setError(`Tell the ${approverOf(data)} why, for example "new battery needed".`);
     setAsking(true);
+    await closeKeyboard();   // the fields hide while the request is pending
     try {
       await safeguardsApi.proposePrice(jobId, Math.round(n), reason.trim());
       setAmount("");

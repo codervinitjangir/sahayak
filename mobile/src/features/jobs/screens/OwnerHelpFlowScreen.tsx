@@ -446,7 +446,9 @@ export default function OwnerHelpFlowScreen() {
   const cancel = () =>
     showDialog(
       "Cancel this request?",
-      job?.status === "in_progress" ? "Work has already started." : "Your partner will be told and the request will be closed.",
+      job?.status === "in_progress" ? "Work has already started."
+        : job?.status === "requested" || job?.status === "matching" ? "We will stop looking for a partner and close the request."
+        : "Your partner will be told and the request will be closed.",
       [
         { text: "Keep request", style: "cancel" },
         {

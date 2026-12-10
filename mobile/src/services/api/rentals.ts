@@ -10,11 +10,13 @@ import { ApiCodeError, errCode } from "./fleet";
 // The server decides everything (locks, comparison, totals); the app only shows it.
 
 export type RentalStage = "pickup" | "return";
-export type RentalSide = "front" | "back" | "left" | "right";
+export type RentalSide = "front" | "back" | "left" | "right" | "odometer";
 export type ItemState = "ok" | "problem";
 
+/** The four body sides are always needed; the odometer photo only with a typed reading. */
 export const SIDES: RentalSide[] = ["front", "back", "left", "right"];
-export const SIDE_LABEL: Record<RentalSide, string> = { front: "Front", back: "Back", left: "Left side", right: "Right side" };
+export const PHOTO_SLOTS: RentalSide[] = [...SIDES, "odometer"];
+export const SIDE_LABEL: Record<RentalSide, string> = { front: "Front", back: "Back", left: "Left side", right: "Right side", odometer: "Odometer" };
 export const STAGE_LABEL: Record<RentalStage, string> = { pickup: "Pick-up check", return: "Return check" };
 /** Labels for the server's fixed checklist keys. Unknown keys fall back to the key itself. */
 export const ITEM_LABEL: Record<string, string> = {
@@ -175,8 +177,12 @@ export function returnText(returnBy: string | null, now: Date = new Date()): str
 }
 
 /** The message the renter sends the shop when the vehicle breaks down. */
-export function shopMessage(r: Pick<Rental, "shop_name" | "vehicle_number">, trackUrl?: string | null): string {
-  const base = `Hello ${r.shop_name}, this is about the vehicle ${r.vehicle_number} I rented from you. It broke down and I have booked help on Sahayak.`;
+/** The breakdown sentence only when there is a breakdown, so "Message shop" on a fine day
+ * is just a greeting. The live link is added when there is one. */
+export function shopMessage(r: Pick<Rental, "shop_name" | "vehicle_number">, trackUrl?: string | null, brokeDown = !!trackUrl): string {
+  const hello = `Hello ${r.shop_name}, this is about the vehicle ${r.vehicle_number} I rented from you.`;
+  if (!brokeDown) return hello;
+  const base = `${hello} It broke down and I have booked help on Sahayak.`;
   return trackUrl ? `${base} You can follow the help live here: ${trackUrl}` : base;
 }
 
