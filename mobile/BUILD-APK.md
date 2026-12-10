@@ -8,17 +8,17 @@ the **live backend URL** and the **long-path build fix**.
 The URL is baked into the JS bundle at build time from `mobile/.env`. The app
 never reads it at runtime, so a wrong `.env` means rebuilding.
 
-`mobile/.env` must contain the Render backend, not a LAN or localhost address:
+`mobile/.env` must contain the live backend (Vultr Mumbai since 2026-12-10; Render kept as fallback), not a LAN or localhost address:
 
 ```
-EXPO_PUBLIC_API_BASE_URL=https://sahayak-backend-1zzq.onrender.com/api/v1
-EXPO_PUBLIC_API_URL=https://sahayak-backend-1zzq.onrender.com/api/v1
+EXPO_PUBLIC_API_BASE_URL=https://65-20-68-167.sslip.io/api/v1
+EXPO_PUBLIC_API_URL=https://65-20-68-167.sslip.io/api/v1
 ```
 
 Check that the backend is up before you hand the phone to anyone:
 
 ```bash
-curl https://sahayak-backend-1zzq.onrender.com/health
+curl https://65-20-68-167.sslip.io/health
 ```
 
 It should return `"status":"ok","database":"connected"`.
@@ -71,10 +71,13 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 ```
 
 To confirm which backend a built APK talks to, pull the APK and search
-`assets/index.android.bundle` for `onrender.com`.
+`assets/index.android.bundle` for `sslip.io` (Vultr) or `onrender.com` (old).
 
 ## Alternative: EAS cloud build
 
 `eas build -p android --profile preview` produces an installable APK with no local
 toolchain. It needs an Expo login and takes 15–20 min. It uses the `preview` EAS
 environment variables, not `mobile/.env`, so set `EXPO_PUBLIC_API_BASE_URL` there.
+
+**After changing `mobile/.env`, delete `android/app/build/generated/assets/createBundle*` before building.** Gradle does not watch `.env`, so otherwise it reuses the old JS bundle and the APK keeps the old backend URL (found 2026-12-10). Check the bundle as above.
+

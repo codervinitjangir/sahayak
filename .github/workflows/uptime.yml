@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      API_HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://sahayak-backend-1zzq.onrender.com/health' }}
+      API_HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://65-20-68-167.sslip.io/health' }}
       WEB_URL: ${{ vars.WEB_URL }}
     steps:
       - name: API /health answers and reaches the database
